@@ -1,21 +1,21 @@
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import {
-  ArrowLeft, ArrowRight, Camera, Loader2, Upload, User, Wrench, BarChart3, Check, ChevronDown, ChevronUp,
-  Leaf, DollarSign, Star, Award, CreditCard, Share2, FileText
+  ArrowLeft, ArrowRight, Camera, Loader2, User, Wrench, BarChart3, Check,
+  Leaf, DollarSign, Star, CreditCard, ImagePlus, FileText, X
 } from "lucide-react";
 import {
   INSTALL_TYPES, SURCHARGES, SYSTEM_TYPES, TONNAGE_OPTIONS,
   calculatePricing, calculateMonthlyPayment,
-  type PricebookItem, type PricingResult, type EstimateOption,
+  type PricebookItem, type EstimateOption,
 } from "../../../shared/pricing";
 
 const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/polar-air-master_73be364d.svg";
@@ -40,9 +40,12 @@ export default function NewEstimate() {
   const [customerAddress, setCustomerAddress] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
+  const [analyzingCustomer, setAnalyzingCustomer] = useState(false);
+  const [customerPhotoPreview, setCustomerPhotoPreview] = useState<string | null>(null);
 
   // Data plate
   const [analyzing, setAnalyzing] = useState(false);
+  const [dataPlatePreview, setDataPlatePreview] = useState<string | null>(null);
   const [existingBrand, setExistingBrand] = useState("");
   const [existingModel, setExistingModel] = useState("");
   const [existingSerial, setExistingSerial] = useState("");
@@ -64,6 +67,12 @@ export default function NewEstimate() {
   // Selected option for saving
   const [selectedOption, setSelectedOption] = useState<"good" | "better" | "best">("better");
 
+  // File input refs — separate refs for camera vs gallery
+  const customerCameraRef = useRef<HTMLInputElement>(null);
+  const customerGalleryRef = useRef<HTMLInputElement>(null);
+  const dataplateCameraRef = useRef<HTMLInputElement>(null);
+  const dataplateGalleryRef = useRef<HTMLInputElement>(null);
+
   // Queries
   const { data: equipmentData, isLoading: equipLoading } = trpc.pricebook.getEquipment.useQuery(
     { systemType, tonnage },
@@ -75,19 +84,59 @@ export default function NewEstimate() {
     { enabled: !!systemType }
   );
 
+  const customerPhotoMutation = trpc.customerPhoto.analyze.useMutation();
   const analyzeMutation = trpc.dataPlate.analyze.useMutation();
   const createMutation = trpc.estimates.create.useMutation();
 
-  // Handle data plate photo upload
-  const handlePhotoUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Handle customer info photo upload
+  const handleCustomerPhotoUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    // Reset input so same file can be re-selected
+    e.target.value = "";
+
+    setAnalyzingCustomer(true);
+    try {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const base64 = reader.result as string;
+        setCustomerPhotoPreview(base64);
+        try {
+          const result = await customerPhotoMutation.mutateAsync({ imageBase64: base64 });
+          let filled = 0;
+          if (result.name) { setCustomerName(result.name); filled++; }
+          if (result.address) { setCustomerAddress(result.address); filled++; }
+          if (result.phone) { setCustomerPhone(result.phone); filled++; }
+          if (result.email) { setCustomerEmail(result.email); filled++; }
+          if (filled > 0) {
+            toast.success(`Extracted ${filled} field${filled > 1 ? "s" : ""} from photo!`);
+          } else {
+            toast.warning("Couldn't extract info — please fill in manually.");
+          }
+        } catch {
+          toast.error("Failed to analyze photo. Please fill in manually.");
+        }
+        setAnalyzingCustomer(false);
+      };
+      reader.readAsDataURL(file);
+    } catch {
+      setAnalyzingCustomer(false);
+      toast.error("Failed to read image file.");
+    }
+  }, [customerPhotoMutation]);
+
+  // Handle data plate photo upload
+  const handleDataPlateUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = "";
 
     setAnalyzing(true);
     try {
       const reader = new FileReader();
       reader.onload = async () => {
         const base64 = reader.result as string;
+        setDataPlatePreview(base64);
         try {
           const result = await analyzeMutation.mutateAsync({ imageBase64: base64 });
           if (result.brand) setExistingBrand(result.brand);
@@ -97,7 +146,7 @@ export default function NewEstimate() {
           if (result.refrigerantType) setExistingRefrigerant(result.refrigerantType);
           if (result.approximateAge) setExistingAge(result.approximateAge);
           toast.success("Data plate analyzed successfully!");
-        } catch (err) {
+        } catch {
           toast.error("Failed to analyze data plate. Please fill in manually.");
         }
         setAnalyzing(false);
@@ -153,7 +202,7 @@ export default function NewEstimate() {
       });
       toast.success("Estimate saved!");
       navigate(`/estimate/${estimate.shareId}`);
-    } catch (err) {
+    } catch {
       toast.error("Failed to save estimate");
     }
     setSaving(false);
@@ -208,10 +257,83 @@ export default function NewEstimate() {
 
       {/* Content */}
       <main className="container py-4 flex-1">
-        {/* Step 1: Customer Info */}
+
+        {/* ── Step 1: Customer Info ── */}
         {step === "customer" && (
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-foreground">Customer Information</h2>
+            <p className="text-sm text-muted-foreground">Scan a work order or invoice to auto-fill, or enter manually below.</p>
+
+            {/* Photo scan card */}
+            <Card className="border-dashed border-2 border-[#4472C4]/40 bg-[#E8EFF7]/30">
+              <CardContent className="p-4">
+                {analyzingCustomer ? (
+                  <div className="flex flex-col items-center py-4">
+                    <Loader2 className="h-8 w-8 text-[#4472C4] animate-spin mb-2" />
+                    <span className="text-sm font-medium text-[#2B5797]">Extracting customer info...</span>
+                  </div>
+                ) : customerPhotoPreview ? (
+                  <div className="space-y-3">
+                    <div className="relative">
+                      <img src={customerPhotoPreview} alt="Customer document" className="w-full max-h-40 object-cover rounded-lg" />
+                      <button
+                        onClick={() => setCustomerPhotoPreview(null)}
+                        className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-0.5"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <p className="text-xs text-center text-muted-foreground">Fields filled above — edit as needed</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2 mb-1">
+                      <ImagePlus className="h-5 w-5 text-[#2B5797]" />
+                      <span className="text-sm font-semibold text-[#2B5797]">Scan Document</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">Take a photo or upload a work order, invoice, or service ticket</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {/* Hidden file inputs — NO capture attribute so both options appear on mobile */}
+                      <input
+                        ref={customerCameraRef}
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        className="hidden"
+                        onChange={handleCustomerPhotoUpload}
+                      />
+                      <input
+                        ref={customerGalleryRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleCustomerPhotoUpload}
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-2 border-[#4472C4] text-[#2B5797]"
+                        onClick={() => customerCameraRef.current?.click()}
+                      >
+                        <Camera className="h-4 w-4" />
+                        Camera
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-2 border-[#4472C4] text-[#2B5797]"
+                        onClick={() => customerGalleryRef.current?.click()}
+                      >
+                        <ImagePlus className="h-4 w-4" />
+                        Gallery
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Manual entry fields */}
             <div className="space-y-3">
               <div>
                 <Label htmlFor="name">Customer Name</Label>
@@ -235,41 +357,77 @@ export default function NewEstimate() {
           </div>
         )}
 
-        {/* Step 2: Data Plate */}
+        {/* ── Step 2: Data Plate ── */}
         {step === "dataplate" && (
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-foreground">Existing System</h2>
             <p className="text-sm text-muted-foreground">Upload a photo of the data plate for AI-powered extraction, or fill in manually.</p>
 
             <Card className="border-dashed border-2 border-[#4472C4]/30 bg-[#E8EFF7]/30">
-              <CardContent className="flex flex-col items-center py-6">
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  id="dataplate-upload"
-                  className="hidden"
-                  onChange={handlePhotoUpload}
-                />
-                <label
-                  htmlFor="dataplate-upload"
-                  className="flex flex-col items-center cursor-pointer"
-                >
-                  {analyzing ? (
-                    <>
-                      <Loader2 className="h-10 w-10 text-[#4472C4] animate-spin mb-2" />
-                      <span className="text-sm font-medium text-[#2B5797]">Analyzing data plate...</span>
-                    </>
-                  ) : (
-                    <>
-                      <div className="h-14 w-14 rounded-full bg-[#2B5797] flex items-center justify-center mb-3">
-                        <Camera className="h-7 w-7 text-white" />
-                      </div>
-                      <span className="text-sm font-semibold text-[#2B5797]">Take Photo or Upload</span>
-                      <span className="text-xs text-muted-foreground mt-1">AI will extract system details</span>
-                    </>
-                  )}
-                </label>
+              <CardContent className="p-4">
+                {analyzing ? (
+                  <div className="flex flex-col items-center py-4">
+                    <Loader2 className="h-8 w-8 text-[#4472C4] animate-spin mb-2" />
+                    <span className="text-sm font-medium text-[#2B5797]">Analyzing data plate...</span>
+                  </div>
+                ) : dataPlatePreview ? (
+                  <div className="space-y-3">
+                    <div className="relative">
+                      <img src={dataPlatePreview} alt="Data plate" className="w-full max-h-40 object-cover rounded-lg" />
+                      <button
+                        onClick={() => setDataPlatePreview(null)}
+                        className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-0.5"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <p className="text-xs text-center text-muted-foreground">Fields filled below — edit as needed</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Camera className="h-5 w-5 text-[#2B5797]" />
+                      <span className="text-sm font-semibold text-[#2B5797]">Scan Data Plate</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">AI will extract brand, model, tonnage, refrigerant, and age</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {/* Separate inputs: one with capture for camera, one without for gallery */}
+                      <input
+                        ref={dataplateCameraRef}
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        className="hidden"
+                        onChange={handleDataPlateUpload}
+                      />
+                      <input
+                        ref={dataplateGalleryRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleDataPlateUpload}
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-2 border-[#4472C4] text-[#2B5797]"
+                        onClick={() => dataplateCameraRef.current?.click()}
+                      >
+                        <Camera className="h-4 w-4" />
+                        Camera
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-2 border-[#4472C4] text-[#2B5797]"
+                        onClick={() => dataplateGalleryRef.current?.click()}
+                      >
+                        <ImagePlus className="h-4 w-4" />
+                        Gallery
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
@@ -308,7 +466,7 @@ export default function NewEstimate() {
           </div>
         )}
 
-        {/* Step 3: Equipment Selection */}
+        {/* ── Step 3: Equipment Selection ── */}
         {step === "equipment" && (
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-foreground">Select Equipment</h2>
@@ -371,7 +529,7 @@ export default function NewEstimate() {
           </div>
         )}
 
-        {/* Step 4: Installation Details */}
+        {/* ── Step 4: Installation Details ── */}
         {step === "install" && (
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-foreground">Installation Details</h2>
@@ -401,7 +559,7 @@ export default function NewEstimate() {
             )}
 
             <div>
-              <Label className="mb-2 block">Add-Ons & Surcharges</Label>
+              <Label className="mb-2 block">Add-Ons &amp; Surcharges</Label>
               <div className="space-y-2">
                 {Object.entries(SURCHARGES).map(([key, val]) => (
                   <label key={key} className="flex items-center gap-3 p-3 rounded-lg border bg-card hover:bg-accent/50 transition-colors cursor-pointer">
@@ -445,7 +603,7 @@ export default function NewEstimate() {
           </div>
         )}
 
-        {/* Step 5: Review - Good/Better/Best */}
+        {/* ── Step 5: Review — Good/Better/Best ── */}
         {step === "review" && (
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-foreground">Good / Better / Best</h2>

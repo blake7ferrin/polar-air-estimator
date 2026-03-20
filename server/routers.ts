@@ -78,6 +78,74 @@ export const appRouter = router({
       }),
   }),
 
+  // ============ Customer Info Photo Analysis ============
+  customerPhoto: router({
+    analyze: publicProcedure
+      .input(z.object({
+        imageBase64: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        const result = await invokeLLM({
+          messages: [
+            {
+              role: "system",
+              content: `You are an expert at reading HVAC work orders, invoices, service tickets, and customer documents. Extract customer contact information from the provided photo and return it as JSON:
+- name: Customer's full name
+- address: Full service address (street, city, state, zip)
+- phone: Phone number
+- email: Email address
+
+If you cannot determine a field, use null. Return ONLY valid JSON, no markdown.`,
+            },
+            {
+              role: "user",
+              content: [
+                {
+                  type: "text",
+                  text: "Please extract the customer information from this document photo.",
+                },
+                {
+                  type: "image_url",
+                  image_url: {
+                    url: input.imageBase64,
+                    detail: "high",
+                  },
+                },
+              ],
+            },
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: "customer_info",
+              strict: true,
+              schema: {
+                type: "object",
+                properties: {
+                  name: { type: ["string", "null"] },
+                  address: { type: ["string", "null"] },
+                  phone: { type: ["string", "null"] },
+                  email: { type: ["string", "null"] },
+                },
+                required: ["name", "address", "phone", "email"],
+                additionalProperties: false,
+              },
+            },
+          },
+        });
+
+        const content = result.choices[0]?.message?.content;
+        if (typeof content === "string") {
+          try {
+            return JSON.parse(content);
+          } catch {
+            return { name: null, address: null, phone: null, email: null };
+          }
+        }
+        return { name: null, address: null, phone: null, email: null };
+      }),
+  }),
+
   // ============ Data Plate Analysis ============
   dataPlate: router({
     analyze: publicProcedure

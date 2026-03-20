@@ -28,3 +28,6 @@
 - [x] Switch all backend procedures from protectedProcedure to publicProcedure
 - [x] Remove userId requirement from estimates (store without user association)
 - [x] Update database schema to make userId nullable
+- [x] Add customer info photo scan (work order/invoice) with AI extraction on Customer step
+- [x] Fix mobile file input to allow gallery uploads (remove capture attribute, add multiple input options)
+- [x] Fix data plate photo input for same mobile gallery issue
