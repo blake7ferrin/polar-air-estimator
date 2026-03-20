@@ -1,11 +1,10 @@
-import { eq } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, estimates, type InsertEstimate } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
-// Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
@@ -89,4 +88,33 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// ============ Estimate Helpers ============
+
+export async function createEstimate(data: InsertEstimate) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.insert(estimates).values(data);
+  const result = await db.select().from(estimates).where(eq(estimates.shareId, data.shareId!)).limit(1);
+  return result[0];
+}
+
+export async function getEstimateByShareId(shareId: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.select().from(estimates).where(eq(estimates.shareId, shareId)).limit(1);
+  return result[0] || null;
+}
+
+export async function getEstimatesByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(estimates).where(eq(estimates.userId, userId)).orderBy(desc(estimates.createdAt));
+}
+
+export async function updateEstimate(id: number, data: Partial<InsertEstimate>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(estimates).set(data).where(eq(estimates.id, id));
+  const result = await db.select().from(estimates).where(eq(estimates.id, id)).limit(1);
+  return result[0];
+}

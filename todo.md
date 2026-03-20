@@ -1,0 +1,24 @@
+# Polar Air Estimate Builder - TODO
+
+- [x] Parse pricebook XLSX data into JSON catalog with tier classification
+- [x] Upload logo to CDN and configure branding
+- [x] Set up database schema for estimates and customers
+- [x] Build pricing engine with exact formula (equipment + 9% tax + labor + surcharges + additional labor, divide by 0.60)
+- [x] Build data plate photo upload with OpenAI Vision API integration
+- [x] Build equipment selector (system type, tonnage, efficiency tier)
+- [x] Build Good/Better/Best presentation with three columns
+- [x] Build installation details form (install type, add-ons, additional labor, weekend toggle)
+- [x] Implement 25C tax credit auto-detection
+- [x] Calculate monthly financing estimate (12-year term, 9.9% APR)
+- [x] Build professional PDF estimate generation with Polar Air branding
+- [x] Build shareable estimate URL for customer viewing
+- [x] Build financing link placeholder
+- [x] Mobile-first responsive design
+- [x] Professional polish and Polar Air branding throughout
+- [x] Configure global styles with Polar Air brand colors
+- [x] Write vitest tests for pricing engine
+- [x] Rewrite PDF template to match Blake's exact estimate format (header, PREPARED FOR/PROJECT, EQUIPMENT OPTIONS 3-col, SCOPE OF WORK, WARRANTY, EXCLUSIONS, TERMS, signatures, footer)
+- [x] Add owner info (Blake Ferrin, 1710 E Germann Rd, blake@polarservicesaz.com) to PDF template
+- [x] Add scope of work section to PDF with standard HVAC install items
+- [x] Add warranty, exclusions, terms & conditions sections to PDF
+- [x] Add selected option checkboxes and dual signature lines to PDF
