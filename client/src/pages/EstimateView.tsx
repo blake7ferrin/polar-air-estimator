@@ -1,4 +1,3 @@
-import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
@@ -16,7 +15,6 @@ const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5b
 export default function EstimateView() {
   const { shareId } = useParams<{ shareId: string }>();
   const [, navigate] = useLocation();
-  const { user, loading: authLoading } = useAuth();
   const [generatingPdf, setGeneratingPdf] = useState(false);
 
   const { data: estimate, isLoading } = trpc.estimates.getByShareId.useQuery(
@@ -58,7 +56,7 @@ export default function EstimateView() {
     }
   };
 
-  if (isLoading || authLoading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />

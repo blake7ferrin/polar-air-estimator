@@ -1,81 +1,15 @@
-import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
-import { getLoginUrl } from "@/const";
 import { useLocation } from "wouter";
 import { Plus, FileText, Clock, DollarSign, Loader2 } from "lucide-react";
+import type { Estimate } from "../../../drizzle/schema";
 
 const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/polar-air-master_73be364d.svg";
 
 export default function Home() {
-  const { user, loading: authLoading, isAuthenticated } = useAuth();
   const [, navigate] = useLocation();
-  const { data: estimates, isLoading } = trpc.estimates.list.useQuery(undefined, {
-    enabled: isAuthenticated,
-  });
-
-  if (authLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen flex flex-col">
-        {/* Hero Section */}
-        <div className="bg-gradient-to-br from-[#2B5797] to-[#4472C4] text-white">
-          <div className="container py-8">
-            <div className="flex items-center gap-3 mb-8">
-              <img src={LOGO_URL} alt="Polar Air" className="h-12 w-auto brightness-0 invert" />
-            </div>
-            <h1 className="text-3xl font-extrabold tracking-tight mb-3">
-              Estimate Builder
-            </h1>
-            <p className="text-blue-100 text-lg mb-8 max-w-md">
-              Generate professional customer-facing HVAC estimates in minutes, right from the field.
-            </p>
-            <Button
-              size="lg"
-              className="bg-white text-[#2B5797] hover:bg-blue-50 font-semibold text-base px-8"
-              onClick={() => window.location.href = getLoginUrl()}
-            >
-              Sign In to Get Started
-            </Button>
-          </div>
-        </div>
-
-        {/* Features */}
-        <div className="container py-10">
-          <div className="grid gap-4">
-            {[
-              { icon: "📸", title: "Data Plate Scan", desc: "Upload a photo and AI extracts system details automatically" },
-              { icon: "📊", title: "Good / Better / Best", desc: "Present three pricing tiers side by side for every customer" },
-              { icon: "📄", title: "Professional PDFs", desc: "Generate branded estimates ready to share with customers" },
-              { icon: "🔗", title: "Shareable Links", desc: "Send customers a clean, branded web view of their estimate" },
-            ].map((f) => (
-              <Card key={f.title} className="border-border/50">
-                <CardContent className="flex items-start gap-4 p-4">
-                  <span className="text-2xl">{f.icon}</span>
-                  <div>
-                    <h3 className="font-semibold text-foreground">{f.title}</h3>
-                    <p className="text-sm text-muted-foreground">{f.desc}</p>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-auto py-4 text-center text-xs text-muted-foreground border-t">
-          Polar Air &middot; ROC# 359982 &middot; (480) 788-1624
-        </div>
-      </div>
-    );
-  }
+  const { data: estimates, isLoading } = trpc.estimates.list.useQuery();
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -84,10 +18,7 @@ export default function Home() {
         <div className="container flex items-center justify-between py-3">
           <div className="flex items-center gap-2">
             <img src={LOGO_URL} alt="Polar Air" className="h-8 w-auto brightness-0 invert" />
-            <span className="font-bold text-sm hidden sm:inline">Estimate Builder</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-blue-200 text-xs hidden sm:inline">{user?.name || user?.email}</span>
+            <span className="font-bold text-sm">Estimate Builder</span>
           </div>
         </div>
       </header>
@@ -95,7 +26,7 @@ export default function Home() {
       {/* Main Content */}
       <main className="container py-6 flex-1">
         <div className="flex items-center justify-between mb-6">
-          <h1 className="text-xl font-bold text-foreground">My Estimates</h1>
+          <h1 className="text-xl font-bold text-foreground">Estimates</h1>
           <Button
             onClick={() => navigate("/new")}
             className="bg-[#2B5797] hover:bg-[#1e3f6e] gap-2"
@@ -128,7 +59,7 @@ export default function Home() {
           </Card>
         ) : (
           <div className="grid gap-3">
-            {estimates.map((est) => (
+            {(estimates as Estimate[]).map((est) => (
               <Card
                 key={est.id}
                 className="cursor-pointer hover:shadow-md transition-shadow"

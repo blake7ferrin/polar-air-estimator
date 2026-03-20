@@ -1,12 +1,12 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { nanoid } from "nanoid";
 import { invokeLLM } from "./_core/llm";
 import { storagePut } from "./storage";
-import { createEstimate, getEstimateByShareId, getEstimatesByUserId, updateEstimate } from "./db";
+import { createEstimate, getEstimateByShareId, getAllEstimates, updateEstimate } from "./db";
 import { generateEstimatePdfHtml } from "./pdfTemplate";
 import pricebookData from "../shared/pricebook.json";
 import {
@@ -80,7 +80,7 @@ export const appRouter = router({
 
   // ============ Data Plate Analysis ============
   dataPlate: router({
-    analyze: protectedProcedure
+    analyze: publicProcedure
       .input(z.object({
         imageBase64: z.string(),
       }))
@@ -152,7 +152,7 @@ If you cannot determine a field, use null. Return ONLY valid JSON, no markdown.`
 
   // ============ Estimates CRUD ============
   estimates: router({
-    create: protectedProcedure
+    create: publicProcedure
       .input(z.object({
         customerName: z.string().optional(),
         customerAddress: z.string().optional(),
@@ -183,18 +183,17 @@ If you cannot determine a field, use null. Return ONLY valid JSON, no markdown.`
         totalCost: z.number().optional(),
         customerPrice: z.number().optional(),
       }))
-      .mutation(async ({ ctx, input }) => {
+      .mutation(async ({ input }) => {
         const shareId = nanoid(12);
         const estimate = await createEstimate({
           shareId,
-          userId: ctx.user.id,
           ...input,
           status: "draft",
         });
         return estimate;
       }),
 
-    update: protectedProcedure
+    update: publicProcedure
       .input(z.object({
         id: z.number(),
         data: z.any(),
@@ -209,11 +208,11 @@ If you cannot determine a field, use null. Return ONLY valid JSON, no markdown.`
         return getEstimateByShareId(input.shareId);
       }),
 
-    list: protectedProcedure.query(async ({ ctx }) => {
-      return getEstimatesByUserId(ctx.user.id);
+    list: publicProcedure.query(async () => {
+      return getAllEstimates();
     }),
 
-    generatePdf: protectedProcedure
+    generatePdf: publicProcedure
       .input(z.object({ shareId: z.string() }))
       .mutation(async ({ input }) => {
         const estimate = await getEstimateByShareId(input.shareId);

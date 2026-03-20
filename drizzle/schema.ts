@@ -18,7 +18,7 @@ export type InsertUser = typeof users.$inferInsert;
 export const estimates = mysqlTable("estimates", {
   id: int("id").autoincrement().primaryKey(),
   shareId: varchar("shareId", { length: 32 }).notNull().unique(),
-  userId: int("userId").notNull(),
+  userId: int("userId"),
 
   // Customer info
   customerName: varchar("customerName", { length: 255 }),

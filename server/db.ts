@@ -111,6 +111,12 @@ export async function getEstimatesByUserId(userId: number) {
   return db.select().from(estimates).where(eq(estimates.userId, userId)).orderBy(desc(estimates.createdAt));
 }
 
+export async function getAllEstimates() {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(estimates).orderBy(desc(estimates.createdAt));
+}
+
 export async function updateEstimate(id: number, data: Partial<InsertEstimate>) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");

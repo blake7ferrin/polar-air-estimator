@@ -22,3 +22,9 @@
 - [x] Add scope of work section to PDF with standard HVAC install items
 - [x] Add warranty, exclusions, terms & conditions sections to PDF
 - [x] Add selected option checkboxes and dual signature lines to PDF
+- [x] Remove auth wall from Home page (no login redirect)
+- [x] Remove auth wall from NewEstimate page (no login redirect)
+- [x] Remove auth wall from EstimateView page
+- [x] Switch all backend procedures from protectedProcedure to publicProcedure
+- [x] Remove userId requirement from estimates (store without user association)
+- [x] Update database schema to make userId nullable
