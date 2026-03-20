@@ -68,3 +68,54 @@ export const estimates = mysqlTable("estimates", {
 
 export type Estimate = typeof estimates.$inferSelect;
 export type InsertEstimate = typeof estimates.$inferInsert;
+
+// ============ Inspection Reports ============
+export const inspectionReports = mysqlTable("inspectionReports", {
+  id: int("id").autoincrement().primaryKey(),
+  shareId: varchar("shareId", { length: 32 }).notNull().unique(),
+
+  // Customer info
+  customerName: varchar("customerName", { length: 255 }),
+  customerAddress: text("customerAddress"),
+  customerPhone: varchar("customerPhone", { length: 32 }),
+  customerEmail: varchar("customerEmail", { length: 320 }),
+  propertyType: varchar("propertyType", { length: 64 }),
+
+  // System info
+  systemBrand: varchar("systemBrand", { length: 128 }),
+  systemModel: varchar("systemModel", { length: 128 }),
+  systemSerial: varchar("systemSerial", { length: 128 }),
+  systemAge: varchar("systemAge", { length: 64 }),
+  systemTonnage: varchar("systemTonnage", { length: 32 }),
+  refrigerantType: varchar("refrigerantType", { length: 32 }),
+  systemType: varchar("systemType", { length: 64 }),
+  systemLocation: varchar("systemLocation", { length: 128 }),
+
+  // Condition ratings (1-5 scale stored as JSON)
+  conditionRatings: json("conditionRatings"),
+  // { compressor, condenserCoil, evaporatorCoil, blowerMotor, electrical, ductwork, thermostat, refrigerantLines, drainLine, airFilter }
+
+  // Overall assessment
+  overallRating: varchar("overallRating", { length: 32 }),
+  overallNotes: text("overallNotes"),
+
+  // AI analysis
+  aiAnalysis: text("aiAnalysis"),
+  aiRecommendations: text("aiRecommendations"),
+
+  // Photos (stored as JSON array of S3 URLs)
+  photoUrls: json("photoUrls"),
+
+  // Status
+  status: varchar("status", { length: 32 }).default("draft"),
+  pdfUrl: text("pdfUrl"),
+
+  // Link to estimate if generated
+  linkedEstimateId: int("linkedEstimateId"),
+
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type InspectionReport = typeof inspectionReports.$inferSelect;
+export type InsertInspectionReport = typeof inspectionReports.$inferInsert;

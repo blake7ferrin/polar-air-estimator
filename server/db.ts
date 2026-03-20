@@ -1,6 +1,6 @@
 import { eq, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, estimates, type InsertEstimate } from "../drizzle/schema";
+import { InsertUser, users, estimates, type InsertEstimate, inspectionReports, type InsertInspectionReport } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -122,5 +122,36 @@ export async function updateEstimate(id: number, data: Partial<InsertEstimate>) 
   if (!db) throw new Error("Database not available");
   await db.update(estimates).set(data).where(eq(estimates.id, id));
   const result = await db.select().from(estimates).where(eq(estimates.id, id)).limit(1);
+  return result[0];
+}
+
+// ============ Inspection Report Helpers ============
+
+export async function createInspectionReport(data: InsertInspectionReport) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.insert(inspectionReports).values(data);
+  const result = await db.select().from(inspectionReports).where(eq(inspectionReports.shareId, data.shareId!)).limit(1);
+  return result[0];
+}
+
+export async function getInspectionReportByShareId(shareId: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.select().from(inspectionReports).where(eq(inspectionReports.shareId, shareId)).limit(1);
+  return result[0] || null;
+}
+
+export async function getAllInspectionReports() {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(inspectionReports).orderBy(desc(inspectionReports.createdAt));
+}
+
+export async function updateInspectionReport(id: number, data: Partial<InsertInspectionReport>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(inspectionReports).set(data).where(eq(inspectionReports.id, id));
+  const result = await db.select().from(inspectionReports).where(eq(inspectionReports.id, id)).limit(1);
   return result[0];
 }

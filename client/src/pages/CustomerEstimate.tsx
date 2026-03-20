@@ -3,10 +3,10 @@ import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { useParams } from "wouter";
 import { Loader2, Leaf, CreditCard, Phone, Shield, Award, Star, Check, Zap, Thermometer } from "lucide-react";
-import { calculateMonthlyPayment, type EstimateOption, type PricebookItem } from "../../../shared/pricing";
+import { calculatePaymentRange, type EstimateOption, type PricebookItem } from "../../../shared/pricing";
 import { getEquipmentDescription, type EquipmentDescription } from "../../../shared/equipmentDescriptions";
 
-const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/polar-air-master_73be364d.svg";
+import { LOGO_WHITE, LOGO_DARK } from "../../../shared/logos";
 
 export default function CustomerEstimate() {
   const { shareId } = useParams<{ shareId: string }>();
@@ -27,7 +27,7 @@ export default function CustomerEstimate() {
   if (!estimate) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-[#E8EFF7]">
-        <img src={LOGO_URL} alt="Polar Air" className="h-16 mb-6" />
+        <img src={LOGO_DARK} alt="Polar Air" className="h-16 mb-6" />
         <h2 className="text-xl font-bold text-[#2B5797] mb-2">Estimate Not Found</h2>
         <p className="text-muted-foreground text-sm text-center">This estimate may have expired or the link is invalid. Please contact Polar Air for assistance.</p>
         <a href="tel:4807881624" className="mt-4 text-[#2B5797] font-semibold">(480) 788-1624</a>
@@ -50,7 +50,7 @@ export default function CustomerEstimate() {
       {/* Header */}
       <div className="bg-gradient-to-br from-[#2B5797] to-[#4472C4] text-white">
         <div className="max-w-2xl mx-auto px-4 py-8 text-center">
-          <img src={LOGO_URL} alt="Polar Air" className="h-14 mx-auto mb-4 brightness-0 invert" />
+          <img src={LOGO_WHITE} alt="Polar Air" className="h-14 mx-auto mb-4" />
           <h1 className="text-2xl font-extrabold tracking-tight mb-1">{systemDesc} Proposal</h1>
           <p className="text-blue-100 text-sm">
             Polar Air &bull; ROC 359982 &bull; (480) 788-1624
@@ -108,7 +108,7 @@ export default function CustomerEstimate() {
 
         {allOptions.map((opt) => {
           const desc = getEquipmentDescription(opt.equipment, opt.tierClass);
-          const monthlyPayment = calculateMonthlyPayment(opt.pricing.customerPrice);
+          const paymentRange = calculatePaymentRange(opt.pricing.customerPrice);
           const equip = opt.equipment;
           const isPopular = opt.label === "Better";
 
@@ -165,10 +165,10 @@ export default function CustomerEstimate() {
                     ${opt.pricing.customerPrice.toLocaleString()}
                   </div>
                   <div className="text-sm text-[#4472C4] font-medium mt-1">
-                    As low as ${monthlyPayment.toFixed(0)}/mo
+                    Est. ${paymentRange.low}&ndash;${paymentRange.high}/mo with financing
                   </div>
                   <div className="text-xs text-muted-foreground mt-0.5">
-                    12-year financing at 9.9% APR
+                    Ask us about monthly payment options
                   </div>
                 </div>
 
@@ -193,11 +193,9 @@ export default function CustomerEstimate() {
         <Card className="bg-gradient-to-r from-[#2B5797] to-[#4472C4] text-white overflow-hidden">
           <CardContent className="p-5 text-center">
             <CreditCard className="h-10 w-10 mx-auto mb-3 opacity-90" />
-            <h3 className="text-lg font-bold mb-1">Flexible Financing Available</h3>
-            <p className="text-sm text-blue-100 mb-4">Make your new HVAC system affordable with convenient monthly payments.</p>
-            <Button className="bg-white text-[#2B5797] hover:bg-blue-50 font-semibold" onClick={() => {}}>
-              Explore Financing Options
-            </Button>
+            <h3 className="text-lg font-bold mb-1">Financing Available</h3>
+            <p className="text-sm text-blue-100 mb-3">Ask us about monthly payment options to make your new system affordable.</p>
+            <p className="text-[10px] text-blue-200">Payment estimates are approximate. Actual terms depend on credit approval.</p>
           </CardContent>
         </Card>
 

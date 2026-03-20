@@ -119,7 +119,7 @@ describe("PDF Template Generation — Ceramis Format", () => {
 
   it("includes Polar Air logo and branding", () => {
     const html = generateEstimatePdfHtml(sampleEstimate);
-    expect(html).toContain("polar-air-master");
+    expect(html).toContain("polar-air-logo-dark");
     expect(html).toContain("cloudfront.net");
     expect(html).toContain("Polar Air");
     expect(html).toContain("ROC 359982");
@@ -200,8 +200,8 @@ describe("PDF Template Generation — Ceramis Format", () => {
   it("includes financing info per option", () => {
     const html = generateEstimatePdfHtml(sampleEstimate);
     expect(html).toContain("/mo");
-    expect(html).toContain("financing");
-    expect(html).toContain("9.9% APR");
+    expect(html).toContain("inancing"); // "Financing" or "financing"
+    expect(html).toContain("monthly payment options");
   });
 
   it("includes selling points for each option", () => {

@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   calculatePricing,
   calculateMonthlyPayment,
+  calculatePaymentRange,
   TAX_RATE,
   MARGIN_DIVISOR,
   ADDITIONAL_LABOR_RATE,
   LABOR_RATES,
   SURCHARGES,
-  FINANCING_APR,
-  FINANCING_TERM_MONTHS,
+  FINANCING_LOW_APR,
+  FINANCING_HIGH_APR,
+  FINANCING_LOW_TERM_MONTHS,
+  FINANCING_HIGH_TERM_MONTHS,
   type PricebookItem,
 } from "../shared/pricing";
 
@@ -132,17 +135,26 @@ describe("Pricing Engine", () => {
   });
 
   describe("calculateMonthlyPayment", () => {
-    it("calculates monthly payment for 12-year term at 9.9% APR", () => {
-      const payment = calculateMonthlyPayment(10000);
+    it("calculates monthly payment with specified APR and term", () => {
+      const payment = calculateMonthlyPayment(10000, 0.099, 144);
       // Verify it's a reasonable monthly payment
       expect(payment).toBeGreaterThan(0);
       expect(payment).toBeLessThan(200); // $10k over 12 years should be under $200/mo
 
       // Verify the formula: P * (r(1+r)^n) / ((1+r)^n - 1)
-      const r = FINANCING_APR / 12;
-      const n = FINANCING_TERM_MONTHS;
+      const r = 0.099 / 12;
+      const n = 144;
       const expected = 10000 * (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
       expect(payment).toBeCloseTo(expected, 1);
+    });
+
+    it("calculatePaymentRange returns low and high monthly payments", () => {
+      const range = calculatePaymentRange(10000);
+      expect(range.low).toBeGreaterThan(0);
+      expect(range.high).toBeGreaterThan(range.low);
+      // Low payment = long term, low APR; High payment = short term, high APR
+      expect(range.low).toBeLessThan(150);
+      expect(range.high).toBeGreaterThan(150);
     });
 
     it("returns 0 for 0 principal", () => {
@@ -172,8 +184,10 @@ describe("Pricing Constants", () => {
   });
 
   it("has correct financing terms", () => {
-    expect(FINANCING_APR).toBe(0.099);
-    expect(FINANCING_TERM_MONTHS).toBe(144);
+    expect(FINANCING_LOW_APR).toBe(0.07);
+    expect(FINANCING_HIGH_APR).toBe(0.15);
+    expect(FINANCING_LOW_TERM_MONTHS).toBe(60);
+    expect(FINANCING_HIGH_TERM_MONTHS).toBe(144);
   });
 
   it("has all required labor rates", () => {

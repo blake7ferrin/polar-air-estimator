@@ -6,7 +6,7 @@ export const COMPANY_INFO = {
   name: "Polar Air",
   roc: "359982",
   phone: "(480) 788-1624",
-  logoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/polar-air-master_73be364d.svg",
+  logoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/polar-air-logo-dark_c4997d22.png",
 };
 
 export const BRAND_COLORS = {
@@ -24,9 +24,11 @@ export const MARGIN_DIVISOR = 0.60;
 // Additional labor rate per hour
 export const ADDITIONAL_LABOR_RATE = 125;
 
-// Financing terms
-export const FINANCING_TERM_MONTHS = 144; // 12 years
-export const FINANCING_APR = 0.099; // 9.9%
+// Financing payment range terms
+export const FINANCING_LOW_APR = 0.07;
+export const FINANCING_HIGH_APR = 0.15;
+export const FINANCING_LOW_TERM_MONTHS = 60; // 5 years
+export const FINANCING_HIGH_TERM_MONTHS = 144; // 12 years
 
 // Piece rate labor costs
 export const LABOR_RATES: Record<string, number> = {
@@ -121,13 +123,22 @@ export interface EstimateOption {
   is25cEligible: boolean;
 }
 
-// Calculate monthly payment
-export function calculateMonthlyPayment(principal: number): number {
-  const monthlyRate = FINANCING_APR / 12;
-  const n = FINANCING_TERM_MONTHS;
+// Calculate monthly payment for a given APR and term
+export function calculateMonthlyPayment(principal: number, apr: number = 0.099, termMonths: number = 144): number {
+  const monthlyRate = apr / 12;
+  const n = termMonths;
   if (monthlyRate === 0) return principal / n;
   const payment = principal * (monthlyRate * Math.pow(1 + monthlyRate, n)) / (Math.pow(1 + monthlyRate, n) - 1);
   return Math.round(payment * 100) / 100;
+}
+
+// Calculate a low-high monthly payment range for display
+export function calculatePaymentRange(principal: number): { low: number; high: number } {
+  // Low = best case: low APR, long term
+  const low = calculateMonthlyPayment(principal, FINANCING_LOW_APR, FINANCING_HIGH_TERM_MONTHS);
+  // High = worst case: high APR, short term
+  const high = calculateMonthlyPayment(principal, FINANCING_HIGH_APR, FINANCING_LOW_TERM_MONTHS);
+  return { low: Math.round(low), high: Math.round(high) };
 }
 
 // Calculate pricing for a given equipment item and installation details

@@ -1,11 +1,11 @@
 import {
-  calculateMonthlyPayment,
+  calculatePaymentRange,
   INSTALL_TYPES,
   type EstimateOption,
 } from "../shared/pricing";
 import { getEquipmentDescription, type EquipmentDescription } from "../shared/equipmentDescriptions";
 
-const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/polar-air-master_73be364d.svg";
+const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/polar-air-logo-dark_c4997d22.png";
 
 interface EstimateData {
   customerName: string | null;
@@ -51,7 +51,7 @@ function renderOptionSection(
 
   const equip = opt.equipment;
   const desc = getEquipmentDescription(equip, opt.tierClass);
-  const monthlyPayment = calculateMonthlyPayment(opt.pricing.customerPrice);
+  const paymentRange = calculatePaymentRange(opt.pricing.customerPrice);
 
   const badgeColor = badge === "GOOD" ? "#6b7280" : badge === "BETTER" ? "#2B5797" : "#d97706";
   const badgeBg = badge === "GOOD" ? "#f3f4f6" : badge === "BETTER" ? "#E8EFF7" : "#fef3c7";
@@ -103,7 +103,8 @@ function renderOptionSection(
     </table>
 
     <div class="option-financing">
-      As low as <strong>$${monthlyPayment.toFixed(0)}/mo</strong> with financing &nbsp;(12-year term at 9.9% APR)
+      Estimated <strong>$${paymentRange.low}&ndash;$${paymentRange.high}/mo</strong> with financing &mdash; ask us about monthly payment options<br>
+      <span style="font-size:9px;color:#888;">Payment estimates are approximate. Actual terms depend on credit approval.</span>
     </div>
 
     <div class="selling-points">

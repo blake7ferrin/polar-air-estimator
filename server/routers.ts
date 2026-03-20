@@ -7,8 +7,9 @@ import { nanoid } from "nanoid";
 import { invokeLLM } from "./_core/llm";
 import { invokeVisionLLM } from "./visionLLM";
 import { storagePut } from "./storage";
-import { createEstimate, getEstimateByShareId, getAllEstimates, updateEstimate } from "./db";
+import { createEstimate, getEstimateByShareId, getAllEstimates, updateEstimate, createInspectionReport, getInspectionReportByShareId, getAllInspectionReports, updateInspectionReport } from "./db";
 import { generateEstimatePdfHtml } from "./pdfTemplate";
+import { generateInspectionPdfHtml } from "./inspectionPdfTemplate";
 import pricebookData from "../shared/pricebook.json";
 import {
   calculatePricing,
@@ -402,6 +403,180 @@ Be observant and specific about what you see in the photos. If you see a tight a
         const { url } = await storagePut(fileKey, html, "text/html");
 
         await updateEstimate(estimate.id, { pdfUrl: url, status: "sent" });
+
+        return { url };
+      }),
+  }),
+
+  // ============ Inspection Reports ============
+  inspection: router({
+    analyzePhotos: publicProcedure
+      .input(z.object({ photos: z.array(z.string()), systemInfo: z.any().optional() }))
+      .mutation(async ({ input }) => {
+        try {
+          const imageContent = input.photos.map((photo: string) => ({
+            type: "image_url" as const,
+            image_url: { url: photo.startsWith("data:") ? photo : `data:image/jpeg;base64,${photo}`, detail: "low" as const },
+          }));
+
+          const response = await invokeVisionLLM({ messages: [
+            {
+              role: "system",
+              content: `You are an expert HVAC inspector for Polar Air (Arizona). Analyze the provided photos of an HVAC system and provide a detailed inspection assessment.
+
+Return a JSON object with these fields:
+{
+  "systemInfo": {
+    "brand": "string or null",
+    "model": "string or null",
+    "serial": "string or null",
+    "age": "string estimate or null",
+    "tonnage": "string or null",
+    "refrigerantType": "string or null",
+    "systemType": "string (e.g. Gas Split, Heat Pump Split, Package Unit)",
+    "location": "string (e.g. Rooftop, Side Yard, Attic, Closet)"
+  },
+  "conditionRatings": {
+    "compressor": 1-5,
+    "condenserCoil": 1-5,
+    "evaporatorCoil": 1-5,
+    "blowerMotor": 1-5,
+    "electrical": 1-5,
+    "ductwork": 1-5,
+    "thermostat": 1-5,
+    "refrigerantLines": 1-5,
+    "drainLine": 1-5,
+    "airFilter": 1-5
+  },
+  "overallRating": "good" | "fair" | "poor",
+  "observations": ["string array of specific observations from the photos"],
+  "concerns": ["string array of concerns or issues detected"],
+  "analysis": "Detailed paragraph analyzing the system condition, age-related wear, efficiency concerns, and safety observations",
+  "recommendations": "Detailed paragraph with specific recommendations for repair, maintenance, or replacement"
+}
+
+Rate 5=Excellent, 4=Good, 3=Fair, 2=Poor, 1=Critical. Only rate components you can reasonably assess from the photos. If you cannot see a component, still provide a reasonable estimate based on system age and overall condition. Be thorough and professional.`,
+            },
+            {
+              role: "user",
+              content: [
+                { type: "text" as const, text: `Please analyze these ${input.photos.length} HVAC system photos and provide a complete inspection assessment.${input.systemInfo ? ` Known system info: ${JSON.stringify(input.systemInfo)}` : ""}` },
+                ...imageContent,
+              ],
+            },
+          ] });
+
+          const rawContent = response.choices?.[0]?.message?.content || "";
+          const cleaned = rawContent.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
+          return JSON.parse(cleaned);
+        } catch (err: any) {
+          console.error("[Inspection] AI analysis failed:", err?.message || err);
+          throw new Error(`AI analysis failed: ${err?.message || "Unknown error"}`);
+        }
+      }),
+
+    generateAnalysis: publicProcedure
+      .input(z.object({
+        systemInfo: z.any(),
+        conditionRatings: z.any(),
+        overallRating: z.string(),
+        overallNotes: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        try {
+          const response = await invokeLLM({
+            messages: [
+              {
+                role: "system",
+                content: `You are an expert HVAC technician writing a professional inspection report for Polar Air (Arizona). Based on the system information and condition ratings provided, write two sections:\n\n1. ANALYSIS: A detailed professional analysis of the system's current condition, covering efficiency, safety, and lifespan concerns. Reference specific component ratings.\n\n2. RECOMMENDATIONS: Specific, actionable recommendations. If the system is old or in poor condition, recommend replacement with modern high-efficiency equipment. If fair, suggest repairs and maintenance. Always be professional and helpful.\n\nReturn JSON: { "analysis": "...", "recommendations": "..." }`,
+              },
+              {
+                role: "user",
+                content: JSON.stringify(input),
+              },
+            ],
+          });
+
+          const rawContent = String(response.choices?.[0]?.message?.content || "");
+          const cleaned = rawContent.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
+          return JSON.parse(cleaned);
+        } catch (err: any) {
+          console.error("[Inspection] Analysis generation failed:", err?.message || err);
+          throw new Error(`Analysis generation failed: ${err?.message || "Unknown error"}`);
+        }
+      }),
+
+    create: publicProcedure
+      .input(z.object({
+        customerName: z.string().optional(),
+        customerAddress: z.string().optional(),
+        customerPhone: z.string().optional(),
+        customerEmail: z.string().optional(),
+        propertyType: z.string().optional(),
+        systemBrand: z.string().optional(),
+        systemModel: z.string().optional(),
+        systemSerial: z.string().optional(),
+        systemAge: z.string().optional(),
+        systemTonnage: z.string().optional(),
+        refrigerantType: z.string().optional(),
+        systemType: z.string().optional(),
+        systemLocation: z.string().optional(),
+        conditionRatings: z.any().optional(),
+        overallRating: z.string().optional(),
+        overallNotes: z.string().optional(),
+        aiAnalysis: z.string().optional(),
+        aiRecommendations: z.string().optional(),
+        photoUrls: z.any().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const shareId = nanoid(12);
+        const report = await createInspectionReport({
+          shareId,
+          customerName: input.customerName || null,
+          customerAddress: input.customerAddress || null,
+          customerPhone: input.customerPhone || null,
+          customerEmail: input.customerEmail || null,
+          propertyType: input.propertyType || null,
+          systemBrand: input.systemBrand || null,
+          systemModel: input.systemModel || null,
+          systemSerial: input.systemSerial || null,
+          systemAge: input.systemAge || null,
+          systemTonnage: input.systemTonnage || null,
+          refrigerantType: input.refrigerantType || null,
+          systemType: input.systemType || null,
+          systemLocation: input.systemLocation || null,
+          conditionRatings: input.conditionRatings || null,
+          overallRating: input.overallRating || null,
+          overallNotes: input.overallNotes || null,
+          aiAnalysis: input.aiAnalysis || null,
+          aiRecommendations: input.aiRecommendations || null,
+          photoUrls: input.photoUrls || null,
+          status: "complete",
+        });
+        return report;
+      }),
+
+    getByShareId: publicProcedure
+      .input(z.object({ shareId: z.string() }))
+      .query(async ({ input }) => {
+        return getInspectionReportByShareId(input.shareId);
+      }),
+
+    list: publicProcedure.query(async () => {
+      return getAllInspectionReports();
+    }),
+
+    generatePdf: publicProcedure
+      .input(z.object({ shareId: z.string() }))
+      .mutation(async ({ input }) => {
+        const report = await getInspectionReportByShareId(input.shareId);
+        if (!report) throw new Error("Report not found");
+
+        const html = generateInspectionPdfHtml(report as any);
+        const fileKey = `inspections/${report.shareId}-${Date.now()}.html`;
+        const { url } = await storagePut(fileKey, html, "text/html");
+
+        await updateInspectionReport(report.id, { pdfUrl: url });
 
         return { url };
       }),

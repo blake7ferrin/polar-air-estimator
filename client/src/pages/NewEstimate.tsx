@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
-import { useState, useCallback, useMemo, useRef } from "react";
+import { useState, useCallback, useMemo, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft, ArrowRight, Camera, Loader2, User, Wrench, BarChart3, Check,
@@ -15,12 +15,12 @@ import {
 } from "lucide-react";
 import {
   INSTALL_TYPES, SURCHARGES, SYSTEM_TYPES, TONNAGE_OPTIONS,
-  calculatePricing, calculateMonthlyPayment,
+  calculatePricing, calculatePaymentRange,
   type PricebookItem, type EstimateOption,
 } from "../../../shared/pricing";
 import { getEquipmentDescription, type EquipmentDescription } from "../../../shared/equipmentDescriptions";
 
-const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/polar-air-master_73be364d.svg";
+import { LOGO_WHITE } from "../../../shared/logos";
 
 /**
  * Compress an image blob to max 1024px on longest side using canvas.
@@ -138,6 +138,24 @@ export default function NewEstimate() {
   const [existingTonnage, setExistingTonnage] = useState("");
   const [existingRefrigerant, setExistingRefrigerant] = useState("");
   const [existingAge, setExistingAge] = useState("");
+
+  // Pre-fill from inspection report bridge (query params)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("from_inspection")) {
+      if (params.get("name")) setCustomerName(params.get("name")!);
+      if (params.get("address")) setCustomerAddress(params.get("address")!);
+      if (params.get("phone")) setCustomerPhone(params.get("phone")!);
+      if (params.get("email")) setCustomerEmail(params.get("email")!);
+      if (params.get("brand")) setExistingBrand(params.get("brand")!);
+      if (params.get("model")) setExistingModel(params.get("model")!);
+      if (params.get("serial")) setExistingSerial(params.get("serial")!);
+      if (params.get("age")) setExistingAge(params.get("age")!);
+      if (params.get("tonnage")) setExistingTonnage(params.get("tonnage")!);
+      if (params.get("refrigerant")) setExistingRefrigerant(params.get("refrigerant")!);
+      toast.success("Customer & system info carried over from inspection report");
+    }
+  }, []);
 
   // Equipment selection
   const [systemType, setSystemType] = useState("");
@@ -371,7 +389,7 @@ export default function NewEstimate() {
           <button onClick={() => navigate("/")} className="p-1 hover:bg-white/10 rounded">
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <img src={LOGO_URL} alt="Polar Air" className="h-7 w-auto brightness-0 invert" />
+          <img src={LOGO_WHITE} alt="Polar Air" className="h-7 w-auto" />
           <span className="font-semibold text-sm">New Estimate</span>
         </div>
       </header>
@@ -832,12 +850,10 @@ export default function NewEstimate() {
                   <CardContent className="p-4 flex items-center gap-3">
                     <CreditCard className="h-8 w-8 flex-shrink-0" />
                     <div className="flex-1">
-                      <h3 className="font-semibold text-sm">Flexible Financing Available</h3>
-                      <p className="text-xs text-blue-100">Make your new system affordable with monthly payments.</p>
+                      <h3 className="font-semibold text-sm">Financing Available</h3>
+                      <p className="text-xs text-blue-100">Ask us about monthly payment options to make your new system affordable.</p>
+                      <p className="text-[10px] text-blue-200 mt-1">Payment estimates are approximate. Actual terms depend on credit approval.</p>
                     </div>
-                    <Button variant="outline" size="sm" className="border-white text-white hover:bg-white/20 bg-transparent whitespace-nowrap" onClick={() => toast.info("Financing link coming soon!")}>
-                      Explore Options
-                    </Button>
                   </CardContent>
                 </Card>
 
@@ -913,7 +929,7 @@ function RichPricingCard({ option, label, badge, popular, selected, onSelect }: 
   label: string; badge: string; popular?: boolean; selected: boolean; onSelect: () => void;
 }) {
   const { equipment, pricing, is25cEligible, description } = option;
-  const monthlyPayment = calculateMonthlyPayment(pricing.customerPrice);
+  const paymentRange = calculatePaymentRange(pricing.customerPrice);
   const equip = equipment as EquipmentWithDesc;
 
   return (
@@ -986,7 +1002,7 @@ function RichPricingCard({ option, label, badge, popular, selected, onSelect }: 
             ${pricing.customerPrice.toLocaleString()}
           </div>
           <div className="text-xs text-[#4472C4] font-medium mt-0.5">
-            As low as ${monthlyPayment.toFixed(0)}/mo &middot; 12yr @ 9.9% APR
+            Est. ${paymentRange.low}&ndash;${paymentRange.high}/mo &middot; Ask about financing
           </div>
         </div>
 

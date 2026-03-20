@@ -8,13 +8,17 @@ import Home from "./pages/Home";
 import NewEstimate from "./pages/NewEstimate";
 import EstimateView from "./pages/EstimateView";
 import CustomerEstimate from "./pages/CustomerEstimate";
+import NewInspection from "./pages/NewInspection";
+import InspectionView from "./pages/InspectionView";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/new" component={NewEstimate} />
+      <Route path="/new-inspection" component={NewInspection} />
       <Route path="/estimate/:shareId" component={EstimateView} />
+      <Route path="/inspection/:shareId" component={InspectionView} />
       <Route path="/e/:shareId" component={CustomerEstimate} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />

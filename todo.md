@@ -50,3 +50,21 @@
 - [x] Fix mobile photo upload bug on System Info step — file input not registering selected files, count stays at 0
 - [x] Fix API mutation error "The string did not match the expected pattern" on /new page
 - [x] Debug and fix AI site analysis failure (OpenAI API call in siteAnalysis endpoint)
+- [x] Replace financing section with monthly payment range (5-12yr, 7-15% APR) instead of direct link
+- [x] Add "Financing available — ask us about monthly payment options" text
+- [x] Remove direct financing link/button from all pages
+- [x] Add financing disclaimer "Payment estimates are approximate. Actual terms depend on credit approval."
+- [x] Update financing display in PDF template
+- [x] Update financing display in CustomerEstimate page
+- [x] Update financing display in EstimateView page
+- [x] Update financing display in NewEstimate review step
+- [x] Create inspection reports database table (schema migration)
+- [x] Build inspection report backend router (CRUD, AI analysis, PDF generation)
+- [x] Build inspection report AI photo analysis endpoint (condition detection)
+- [x] Build inspection report PDF template with Polar Air branding
+- [x] Build inspection report wizard frontend page (customer info, system info, condition ratings, photos)
+- [x] Add AI-generated analysis and recommendations based on ratings and system age
+- [x] Add photo upload capability for inspection documentation
+- [x] Update Home dashboard with dual paths: New Inspection Report + New Estimate
+- [x] Add "Generate Replacement Estimate" bridge from completed report to estimate wizard
+- [x] Carry over customer info, system specs, and detected conditions from report to estimate

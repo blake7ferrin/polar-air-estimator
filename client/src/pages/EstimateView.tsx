@@ -8,10 +8,10 @@ import {
   ArrowLeft, Loader2, Share2, FileText, Copy, ExternalLink,
   Leaf, CreditCard, User, Wrench, BarChart3, Check, Shield
 } from "lucide-react";
-import { calculateMonthlyPayment, type EstimateOption } from "../../../shared/pricing";
+import { calculatePaymentRange, type EstimateOption } from "../../../shared/pricing";
 import { getEquipmentDescription } from "../../../shared/equipmentDescriptions";
 
-const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/polar-air-master_73be364d.svg";
+import { LOGO_WHITE } from "../../../shared/logos";
 
 export default function EstimateView() {
   const { shareId } = useParams<{ shareId: string }>();
@@ -90,7 +90,7 @@ export default function EstimateView() {
           <button onClick={() => navigate("/")} className="p-1 hover:bg-white/10 rounded">
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <img src={LOGO_URL} alt="Polar Air" className="h-7 w-auto brightness-0 invert" />
+          <img src={LOGO_WHITE} alt="Polar Air" className="h-7 w-auto" />
           <span className="font-semibold text-sm flex-1">Estimate Details</span>
         </div>
       </header>
@@ -166,7 +166,7 @@ export default function EstimateView() {
 
         {allOptions.map((opt) => {
           const desc = getEquipmentDescription(opt.equipment, opt.tierClass);
-          const monthlyPayment = calculateMonthlyPayment(opt.pricing.customerPrice);
+          const paymentRange = calculatePaymentRange(opt.pricing.customerPrice);
           const equip = opt.equipment;
           const isSelected = (opt.tierClass === "entry" && selectedOpt === "good") ||
                              (opt.tierClass === "mid" && selectedOpt === "better") ||
@@ -220,9 +220,9 @@ export default function EstimateView() {
                     ${opt.pricing.customerPrice.toLocaleString()}
                   </div>
                   <div className="text-sm text-[#4472C4] font-medium mt-1">
-                    As low as ${monthlyPayment.toFixed(0)}/mo
+                    Est. ${paymentRange.low}&ndash;${paymentRange.high}/mo with financing
                   </div>
-                  <div className="text-xs text-muted-foreground mt-0.5">12-year financing at 9.9% APR</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">Ask us about monthly payment options</div>
                 </div>
 
                 {/* Selling points */}
@@ -244,12 +244,10 @@ export default function EstimateView() {
           <CardContent className="p-4 flex items-center gap-3">
             <CreditCard className="h-8 w-8 flex-shrink-0" />
             <div className="flex-1">
-              <h3 className="font-semibold text-sm">Explore Financing Options</h3>
-              <p className="text-xs text-blue-100">Help your customer find the right payment plan.</p>
+              <h3 className="font-semibold text-sm">Financing Available</h3>
+              <p className="text-xs text-blue-100">Ask us about monthly payment options to make your new system affordable.</p>
+              <p className="text-[10px] text-blue-200 mt-1">Payment estimates are approximate. Actual terms depend on credit approval.</p>
             </div>
-            <Button variant="outline" size="sm" className="border-white text-white hover:bg-white/20 bg-transparent" onClick={() => toast.info("Financing link coming soon!")}>
-              <ExternalLink className="h-4 w-4" />
-            </Button>
           </CardContent>
         </Card>
       </main>
