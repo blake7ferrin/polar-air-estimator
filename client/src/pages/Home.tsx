@@ -1,19 +1,57 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
 import {
   Plus, FileText, Clock, DollarSign, Loader2, ClipboardCheck,
-  Wrench, Star, ArrowRight, CheckCircle2, AlertTriangle, XCircle
+  Trash2, ArrowRight, CheckCircle2, AlertTriangle, XCircle, Star,
+  Send, ThumbsUp, ThumbsDown
 } from "lucide-react";
 import type { Estimate, InspectionReport } from "../../../drizzle/schema";
-
 import { LOGO_WHITE } from "../../../shared/logos";
+
+const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; icon: React.ReactNode }> = {
+  draft: { label: "Draft", color: "text-gray-600", bg: "bg-gray-100", icon: <FileText className="h-3 w-3" /> },
+  sent: { label: "Sent", color: "text-blue-700", bg: "bg-blue-100", icon: <Send className="h-3 w-3" /> },
+  accepted: { label: "Accepted", color: "text-green-700", bg: "bg-green-100", icon: <ThumbsUp className="h-3 w-3" /> },
+  declined: { label: "Declined", color: "text-red-700", bg: "bg-red-100", icon: <ThumbsDown className="h-3 w-3" /> },
+};
 
 export default function Home() {
   const [, navigate] = useLocation();
+  const utils = trpc.useUtils();
   const { data: estimates, isLoading: estimatesLoading } = trpc.estimates.list.useQuery();
   const { data: inspections, isLoading: inspectionsLoading } = trpc.inspection.list.useQuery();
+
+  const deleteEstimate = trpc.estimates.delete.useMutation({
+    onSuccess: () => utils.estimates.list.invalidate(),
+  });
+  const deleteInspection = trpc.inspection.delete.useMutation({
+    onSuccess: () => utils.inspection.list.invalidate(),
+  });
+
+  const [deleteTarget, setDeleteTarget] = useState<{ type: "estimate" | "inspection"; id: number; name: string } | null>(null);
+
+  const handleDelete = () => {
+    if (!deleteTarget) return;
+    if (deleteTarget.type === "estimate") {
+      deleteEstimate.mutate({ id: deleteTarget.id });
+    } else {
+      deleteInspection.mutate({ id: deleteTarget.id });
+    }
+    setDeleteTarget(null);
+  };
 
   const isLoading = estimatesLoading || inspectionsLoading;
 
@@ -92,24 +130,26 @@ export default function Home() {
               ) : (
                 <div className="space-y-2">
                   {(inspections as InspectionReport[]).map((report) => (
-                    <Card
-                      key={report.id}
-                      className="cursor-pointer hover:shadow-md transition-shadow"
-                      onClick={() => navigate(`/inspection/${report.shareId}`)}
-                    >
+                    <Card key={report.id} className="hover:shadow-md transition-shadow">
                       <CardContent className="p-3">
                         <div className="flex items-center gap-3">
-                          <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-                            report.overallRating === "good" ? "bg-green-100" :
-                            report.overallRating === "fair" ? "bg-amber-100" :
-                            report.overallRating === "poor" ? "bg-red-100" : "bg-gray-100"
-                          }`}>
+                          <div
+                            className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 cursor-pointer ${
+                              report.overallRating === "good" ? "bg-green-100" :
+                              report.overallRating === "fair" ? "bg-amber-100" :
+                              report.overallRating === "poor" ? "bg-red-100" : "bg-gray-100"
+                            }`}
+                            onClick={() => navigate(`/inspection/${report.shareId}`)}
+                          >
                             {report.overallRating === "good" ? <CheckCircle2 className="h-4 w-4 text-green-600" /> :
                              report.overallRating === "fair" ? <AlertTriangle className="h-4 w-4 text-amber-600" /> :
                              report.overallRating === "poor" ? <XCircle className="h-4 w-4 text-red-600" /> :
                              <Star className="h-4 w-4 text-gray-400" />}
                           </div>
-                          <div className="flex-1 min-w-0">
+                          <div
+                            className="flex-1 min-w-0 cursor-pointer"
+                            onClick={() => navigate(`/inspection/${report.shareId}`)}
+                          >
                             <h4 className="text-sm font-semibold truncate">{report.customerName || "Unnamed"}</h4>
                             <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                               <span className="flex items-center gap-0.5">
@@ -120,7 +160,15 @@ export default function Home() {
                               {report.systemTonnage && <span>{report.systemTonnage}T</span>}
                             </div>
                           </div>
-                          <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                          <button
+                            className="p-2 rounded-full hover:bg-red-50 text-muted-foreground hover:text-red-500 transition-colors flex-shrink-0"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDeleteTarget({ type: "inspection", id: report.id, name: report.customerName || "this report" });
+                            }}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
                         </div>
                       </CardContent>
                     </Card>
@@ -152,40 +200,55 @@ export default function Home() {
                 </Card>
               ) : (
                 <div className="space-y-2">
-                  {(estimates as Estimate[]).map((est) => (
-                    <Card
-                      key={est.id}
-                      className="cursor-pointer hover:shadow-md transition-shadow"
-                      onClick={() => navigate(`/estimate/${est.shareId}`)}
-                    >
-                      <CardContent className="p-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex-1 min-w-0">
-                            <h4 className="text-sm font-semibold truncate">{est.customerName || "Unnamed"}</h4>
-                            <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-                              <span className="flex items-center gap-0.5">
-                                <Clock className="h-2.5 w-2.5" />
-                                {new Date(est.createdAt).toLocaleDateString()}
-                              </span>
-                              {est.systemType && <span>{est.systemType}</span>}
-                              {est.tonnage && <span>{est.tonnage}T</span>}
+                  {(estimates as Estimate[]).map((est) => {
+                    const statusKey = est.status || "draft";
+                    const statusInfo = STATUS_CONFIG[statusKey] || STATUS_CONFIG.draft;
+
+                    return (
+                      <Card key={est.id} className="hover:shadow-md transition-shadow">
+                        <CardContent className="p-3">
+                          <div className="flex items-center gap-3">
+                            <div
+                              className="flex-1 min-w-0 cursor-pointer"
+                              onClick={() => navigate(`/estimate/${est.shareId}`)}
+                            >
+                              <div className="flex items-center gap-2 mb-0.5">
+                                <h4 className="text-sm font-semibold truncate">{est.customerName || "Unnamed"}</h4>
+                                <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full ${statusInfo.bg} ${statusInfo.color} flex-shrink-0`}>
+                                  {statusInfo.icon}
+                                  {statusInfo.label}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                                <span className="flex items-center gap-0.5">
+                                  <Clock className="h-2.5 w-2.5" />
+                                  {new Date(est.createdAt).toLocaleDateString()}
+                                </span>
+                                {est.systemType && <span>{est.systemType}</span>}
+                                {est.tonnage && <span>{est.tonnage}T</span>}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                              {est.customerPrice ? (
+                                <span className="text-sm font-bold text-[#2B5797]">
+                                  ${est.customerPrice.toLocaleString()}
+                                </span>
+                              ) : null}
+                              <button
+                                className="p-2 rounded-full hover:bg-red-50 text-muted-foreground hover:text-red-500 transition-colors"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setDeleteTarget({ type: "estimate", id: est.id, name: est.customerName || "this estimate" });
+                                }}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
                             </div>
                           </div>
-                          <div className="text-right ml-3">
-                            {est.customerPrice ? (
-                              <span className="text-sm font-bold text-[#2B5797]">
-                                ${est.customerPrice.toLocaleString()}
-                              </span>
-                            ) : (
-                              <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
-                                Draft
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -196,6 +259,27 @@ export default function Home() {
       <footer className="py-3 text-center text-xs text-muted-foreground border-t bg-white">
         Polar Air &middot; ROC# 359982 &middot; (480) 788-1624
       </footer>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <AlertDialogContent className="max-w-[90vw] sm:max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {deleteTarget?.type === "estimate" ? "Estimate" : "Report"}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete the {deleteTarget?.type} for <strong>{deleteTarget?.name}</strong>? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              <Trash2 className="h-4 w-4 mr-1" /> Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

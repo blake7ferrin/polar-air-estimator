@@ -148,6 +148,18 @@ export async function getAllInspectionReports() {
   return db.select().from(inspectionReports).orderBy(desc(inspectionReports.createdAt));
 }
 
+export async function deleteEstimate(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.delete(estimates).where(eq(estimates.id, id));
+}
+
+export async function deleteInspectionReport(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.delete(inspectionReports).where(eq(inspectionReports.id, id));
+}
+
 export async function updateInspectionReport(id: number, data: Partial<InsertInspectionReport>) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");

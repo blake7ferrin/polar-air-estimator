@@ -68,3 +68,16 @@
 - [x] Update Home dashboard with dual paths: New Inspection Report + New Estimate
 - [x] Add "Generate Replacement Estimate" bridge from completed report to estimate wizard
 - [x] Carry over customer info, system specs, and detected conditions from report to estimate
+- [x] Add delete endpoint for estimates with confirmation
+- [x] Add delete endpoint for inspection reports with confirmation
+- [x] Add delete buttons on estimate cards in dashboard (trash icon with confirmation dialog)
+- [x] Add delete buttons on inspection report cards in dashboard
+- [x] Add status field to estimates schema (Draft, Sent, Accepted, Declined)
+- [x] Add status badges on estimate cards in dashboard
+- [x] Add status update buttons on EstimateView page (Mark as Sent/Accepted/Declined)
+- [x] Build AI chat editor backend endpoint (GPT-4o via Blake's OpenAI key)
+- [x] Build AI chat editor UI component with estimate context
+- [x] Integrate AI chat editor at end of NewEstimate wizard (after review step)
+- [x] Integrate AI chat editor on EstimateView page (Edit with AI button)
+- [x] AI chat should accept natural language requests to modify estimate data
+- [x] AI chat should update estimate and show refreshed version after changes

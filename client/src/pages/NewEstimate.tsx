@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import {
   ArrowLeft, ArrowRight, Camera, Loader2, User, Wrench, BarChart3, Check,
   Leaf, DollarSign, Star, CreditCard, ImagePlus, X, Upload, MessageCircle,
-  ThumbsUp, ThumbsDown, Zap, Shield, Thermometer, Wind
+  ThumbsUp, ThumbsDown, Zap, Shield, Thermometer, Wind, Send, MessageSquare
 } from "lucide-react";
 import {
   INSTALL_TYPES, SURCHARGES, SYSTEM_TYPES, TONNAGE_OPTIONS,
@@ -171,6 +171,12 @@ export default function NewEstimate() {
   // Selected option for saving
   const [selectedOption, setSelectedOption] = useState<"good" | "better" | "best">("better");
 
+  // AI Chat Editor state
+  const [showChat, setShowChat] = useState(false);
+  const [chatMessages, setChatMessages] = useState<Array<{ role: "user" | "assistant"; content: string }>>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [chatLoading, setChatLoading] = useState(false);
+
   // File input refs
   const customerCameraRef = useRef<HTMLInputElement>(null);
   const customerGalleryRef = useRef<HTMLInputElement>(null);
@@ -191,6 +197,65 @@ export default function NewEstimate() {
   const customerPhotoMutation = trpc.customerPhoto.analyze.useMutation();
   const siteAnalysisMutation = trpc.siteAnalysis.analyze.useMutation();
   const createMutation = trpc.estimates.create.useMutation();
+  const aiEditMutation = trpc.estimates.aiEdit.useMutation();
+
+  // Handle AI chat send
+  const handleChatSend = useCallback(async () => {
+    if (!chatInput.trim()) return;
+    const userMsg = chatInput.trim();
+    setChatInput("");
+    setChatMessages(prev => [...prev, { role: "user", content: userMsg }]);
+    setChatLoading(true);
+
+    try {
+      const result = await aiEditMutation.mutateAsync({
+        estimateData: {
+          customerName, customerAddress, customerPhone, customerEmail,
+          systemType, tonnage: String(tonnage), installType,
+          selectedSurcharges, additionalLaborHours,
+          selectedOption,
+          goodOption: options?.good || null,
+          betterOption: options?.better || null,
+          bestOption: options?.best || null,
+        },
+        message: userMsg,
+        chatHistory: chatMessages,
+      });
+
+      const aiMsg = result.message || "Changes applied.";
+      setChatMessages(prev => [...prev, { role: "assistant", content: aiMsg }]);
+
+      if (result.finalize) {
+        // User wants to save
+        setShowChat(false);
+        toast.success("Ready to save!");
+      } else if (result.changes && Object.keys(result.changes).length > 0) {
+        const changes = result.changes as Record<string, unknown>;
+        // Apply changes to form state
+        if (changes.customerName !== undefined) setCustomerName(changes.customerName as string);
+        if (changes.customerAddress !== undefined) setCustomerAddress(changes.customerAddress as string);
+        if (changes.customerPhone !== undefined) setCustomerPhone(changes.customerPhone as string);
+        if (changes.customerEmail !== undefined) setCustomerEmail(changes.customerEmail as string);
+        if (changes.systemType !== undefined) setSystemType(changes.systemType as string);
+        if (changes.tonnage !== undefined) setTonnage(Number(changes.tonnage));
+        if (changes.installType !== undefined) setInstallType(changes.installType as string);
+        if (changes.additionalLaborHours !== undefined) setAdditionalLaborHours(Number(changes.additionalLaborHours));
+        if (changes.selectedOption !== undefined) setSelectedOption(changes.selectedOption as "good" | "better" | "best");
+        if (changes.addSurcharges) {
+          const toAdd = changes.addSurcharges as string[];
+          setSelectedSurcharges(prev => Array.from(new Set([...prev, ...toAdd])));
+        }
+        if (changes.removeSurcharges) {
+          const toRemove = new Set(changes.removeSurcharges as string[]);
+          setSelectedSurcharges(prev => prev.filter(s => !toRemove.has(s)));
+        }
+        toast.success("Estimate updated!");
+      }
+    } catch {
+      setChatMessages(prev => [...prev, { role: "assistant", content: "Sorry, I had trouble processing that. Try again?" }]);
+    }
+    setChatLoading(false);
+  }, [chatInput, chatMessages, customerName, customerAddress, customerPhone, customerEmail, systemType, tonnage, installType, selectedSurcharges, additionalLaborHours, selectedOption, aiEditMutation]);
 
   // Handle customer info photo upload
   const handleCustomerPhotoUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -856,6 +921,75 @@ export default function NewEstimate() {
                     </div>
                   </CardContent>
                 </Card>
+
+                {/* AI Chat Editor */}
+                <Button
+                  variant="outline"
+                  className="w-full gap-2 border-[#4472C4] text-[#4472C4]"
+                  onClick={() => setShowChat(!showChat)}
+                >
+                  <MessageSquare className="h-4 w-4" />
+                  {showChat ? "Close AI Editor" : "Edit with AI"}
+                </Button>
+
+                {showChat && (
+                  <Card className="border-[#4472C4]">
+                    <CardContent className="p-4">
+                      <h3 className="font-semibold text-sm text-[#4472C4] mb-3 flex items-center gap-2">
+                        <MessageSquare className="h-4 w-4" /> AI Estimate Editor
+                      </h3>
+                      <div className="space-y-3 max-h-64 overflow-y-auto mb-3">
+                        {chatMessages.length === 0 && (
+                          <div className="text-xs text-muted-foreground bg-blue-50 rounded-lg p-3">
+                            Tell me what you'd like to change. For example:
+                            <ul className="mt-1 space-y-0.5 list-disc list-inside">
+                              <li>"Bump the Good option to a 3 ton"</li>
+                              <li>"Add a tight attic surcharge"</li>
+                              <li>"Change install type to changeout"</li>
+                              <li>"Switch to Heat Pump Split"</li>
+                            </ul>
+                          </div>
+                        )}
+                        {chatMessages.map((msg, i) => (
+                          <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+                            <div className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${
+                              msg.role === "user"
+                                ? "bg-[#2B5797] text-white"
+                                : "bg-gray-100 text-gray-800"
+                            }`}>
+                              {msg.content}
+                            </div>
+                          </div>
+                        ))}
+                        {chatLoading && (
+                          <div className="flex justify-start">
+                            <div className="bg-gray-100 rounded-lg px-3 py-2">
+                              <Loader2 className="h-4 w-4 animate-spin text-[#4472C4]" />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={chatInput}
+                          onChange={(e) => setChatInput(e.target.value)}
+                          onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleChatSend()}
+                          placeholder="Tell me what to change..."
+                          className="flex-1 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#4472C4]"
+                        />
+                        <Button
+                          size="sm"
+                          className="bg-[#4472C4] hover:bg-[#2B5797]"
+                          onClick={handleChatSend}
+                          disabled={chatLoading || !chatInput.trim()}
+                        >
+                          <Send className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
 
                 {/* Save Button */}
                 <Button

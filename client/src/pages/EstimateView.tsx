@@ -5,18 +5,31 @@ import { useLocation, useParams } from "wouter";
 import { toast } from "sonner";
 import { useState } from "react";
 import {
-  ArrowLeft, Loader2, Share2, FileText, Copy, ExternalLink,
-  Leaf, CreditCard, User, Wrench, BarChart3, Check, Shield
+  ArrowLeft, Loader2, Share2, FileText, Copy,
+  Leaf, CreditCard, User, Wrench, BarChart3, Check, Shield,
+  Send, ThumbsUp, ThumbsDown, MessageSquare
 } from "lucide-react";
 import { calculatePaymentRange, type EstimateOption } from "../../../shared/pricing";
 import { getEquipmentDescription } from "../../../shared/equipmentDescriptions";
-
 import { LOGO_WHITE } from "../../../shared/logos";
+
+const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
+  draft: { label: "Draft", color: "text-gray-600", bg: "bg-gray-100" },
+  sent: { label: "Sent", color: "text-blue-700", bg: "bg-blue-100" },
+  accepted: { label: "Accepted", color: "text-green-700", bg: "bg-green-100" },
+  declined: { label: "Declined", color: "text-red-700", bg: "bg-red-100" },
+};
 
 export default function EstimateView() {
   const { shareId } = useParams<{ shareId: string }>();
   const [, navigate] = useLocation();
   const [generatingPdf, setGeneratingPdf] = useState(false);
+  const [showChat, setShowChat] = useState(false);
+  const [chatMessages, setChatMessages] = useState<Array<{ role: "user" | "assistant"; content: string }>>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [chatLoading, setChatLoading] = useState(false);
+
+  const utils = trpc.useUtils();
 
   const { data: estimate, isLoading } = trpc.estimates.getByShareId.useQuery(
     { shareId: shareId || "" },
@@ -24,6 +37,13 @@ export default function EstimateView() {
   );
 
   const generatePdfMutation = trpc.estimates.generatePdf.useMutation();
+  const updateStatusMutation = trpc.estimates.updateStatus.useMutation({
+    onSuccess: () => {
+      utils.estimates.getByShareId.invalidate({ shareId: shareId || "" });
+      utils.estimates.list.invalidate();
+    },
+  });
+  const aiEditMutation = trpc.estimates.aiEdit.useMutation();
 
   const handleGeneratePdf = async () => {
     if (!shareId) return;
@@ -57,6 +77,53 @@ export default function EstimateView() {
     }
   };
 
+  const handleStatusUpdate = (status: "draft" | "sent" | "accepted" | "declined") => {
+    if (!estimate) return;
+    updateStatusMutation.mutate(
+      { id: estimate.id, status },
+      { onSuccess: () => toast.success(`Status updated to ${status}`) }
+    );
+  };
+
+  const handleChatSend = async () => {
+    if (!chatInput.trim() || !estimate) return;
+    const userMsg = chatInput.trim();
+    setChatInput("");
+    setChatMessages(prev => [...prev, { role: "user", content: userMsg }]);
+    setChatLoading(true);
+
+    try {
+      const result = await aiEditMutation.mutateAsync({
+        estimateData: {
+          customerName: estimate.customerName,
+          customerAddress: estimate.customerAddress,
+          systemType: estimate.systemType,
+          tonnage: estimate.tonnage,
+          installType: estimate.installType,
+          goodOption: estimate.goodOption,
+          betterOption: estimate.betterOption,
+          bestOption: estimate.bestOption,
+          selectedOption: estimate.selectedOption,
+        },
+        message: userMsg,
+        chatHistory: chatMessages,
+      });
+
+      const aiMsg = result.message || "Changes applied.";
+      setChatMessages(prev => [...prev, { role: "assistant", content: aiMsg }]);
+
+      if (result.finalize) {
+        toast.success("Estimate finalized!");
+        setShowChat(false);
+      } else if (result.changes && Object.keys(result.changes).length > 0) {
+        toast.info("AI suggested changes — note: editing saved estimates via chat is coming soon. For now, create a new estimate with the desired changes.");
+      }
+    } catch {
+      setChatMessages(prev => [...prev, { role: "assistant", content: "Sorry, I had trouble processing that. Try again?" }]);
+    }
+    setChatLoading(false);
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -75,6 +142,9 @@ export default function EstimateView() {
     );
   }
 
+  const currentStatus = estimate.status || "draft";
+  const statusInfo = STATUS_CONFIG[currentStatus] || STATUS_CONFIG.draft;
+
   const selectedOpt = estimate.selectedOption || "better";
   const allOptions = [
     estimate.goodOption ? { ...(estimate.goodOption as EstimateOption), label: "Good", badge: "GOOD", letter: "A" } : null,
@@ -92,6 +162,9 @@ export default function EstimateView() {
           </button>
           <img src={LOGO_WHITE} alt="Polar Air" className="h-7 w-auto" />
           <span className="font-semibold text-sm flex-1">Estimate Details</span>
+          <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${statusInfo.bg} ${statusInfo.color}`}>
+            {statusInfo.label}
+          </span>
         </div>
       </header>
 
@@ -108,6 +181,39 @@ export default function EstimateView() {
             <div className="flex gap-4 mt-1 text-xs text-muted-foreground">
               {estimate.customerPhone && <span>{estimate.customerPhone}</span>}
               {estimate.customerEmail && <span>{estimate.customerEmail}</span>}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Status Update Buttons */}
+        <Card>
+          <CardContent className="p-4">
+            <h3 className="font-semibold text-sm text-[#2B5797] mb-3 flex items-center gap-2">
+              <Shield className="h-4 w-4" /> Update Status
+            </h3>
+            <div className="grid grid-cols-4 gap-2">
+              {(["draft", "sent", "accepted", "declined"] as const).map((status) => {
+                const cfg = STATUS_CONFIG[status];
+                const isActive = currentStatus === status;
+                return (
+                  <button
+                    key={status}
+                    onClick={() => handleStatusUpdate(status)}
+                    disabled={updateStatusMutation.isPending}
+                    className={`flex flex-col items-center gap-1 p-2 rounded-lg border-2 transition-all text-xs font-medium ${
+                      isActive
+                        ? `${cfg.bg} ${cfg.color} border-current`
+                        : "border-transparent bg-gray-50 text-muted-foreground hover:bg-gray-100"
+                    }`}
+                  >
+                    {status === "draft" && <FileText className="h-4 w-4" />}
+                    {status === "sent" && <Send className="h-4 w-4" />}
+                    {status === "accepted" && <ThumbsUp className="h-4 w-4" />}
+                    {status === "declined" && <ThumbsDown className="h-4 w-4" />}
+                    {cfg.label}
+                  </button>
+                );
+              })}
             </div>
           </CardContent>
         </Card>
@@ -131,7 +237,7 @@ export default function EstimateView() {
           </Card>
         )}
 
-        {/* Actions - top */}
+        {/* Actions */}
         <div className="grid grid-cols-2 gap-3">
           <Button
             className="bg-[#2B5797] hover:bg-[#1e3f6e] gap-2 h-12"
@@ -151,10 +257,80 @@ export default function EstimateView() {
           </Button>
         </div>
 
-        <Button variant="outline" className="w-full gap-2" onClick={handleCopyLink}>
-          <Copy className="h-4 w-4" />
-          Copy Customer Link
-        </Button>
+        <div className="grid grid-cols-2 gap-3">
+          <Button variant="outline" className="gap-2" onClick={handleCopyLink}>
+            <Copy className="h-4 w-4" />
+            Copy Link
+          </Button>
+          <Button
+            variant="outline"
+            className="gap-2 border-[#4472C4] text-[#4472C4]"
+            onClick={() => setShowChat(!showChat)}
+          >
+            <MessageSquare className="h-4 w-4" />
+            {showChat ? "Close Chat" : "Edit with AI"}
+          </Button>
+        </div>
+
+        {/* AI Chat Editor */}
+        {showChat && (
+          <Card className="border-[#4472C4]">
+            <CardContent className="p-4">
+              <h3 className="font-semibold text-sm text-[#4472C4] mb-3 flex items-center gap-2">
+                <MessageSquare className="h-4 w-4" /> AI Estimate Editor
+              </h3>
+              <div className="space-y-3 max-h-64 overflow-y-auto mb-3">
+                {chatMessages.length === 0 && (
+                  <div className="text-xs text-muted-foreground bg-blue-50 rounded-lg p-3">
+                    Tell me what you'd like to change. For example:
+                    <ul className="mt-1 space-y-0.5 list-disc list-inside">
+                      <li>"Change the customer name to John Smith"</li>
+                      <li>"Add a tight attic surcharge to all options"</li>
+                      <li>"Bump the Good option to a 3 ton"</li>
+                      <li>"Remove the new plenum from the estimate"</li>
+                    </ul>
+                  </div>
+                )}
+                {chatMessages.map((msg, i) => (
+                  <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+                    <div className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${
+                      msg.role === "user"
+                        ? "bg-[#2B5797] text-white"
+                        : "bg-gray-100 text-gray-800"
+                    }`}>
+                      {msg.content}
+                    </div>
+                  </div>
+                ))}
+                {chatLoading && (
+                  <div className="flex justify-start">
+                    <div className="bg-gray-100 rounded-lg px-3 py-2">
+                      <Loader2 className="h-4 w-4 animate-spin text-[#4472C4]" />
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleChatSend()}
+                  placeholder="Tell me what to change..."
+                  className="flex-1 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#4472C4]"
+                />
+                <Button
+                  size="sm"
+                  className="bg-[#4472C4] hover:bg-[#2B5797]"
+                  onClick={handleChatSend}
+                  disabled={chatLoading || !chatInput.trim()}
+                >
+                  <Send className="h-4 w-4" />
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* System Options */}
         <div>
@@ -175,7 +351,6 @@ export default function EstimateView() {
 
           return (
             <Card key={opt.tierClass} className={`overflow-hidden ${isSelected ? "border-[#2B5797] border-2 shadow-md" : ""}`}>
-              {/* Option Header */}
               <div className={`px-4 py-3 flex items-center gap-2 ${isPopular ? "bg-[#2B5797]/5" : "bg-gray-50"} border-b`}>
                 <h3 className="font-bold text-sm flex-1">Option {opt.letter}: {desc.headline}</h3>
                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
@@ -196,7 +371,6 @@ export default function EstimateView() {
                   </div>
                 )}
 
-                {/* Component Detail Table */}
                 <div className="border rounded-lg overflow-hidden text-sm">
                   <div className="bg-[#4472C4] text-white px-3 py-2 text-xs font-semibold flex">
                     <span className="w-28 flex-shrink-0">COMPONENT</span>
@@ -214,7 +388,6 @@ export default function EstimateView() {
                   </div>
                 </div>
 
-                {/* Price */}
                 <div className="bg-[#E8EFF7] rounded-xl p-4 text-center">
                   <div className="text-3xl font-extrabold text-[#2B5797]">
                     ${opt.pricing.customerPrice.toLocaleString()}
@@ -225,7 +398,6 @@ export default function EstimateView() {
                   <div className="text-xs text-muted-foreground mt-0.5">Ask us about monthly payment options</div>
                 </div>
 
-                {/* Selling points */}
                 <div className="space-y-1">
                   {desc.sellingPoints.slice(0, 4).map((point, i) => (
                     <div key={i} className="flex items-start gap-1.5 text-xs">

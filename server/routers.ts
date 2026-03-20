@@ -7,7 +7,7 @@ import { nanoid } from "nanoid";
 import { invokeLLM } from "./_core/llm";
 import { invokeVisionLLM } from "./visionLLM";
 import { storagePut } from "./storage";
-import { createEstimate, getEstimateByShareId, getAllEstimates, updateEstimate, createInspectionReport, getInspectionReportByShareId, getAllInspectionReports, updateInspectionReport } from "./db";
+import { createEstimate, getEstimateByShareId, getAllEstimates, updateEstimate, deleteEstimate, createInspectionReport, getInspectionReportByShareId, getAllInspectionReports, updateInspectionReport, deleteInspectionReport } from "./db";
 import { generateEstimatePdfHtml } from "./pdfTemplate";
 import { generateInspectionPdfHtml } from "./inspectionPdfTemplate";
 import pricebookData from "../shared/pricebook.json";
@@ -392,6 +392,19 @@ Be observant and specific about what you see in the photos. If you see a tight a
       return getAllEstimates();
     }),
 
+    delete: publicProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deleteEstimate(input.id);
+        return { success: true };
+      }),
+
+    updateStatus: publicProcedure
+      .input(z.object({ id: z.number(), status: z.enum(["draft", "sent", "accepted", "declined"]) }))
+      .mutation(async ({ input }) => {
+        return updateEstimate(input.id, { status: input.status });
+      }),
+
     generatePdf: publicProcedure
       .input(z.object({ shareId: z.string() }))
       .mutation(async ({ input }) => {
@@ -405,6 +418,91 @@ Be observant and specific about what you see in the photos. If you see a tight a
         await updateEstimate(estimate.id, { pdfUrl: url, status: "sent" });
 
         return { url };
+      }),
+
+    // AI Chat Editor — processes natural language requests to modify estimate data
+    aiEdit: publicProcedure
+      .input(z.object({
+        estimateData: z.any(),
+        message: z.string(),
+        chatHistory: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string() })).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const surchargeKeys = Object.keys(SURCHARGES);
+        const surchargeList = surchargeKeys.map(k => `${k}: ${SURCHARGES[k].label} ($${SURCHARGES[k].cost})`).join("\n");
+
+        const systemTypesList = SYSTEM_TYPES.map(s => s.value).join(", ");
+
+        // Build available equipment context from pricebook
+        const availableTonnages = Array.from(new Set(catalog.map(i => i.tonnage))).sort((a, b) => a - b);
+
+        const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
+          {
+            role: "system",
+            content: `You are an AI assistant for Polar Air HVAC estimate editing. A tech is reviewing an estimate and wants to make changes via natural language.
+
+CURRENT ESTIMATE DATA:
+${JSON.stringify(input.estimateData, null, 2)}
+
+AVAILABLE SYSTEM TYPES: ${systemTypesList}
+AVAILABLE TONNAGES: ${availableTonnages.join(", ")}
+AVAILABLE SURCHARGES/ADD-ONS:
+${surchargeList}
+
+INSTALL TYPES: full_split, full_package, mini_split, changeout_split, changeout_package, condenser_only, furnace_coil_only
+
+Your job is to interpret the tech's request and return a JSON object with:
+1. "changes": an object containing only the fields that need to change. Use these field names:
+   - customerName, customerAddress, customerPhone, customerEmail (customer info)
+   - systemType, tonnage (equipment selection — if changed, set "reloadEquipment": true)
+   - installType (install type)
+   - addSurcharges: array of surcharge keys to ADD
+   - removeSurcharges: array of surcharge keys to REMOVE
+   - additionalLaborHours: number
+   - weekendInstall: "none", "saturday", or "sunday"
+   - selectedOption: "good", "better", or "best"
+2. "reloadEquipment": boolean — true if systemType or tonnage changed (need to re-fetch from pricebook)
+3. "message": a friendly confirmation message describing what you changed, written conversationally like you're talking to a fellow tech
+4. "needsMoreInfo": boolean — true if the request is ambiguous and you need clarification
+
+IMPORTANT RULES:
+- If the tech says "looks good", "done", "finalize", "save it", etc., return { "changes": {}, "reloadEquipment": false, "message": "Looks good! Ready to save.", "finalize": true }
+- If you can't understand the request, set needsMoreInfo: true and ask a clarifying question in message
+- Always be conversational and helpful
+- For tonnage changes, use numbers like 2, 2.5, 3, 3.5, 4, 5
+- When adding/removing surcharges, use the exact keys from the list above`,
+          },
+        ];
+
+        // Add chat history
+        if (input.chatHistory) {
+          for (const msg of input.chatHistory) {
+            messages.push({ role: msg.role, content: msg.content });
+          }
+        }
+
+        messages.push({ role: "user", content: input.message });
+
+        try {
+          const result = await invokeVisionLLM({
+            messages,
+            max_tokens: 1024,
+          });
+
+          const content = result.choices[0]?.message?.content;
+          if (typeof content === "string") {
+            const cleaned = content.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
+            try {
+              return JSON.parse(cleaned);
+            } catch {
+              return { changes: {}, reloadEquipment: false, message: content, needsMoreInfo: false };
+            }
+          }
+          return { changes: {}, reloadEquipment: false, message: "I didn't quite catch that. Could you rephrase?", needsMoreInfo: true };
+        } catch (err: any) {
+          console.error("[AI Edit] Failed:", err?.message || err);
+          return { changes: {}, reloadEquipment: false, message: "Sorry, I had trouble processing that. Try again?", needsMoreInfo: true };
+        }
       }),
   }),
 
@@ -565,6 +663,13 @@ Rate 5=Excellent, 4=Good, 3=Fair, 2=Poor, 1=Critical. Only rate components you c
     list: publicProcedure.query(async () => {
       return getAllInspectionReports();
     }),
+
+    delete: publicProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deleteInspectionReport(input.id);
+        return { success: true };
+      }),
 
     generatePdf: publicProcedure
       .input(z.object({ shareId: z.string() }))
