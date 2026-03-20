@@ -14,7 +14,9 @@ import {
   calculateMonthlyPayment,
   type PricebookItem,
   SYSTEM_TYPES,
+  SURCHARGES,
 } from "../shared/pricing";
+import { getEquipmentDescription } from "../shared/equipmentDescriptions";
 
 const catalog = pricebookData as PricebookItem[];
 
@@ -43,7 +45,18 @@ export const appRouter = router({
         const good = items.find(i => i.tierClass === "entry") || null;
         const better = items.find(i => i.tierClass === "mid") || null;
         const best = items.find(i => i.tierClass === "premium") || null;
-        return { good, better, best };
+
+        // Attach rich descriptions
+        const withDesc = (item: PricebookItem | null, tier: string) => {
+          if (!item) return null;
+          return { ...item, description: getEquipmentDescription(item, tier) };
+        };
+
+        return {
+          good: withDesc(good, "entry"),
+          better: withDesc(better, "mid"),
+          best: withDesc(best, "premium"),
+        };
       }),
 
     getAvailableTonnages: publicProcedure
@@ -100,17 +113,8 @@ If you cannot determine a field, use null. Return ONLY valid JSON, no markdown.`
             {
               role: "user",
               content: [
-                {
-                  type: "text",
-                  text: "Please extract the customer information from this document photo.",
-                },
-                {
-                  type: "image_url",
-                  image_url: {
-                    url: input.imageBase64,
-                    detail: "high",
-                  },
-                },
+                { type: "text", text: "Please extract the customer information from this document photo." },
+                { type: "image_url", image_url: { url: input.imageBase64, detail: "high" } },
               ],
             },
           ],
@@ -136,70 +140,152 @@ If you cannot determine a field, use null. Return ONLY valid JSON, no markdown.`
 
         const content = result.choices[0]?.message?.content;
         if (typeof content === "string") {
-          try {
-            return JSON.parse(content);
-          } catch {
-            return { name: null, address: null, phone: null, email: null };
-          }
+          try { return JSON.parse(content); } catch { /* fall through */ }
         }
         return { name: null, address: null, phone: null, email: null };
       }),
   }),
 
-  // ============ Data Plate Analysis ============
-  dataPlate: router({
+  // ============ Multi-Photo Site Analysis ============
+  siteAnalysis: router({
     analyze: publicProcedure
       .input(z.object({
-        imageBase64: z.string(),
+        images: z.array(z.string()), // array of base64 data URLs
       }))
       .mutation(async ({ input }) => {
+        if (input.images.length === 0) {
+          return { equipmentInfo: null, siteConditions: null, followUpQuestions: [] };
+        }
+
+        // Build image content array for the LLM
+        const imageContents = input.images.map((img, i) => ({
+          type: "image_url" as const,
+          image_url: { url: img, detail: "high" as const },
+        }));
+
+        const surchargeKeys = Object.keys(SURCHARGES);
+        const surchargeList = surchargeKeys.map(k => `${k}: ${SURCHARGES[k].label} ($${SURCHARGES[k].cost})`).join("\n");
+
         const result = await invokeLLM({
           messages: [
             {
               role: "system",
-              content: `You are an HVAC expert analyzing a data plate photo from an existing HVAC system. Extract the following information and return it as JSON:
-- brand: The manufacturer/brand name
-- modelNumber: The model number
-- serialNumber: The serial number
-- tonnage: The tonnage (calculate from BTU if needed: BTU/12000 = tons)
-- refrigerantType: The refrigerant type (R-22, R-410A, R-454B, etc.)
-- approximateAge: Estimated age based on serial number patterns or any date codes visible
+              content: `You are a senior HVAC field technician and estimator for Polar Air in Phoenix, Arizona. You are analyzing a batch of job site photos taken by a tech during an HVAC service call or estimate visit. The photos may include:
+- Indoor unit data plates
+- Outdoor unit (condenser) data plates
+- Attic or rooftop photos showing the installation area
+- Ductwork photos
+- Electrical panel photos
+- General photos of the existing system
 
-If you cannot determine a field, use null. Return ONLY valid JSON, no markdown.`,
+Your job is to analyze ALL photos together and extract as much useful information as possible.
+
+AVAILABLE SURCHARGES/ADD-ONS (use these exact keys when suggesting):
+${surchargeList}
+
+SYSTEM TYPES AVAILABLE: Gas Split, Heat Pump Split, Package Unit, Mobile Home, Mini Split
+
+Return a JSON object with these fields:
+
+1. equipmentInfo: extracted data plate information
+2. siteConditions: what you observe about the job site
+3. suggestedSurcharges: array of surcharge keys you'd recommend based on what you see
+4. suggestedInstallType: recommended install type based on what you see
+5. suggestedSystemType: recommended system type
+6. suggestedTonnage: estimated tonnage needed
+7. followUpQuestions: array of smart, conversational questions to ask the tech
+
+For followUpQuestions, generate 3-7 questions based on what you actually see in the photos. Each question should have:
+- id: unique string identifier
+- question: the conversational question text (write like you're talking to a fellow tech, not formal)
+- type: "yesno", "choice", or "text"
+- options: array of choice options (only for "choice" type, otherwise empty array)
+- context: brief note about why you're asking (what you saw in the photo)
+- impactField: what this answer affects ("surcharge", "installType", "systemType", "tonnage", "note")
+- impactValue: the surcharge key or value this maps to if answered affirmatively
+
+Examples of good follow-up questions:
+- "That attic looks pretty tight — is it going to be tough getting the new system in up there?" (yesno, impacts tight_attic surcharge)
+- "The ductwork looks like it's seen better days. Want to include new flex runs in the estimate?" (yesno, impacts flex_run surcharge)
+- "The plenum box looks pretty deteriorated — recommend replacing it?" (yesno, impacts new_plenum_with_install surcharge)
+- "What kind of system are they looking for?" (choice with options like "Standard efficiency", "High efficiency", "One of each for Good/Better/Best")
+- "Is this a full new install or a change-out of existing equipment?" (choice with install type options)
+- "Any specific thermostat preference?" (text, impacts note)
+
+Be observant and specific about what you see in the photos. If you see a tight attic, mention it. If the ductwork looks bad, say so. If the condenser pad is cracked, note it.`,
             },
             {
               role: "user",
               content: [
-                {
-                  type: "text",
-                  text: "Please analyze this HVAC data plate photo and extract the system information.",
-                },
-                {
-                  type: "image_url",
-                  image_url: {
-                    url: input.imageBase64,
-                    detail: "high",
-                  },
-                },
+                { type: "text", text: `I'm on a job site doing an estimate. Here are ${input.images.length} photo(s) from the site. Please analyze everything you see and help me build this estimate.` },
+                ...imageContents,
               ],
             },
           ],
           response_format: {
             type: "json_schema",
             json_schema: {
-              name: "data_plate_info",
+              name: "site_analysis",
               strict: true,
               schema: {
                 type: "object",
                 properties: {
-                  brand: { type: ["string", "null"] },
-                  modelNumber: { type: ["string", "null"] },
-                  serialNumber: { type: ["string", "null"] },
-                  tonnage: { type: ["string", "null"] },
-                  refrigerantType: { type: ["string", "null"] },
-                  approximateAge: { type: ["string", "null"] },
+                  equipmentInfo: {
+                    type: ["object", "null"],
+                    properties: {
+                      brand: { type: ["string", "null"] },
+                      modelNumber: { type: ["string", "null"] },
+                      serialNumber: { type: ["string", "null"] },
+                      tonnage: { type: ["string", "null"] },
+                      refrigerantType: { type: ["string", "null"] },
+                      approximateAge: { type: ["string", "null"] },
+                      indoorBrand: { type: ["string", "null"] },
+                      indoorModel: { type: ["string", "null"] },
+                      outdoorBrand: { type: ["string", "null"] },
+                      outdoorModel: { type: ["string", "null"] },
+                    },
+                    required: ["brand", "modelNumber", "serialNumber", "tonnage", "refrigerantType", "approximateAge", "indoorBrand", "indoorModel", "outdoorBrand", "outdoorModel"],
+                    additionalProperties: false,
+                  },
+                  siteConditions: {
+                    type: ["object", "null"],
+                    properties: {
+                      atticCondition: { type: ["string", "null"] },
+                      ductworkCondition: { type: ["string", "null"] },
+                      electricalNotes: { type: ["string", "null"] },
+                      condenserPadCondition: { type: ["string", "null"] },
+                      generalNotes: { type: ["string", "null"] },
+                      overallSystemCondition: { type: ["string", "null"] },
+                    },
+                    required: ["atticCondition", "ductworkCondition", "electricalNotes", "condenserPadCondition", "generalNotes", "overallSystemCondition"],
+                    additionalProperties: false,
+                  },
+                  suggestedSurcharges: {
+                    type: "array",
+                    items: { type: "string" },
+                  },
+                  suggestedInstallType: { type: ["string", "null"] },
+                  suggestedSystemType: { type: ["string", "null"] },
+                  suggestedTonnage: { type: ["number", "null"] },
+                  followUpQuestions: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        id: { type: "string" },
+                        question: { type: "string" },
+                        type: { type: "string", enum: ["yesno", "choice", "text"] },
+                        options: { type: "array", items: { type: "string" } },
+                        context: { type: "string" },
+                        impactField: { type: "string" },
+                        impactValue: { type: ["string", "null"] },
+                      },
+                      required: ["id", "question", "type", "options", "context", "impactField", "impactValue"],
+                      additionalProperties: false,
+                    },
+                  },
                 },
-                required: ["brand", "modelNumber", "serialNumber", "tonnage", "refrigerantType", "approximateAge"],
+                required: ["equipmentInfo", "siteConditions", "suggestedSurcharges", "suggestedInstallType", "suggestedSystemType", "suggestedTonnage", "followUpQuestions"],
                 additionalProperties: false,
               },
             },
@@ -208,13 +294,9 @@ If you cannot determine a field, use null. Return ONLY valid JSON, no markdown.`
 
         const content = result.choices[0]?.message?.content;
         if (typeof content === "string") {
-          try {
-            return JSON.parse(content);
-          } catch {
-            return { brand: null, modelNumber: null, serialNumber: null, tonnage: null, refrigerantType: null, approximateAge: null };
-          }
+          try { return JSON.parse(content); } catch { /* fall through */ }
         }
-        return { brand: null, modelNumber: null, serialNumber: null, tonnage: null, refrigerantType: null, approximateAge: null };
+        return { equipmentInfo: null, siteConditions: null, suggestedSurcharges: [], suggestedInstallType: null, suggestedSystemType: null, suggestedTonnage: null, followUpQuestions: [] };
       }),
   }),
 
@@ -286,10 +368,7 @@ If you cannot determine a field, use null. Return ONLY valid JSON, no markdown.`
         const estimate = await getEstimateByShareId(input.shareId);
         if (!estimate) throw new Error("Estimate not found");
 
-        // Generate HTML using the professional template
         const html = generateEstimatePdfHtml(estimate as any);
-
-        // Store HTML as a file
         const fileKey = `estimates/${estimate.shareId}-${Date.now()}.html`;
         const { url } = await storagePut(fileKey, html, "text/html");
 

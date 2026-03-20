@@ -29,6 +29,10 @@ const sampleEstimate = {
       furnaceModel: "IN80MSL0451714A",
       airHandler: null,
       is25cEligible: true,
+      category: "Day & Night",
+      eer2: null,
+      hspf2: null,
+      equipmentCost: 2900,
     },
     pricing: {
       equipmentCost: 2900,
@@ -55,6 +59,10 @@ const sampleEstimate = {
       furnaceModel: "IN80MSL0451714A",
       airHandler: null,
       is25cEligible: true,
+      category: "Day & Night",
+      eer2: 12.5,
+      hspf2: null,
+      equipmentCost: 3500,
     },
     pricing: {
       equipmentCost: 3500,
@@ -81,6 +89,10 @@ const sampleEstimate = {
       furnaceModel: "IN80MSL0451714A-PRO",
       airHandler: null,
       is25cEligible: true,
+      category: "Day & Night R-454B",
+      eer2: 14,
+      hspf2: null,
+      equipmentCost: 5200,
     },
     pricing: {
       equipmentCost: 5200,
@@ -95,50 +107,80 @@ const sampleEstimate = {
     is25cEligible: true,
   },
   createdAt: new Date("2026-03-20"),
+  shareId: "abc12345xyz",
 };
 
-describe("PDF Template Generation", () => {
+describe("PDF Template Generation — Ceramis Format", () => {
   it("generates valid HTML document", () => {
     const html = generateEstimatePdfHtml(sampleEstimate);
     expect(html).toContain("<!DOCTYPE html>");
     expect(html).toContain("</html>");
   });
 
-  it("includes Polar Air header with company info", () => {
+  it("includes Polar Air logo and branding", () => {
     const html = generateEstimatePdfHtml(sampleEstimate);
-    expect(html).toContain("POLAR AIR");
-    expect(html).toContain("Blake Ferrin, Owner");
-    expect(html).toContain("1710 E Germann Rd, Chandler, AZ 85286");
+    expect(html).toContain("polar-air-master");
+    expect(html).toContain("cloudfront.net");
+    expect(html).toContain("Polar Air");
+    expect(html).toContain("ROC 359982");
     expect(html).toContain("(480) 788-1624");
-    expect(html).toContain("blake@polarservicesaz.com");
-    expect(html).toContain("ROC #359982");
   });
 
-  it("includes ESTIMATE title", () => {
+  it("includes proposal title with system type", () => {
     const html = generateEstimatePdfHtml(sampleEstimate);
-    expect(html).toContain("ESTIMATE");
+    expect(html).toContain("3-Ton Gas Split");
+    expect(html).toContain("Proposal");
   });
 
-  it("includes PREPARED FOR section with customer info", () => {
+  it("includes Customer Information section", () => {
     const html = generateEstimatePdfHtml(sampleEstimate);
-    expect(html).toContain("Prepared For");
+    expect(html).toContain("Customer Information");
     expect(html).toContain("John Smith");
     expect(html).toContain("123 Main St, Phoenix, AZ 85001");
+    expect(html).toContain("(480) 555-0123");
   });
 
-  it("includes PROJECT section", () => {
+  it("includes Estimate Details section", () => {
     const html = generateEstimatePdfHtml(sampleEstimate);
-    expect(html).toContain("Project");
-    expect(html).toContain("John Smith Residence");
+    expect(html).toContain("Estimate Details");
+    expect(html).toContain("Prepared By");
+    expect(html).toContain("Polar Air");
+    expect(html).toContain("Proposal ID");
   });
 
-  it("includes EQUIPMENT OPTIONS section with three columns", () => {
+  it("includes Project Scope section", () => {
     const html = generateEstimatePdfHtml(sampleEstimate);
-    expect(html).toContain("EQUIPMENT OPTIONS");
+    expect(html).toContain("Project Scope");
+    expect(html).toContain("comfort, efficiency, and budget");
+  });
+
+  it("includes Manufacturer's Warranty callout", () => {
+    const html = generateEstimatePdfHtml(sampleEstimate);
+    expect(html).toContain("Manufacturer's Warranty");
+    expect(html).toContain("10-Year Parts");
+    expect(html).toContain("10-Year Compressor Warranty");
+  });
+
+  it("includes System Options section with per-option blocks", () => {
+    const html = generateEstimatePdfHtml(sampleEstimate);
+    expect(html).toContain("System Options");
+    expect(html).toContain("Option A:");
+    expect(html).toContain("Option B:");
+    expect(html).toContain("Option C:");
     expect(html).toContain("GOOD");
     expect(html).toContain("BETTER");
     expect(html).toContain("BEST");
     expect(html).toContain("RECOMMENDED");
+  });
+
+  it("includes component detail tables for each option", () => {
+    const html = generateEstimatePdfHtml(sampleEstimate);
+    expect(html).toContain("COMPONENT");
+    expect(html).toContain("DETAILS");
+    expect(html).toContain("System Type");
+    expect(html).toContain("Outdoor Unit");
+    expect(html).toContain("Efficiency");
+    expect(html).toContain("Total Price");
   });
 
   it("shows customer prices for all options", () => {
@@ -148,86 +190,82 @@ describe("PDF Template Generation", () => {
     expect(html).toContain("$12,197");
   });
 
-  it("includes SCOPE OF WORK section", () => {
-    const html = generateEstimatePdfHtml(sampleEstimate);
-    expect(html).toContain("SCOPE OF WORK");
-    expect(html).toContain("INCLUDED IN ALL OPTIONS");
-  });
-
-  it("includes WARRANTY section", () => {
-    const html = generateEstimatePdfHtml(sampleEstimate);
-    expect(html).toContain("WARRANTY");
-    expect(html).toContain("One (1) year parts and labor warranty");
-  });
-
-  it("includes EXCLUSIONS section", () => {
-    const html = generateEstimatePdfHtml(sampleEstimate);
-    expect(html).toContain("EXCLUSIONS");
-    expect(html).toContain("electrical wiring");
-  });
-
-  it("includes TERMS & CONDITIONS section", () => {
-    const html = generateEstimatePdfHtml(sampleEstimate);
-    expect(html).toContain("TERMS");
-    expect(html).toContain("CONDITIONS");
-    expect(html).toContain("thirty (30) days");
-    expect(html).toContain("40% due after rough-in");
-    expect(html).toContain("60% due before start-up");
-  });
-
-  it("includes Selected Option checkboxes", () => {
-    const html = generateEstimatePdfHtml(sampleEstimate);
-    expect(html).toContain("Selected Option");
-    expect(html).toContain("Good");
-    expect(html).toContain("Better");
-    expect(html).toContain("Best");
-  });
-
-  it("includes dual signature lines", () => {
-    const html = generateEstimatePdfHtml(sampleEstimate);
-    expect(html).toContain("Blake Ferrin, Polar Air");
-    expect(html).toContain("John Smith, Owner");
-    expect(html).toContain("Date");
-  });
-
-  it("includes footer with company info", () => {
-    const html = generateEstimatePdfHtml(sampleEstimate);
-    expect(html).toContain("Polar Air");
-    expect(html).toContain("1710 E Germann Rd");
-    expect(html).toContain("(480) 788-1624");
-    expect(html).toContain("ROC #359982");
-  });
-
   it("includes 25C tax credit note for eligible equipment", () => {
     const html = generateEstimatePdfHtml(sampleEstimate);
     expect(html).toContain("$2,000 Federal Tax Credit");
     expect(html).toContain("25C");
+    expect(html).toContain("federal energy efficiency tax credit");
   });
 
-  it("includes financing callout", () => {
+  it("includes financing info per option", () => {
     const html = generateEstimatePdfHtml(sampleEstimate);
-    expect(html).toContain("Financing");
+    expect(html).toContain("/mo");
+    expect(html).toContain("financing");
+    expect(html).toContain("9.9% APR");
   });
 
-  it("includes Polar Air logo", () => {
+  it("includes selling points for each option", () => {
     const html = generateEstimatePdfHtml(sampleEstimate);
-    expect(html).toContain("polar-air-master");
-    expect(html).toContain("cloudfront.net");
+    // Entry tier
+    expect(html).toContain("Best value");
+    // Premium tier
+    expect(html).toContain("Top-of-the-line");
   });
 
-  it("generates scope of work for split system", () => {
+  it("includes Installation Details with What's Included/Not Included", () => {
     const html = generateEstimatePdfHtml(sampleEstimate);
-    expect(html).toContain("Split System Equipment");
+    expect(html).toContain("Installation Details");
+    expect(html).toContain("What's Included");
+    expect(html).toContain("What's Not Included");
     expect(html).toContain("condenser, evaporator coil, and furnace");
   });
 
-  it("generates scope of work for package unit", () => {
+  it("generates correct installation details for package unit", () => {
     const packageEstimate = {
       ...sampleEstimate,
       systemType: "Package Unit",
     };
     const html = generateEstimatePdfHtml(packageEstimate);
-    expect(html).toContain("Package Unit Equipment");
     expect(html).toContain("rooftop/ground-level package unit");
+    expect(html).toContain("Crane rental");
+  });
+
+  it("includes Next Steps section", () => {
+    const html = generateEstimatePdfHtml(sampleEstimate);
+    expect(html).toContain("Next Steps");
+    expect(html).toContain("select your preferred option");
+    expect(html).toContain("schedule the installation");
+  });
+
+  it("includes validity and thank you", () => {
+    const html = generateEstimatePdfHtml(sampleEstimate);
+    expect(html).toContain("valid for 30 days");
+    expect(html).toContain("Thank you for the opportunity to earn your business");
+  });
+
+  it("includes Selected Option checkboxes and dual signature lines", () => {
+    const html = generateEstimatePdfHtml(sampleEstimate);
+    expect(html).toContain("Selected Option");
+    expect(html).toContain("Good");
+    expect(html).toContain("Better");
+    expect(html).toContain("Best");
+    expect(html).toContain("Blake Ferrin, Polar Air");
+    expect(html).toContain("John Smith, Owner");
+  });
+
+  it("includes Terms & Conditions", () => {
+    const html = generateEstimatePdfHtml(sampleEstimate);
+    expect(html).toContain("Terms");
+    expect(html).toContain("Conditions");
+    expect(html).toContain("thirty (30) days");
+    expect(html).toContain("40% due after rough-in");
+    expect(html).toContain("60% due before start-up");
+  });
+
+  it("includes footer", () => {
+    const html = generateEstimatePdfHtml(sampleEstimate);
+    expect(html).toContain("Polar Air");
+    expect(html).toContain("ROC 359982");
+    expect(html).toContain("(480) 788-1624");
   });
 });

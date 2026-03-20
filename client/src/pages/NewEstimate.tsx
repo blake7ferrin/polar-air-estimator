@@ -10,28 +10,73 @@ import { useState, useCallback, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft, ArrowRight, Camera, Loader2, User, Wrench, BarChart3, Check,
-  Leaf, DollarSign, Star, CreditCard, ImagePlus, FileText, X
+  Leaf, DollarSign, Star, CreditCard, ImagePlus, X, Upload, MessageCircle,
+  ThumbsUp, ThumbsDown, Zap, Shield, Thermometer, Wind
 } from "lucide-react";
 import {
   INSTALL_TYPES, SURCHARGES, SYSTEM_TYPES, TONNAGE_OPTIONS,
   calculatePricing, calculateMonthlyPayment,
   type PricebookItem, type EstimateOption,
 } from "../../../shared/pricing";
+import { getEquipmentDescription, type EquipmentDescription } from "../../../shared/equipmentDescriptions";
 
 const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/polar-air-master_73be364d.svg";
 
-type Step = "customer" | "dataplate" | "equipment" | "install" | "review";
+type Step = "customer" | "photos" | "questions" | "equipment" | "install" | "review";
 const STEPS: { key: Step; label: string; icon: React.ReactNode }[] = [
   { key: "customer", label: "Customer", icon: <User className="h-4 w-4" /> },
-  { key: "dataplate", label: "Data Plate", icon: <Camera className="h-4 w-4" /> },
+  { key: "photos", label: "Site Photos", icon: <Camera className="h-4 w-4" /> },
+  { key: "questions", label: "Details", icon: <MessageCircle className="h-4 w-4" /> },
   { key: "equipment", label: "Equipment", icon: <Wrench className="h-4 w-4" /> },
   { key: "install", label: "Install", icon: <Wrench className="h-4 w-4" /> },
   { key: "review", label: "Review", icon: <BarChart3 className="h-4 w-4" /> },
 ];
 
+interface FollowUpQuestion {
+  id: string;
+  question: string;
+  type: "yesno" | "choice" | "text";
+  options: string[];
+  context: string;
+  impactField: string;
+  impactValue: string | null;
+}
+
+interface SiteAnalysisResult {
+  equipmentInfo: {
+    brand: string | null;
+    modelNumber: string | null;
+    serialNumber: string | null;
+    tonnage: string | null;
+    refrigerantType: string | null;
+    approximateAge: string | null;
+    indoorBrand: string | null;
+    indoorModel: string | null;
+    outdoorBrand: string | null;
+    outdoorModel: string | null;
+  } | null;
+  siteConditions: {
+    atticCondition: string | null;
+    ductworkCondition: string | null;
+    electricalNotes: string | null;
+    condenserPadCondition: string | null;
+    generalNotes: string | null;
+    overallSystemCondition: string | null;
+  } | null;
+  suggestedSurcharges: string[];
+  suggestedInstallType: string | null;
+  suggestedSystemType: string | null;
+  suggestedTonnage: number | null;
+  followUpQuestions: FollowUpQuestion[];
+}
+
+// Extended equipment type with description
+interface EquipmentWithDesc extends PricebookItem {
+  description?: EquipmentDescription;
+}
+
 export default function NewEstimate() {
   const [, navigate] = useLocation();
-
   const [step, setStep] = useState<Step>("customer");
   const [saving, setSaving] = useState(false);
 
@@ -43,9 +88,16 @@ export default function NewEstimate() {
   const [analyzingCustomer, setAnalyzingCustomer] = useState(false);
   const [customerPhotoPreview, setCustomerPhotoPreview] = useState<string | null>(null);
 
-  // Data plate
-  const [analyzing, setAnalyzing] = useState(false);
-  const [dataPlatePreview, setDataPlatePreview] = useState<string | null>(null);
+  // Multi-photo site analysis
+  const [sitePhotos, setSitePhotos] = useState<string[]>([]);
+  const [sitePhotoLabels, setSitePhotoLabels] = useState<string[]>([]);
+  const [analyzingSite, setAnalyzingSite] = useState(false);
+  const [siteAnalysis, setSiteAnalysis] = useState<SiteAnalysisResult | null>(null);
+
+  // Follow-up question answers
+  const [questionAnswers, setQuestionAnswers] = useState<Record<string, string>>({});
+
+  // Existing system info (from AI or manual)
   const [existingBrand, setExistingBrand] = useState("");
   const [existingModel, setExistingModel] = useState("");
   const [existingSerial, setExistingSerial] = useState("");
@@ -67,11 +119,11 @@ export default function NewEstimate() {
   // Selected option for saving
   const [selectedOption, setSelectedOption] = useState<"good" | "better" | "best">("better");
 
-  // File input refs — separate refs for camera vs gallery
+  // File input refs
   const customerCameraRef = useRef<HTMLInputElement>(null);
   const customerGalleryRef = useRef<HTMLInputElement>(null);
-  const dataplateCameraRef = useRef<HTMLInputElement>(null);
-  const dataplateGalleryRef = useRef<HTMLInputElement>(null);
+  const siteCameraRef = useRef<HTMLInputElement>(null);
+  const siteGalleryRef = useRef<HTMLInputElement>(null);
 
   // Queries
   const { data: equipmentData, isLoading: equipLoading } = trpc.pricebook.getEquipment.useQuery(
@@ -85,16 +137,14 @@ export default function NewEstimate() {
   );
 
   const customerPhotoMutation = trpc.customerPhoto.analyze.useMutation();
-  const analyzeMutation = trpc.dataPlate.analyze.useMutation();
+  const siteAnalysisMutation = trpc.siteAnalysis.analyze.useMutation();
   const createMutation = trpc.estimates.create.useMutation();
 
   // Handle customer info photo upload
   const handleCustomerPhotoUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    // Reset input so same file can be re-selected
     e.target.value = "";
-
     setAnalyzingCustomer(true);
     try {
       const reader = new FileReader();
@@ -108,64 +158,113 @@ export default function NewEstimate() {
           if (result.address) { setCustomerAddress(result.address); filled++; }
           if (result.phone) { setCustomerPhone(result.phone); filled++; }
           if (result.email) { setCustomerEmail(result.email); filled++; }
-          if (filled > 0) {
-            toast.success(`Extracted ${filled} field${filled > 1 ? "s" : ""} from photo!`);
-          } else {
-            toast.warning("Couldn't extract info — please fill in manually.");
-          }
-        } catch {
-          toast.error("Failed to analyze photo. Please fill in manually.");
-        }
+          if (filled > 0) toast.success(`Extracted ${filled} field${filled > 1 ? "s" : ""} from photo!`);
+          else toast.warning("Couldn't extract info — please fill in manually.");
+        } catch { toast.error("Failed to analyze photo. Please fill in manually."); }
         setAnalyzingCustomer(false);
       };
       reader.readAsDataURL(file);
-    } catch {
-      setAnalyzingCustomer(false);
-      toast.error("Failed to read image file.");
-    }
+    } catch { setAnalyzingCustomer(false); toast.error("Failed to read image file."); }
   }, [customerPhotoMutation]);
 
-  // Handle data plate photo upload
-  const handleDataPlateUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  // Handle multi-photo site upload
+  const handleSitePhotoUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
     e.target.value = "";
 
-    setAnalyzing(true);
-    try {
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const base64 = reader.result as string;
-        setDataPlatePreview(base64);
-        try {
-          const result = await analyzeMutation.mutateAsync({ imageBase64: base64 });
-          if (result.brand) setExistingBrand(result.brand);
-          if (result.modelNumber) setExistingModel(result.modelNumber);
-          if (result.serialNumber) setExistingSerial(result.serialNumber);
-          if (result.tonnage) setExistingTonnage(result.tonnage);
-          if (result.refrigerantType) setExistingRefrigerant(result.refrigerantType);
-          if (result.approximateAge) setExistingAge(result.approximateAge);
-          toast.success("Data plate analyzed successfully!");
-        } catch {
-          toast.error("Failed to analyze data plate. Please fill in manually.");
-        }
-        setAnalyzing(false);
-      };
-      reader.readAsDataURL(file);
-    } catch {
-      setAnalyzing(false);
-      toast.error("Failed to read image file.");
+    const newPhotos: string[] = [];
+    const newLabels: string[] = [];
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const base64 = await new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.readAsDataURL(file);
+      });
+      newPhotos.push(base64);
+      newLabels.push(file.name);
     }
-  }, [analyzeMutation]);
+
+    setSitePhotos(prev => [...prev, ...newPhotos]);
+    setSitePhotoLabels(prev => [...prev, ...newLabels]);
+    toast.success(`Added ${files.length} photo${files.length > 1 ? "s" : ""}`);
+  }, []);
+
+  const removeSitePhoto = useCallback((index: number) => {
+    setSitePhotos(prev => prev.filter((_, i) => i !== index));
+    setSitePhotoLabels(prev => prev.filter((_, i) => i !== index));
+  }, []);
+
+  // Run AI analysis on all site photos
+  const runSiteAnalysis = useCallback(async () => {
+    if (sitePhotos.length === 0) { toast.error("Please add at least one photo first."); return; }
+    setAnalyzingSite(true);
+    try {
+      const result = await siteAnalysisMutation.mutateAsync({ images: sitePhotos });
+      setSiteAnalysis(result as SiteAnalysisResult);
+
+      // Auto-fill equipment info from AI
+      if (result.equipmentInfo) {
+        const eq = result.equipmentInfo;
+        if (eq.brand) setExistingBrand(eq.brand);
+        if (eq.modelNumber) setExistingModel(eq.modelNumber);
+        if (eq.serialNumber) setExistingSerial(eq.serialNumber);
+        if (eq.tonnage) setExistingTonnage(eq.tonnage);
+        if (eq.refrigerantType) setExistingRefrigerant(eq.refrigerantType);
+        if (eq.approximateAge) setExistingAge(eq.approximateAge);
+      }
+
+      // Auto-suggest surcharges
+      if (result.suggestedSurcharges && result.suggestedSurcharges.length > 0) {
+        setSelectedSurcharges(result.suggestedSurcharges.filter((s: string) => SURCHARGES[s]));
+      }
+
+      // Auto-suggest install type
+      if (result.suggestedInstallType) setInstallType(result.suggestedInstallType);
+
+      // Auto-suggest system type and tonnage
+      if (result.suggestedSystemType) setSystemType(result.suggestedSystemType);
+      if (result.suggestedTonnage) setTonnage(result.suggestedTonnage);
+
+      toast.success("Site analysis complete! Review the findings and answer the follow-up questions.");
+      setStep("questions");
+    } catch {
+      toast.error("AI analysis failed. You can still fill in details manually.");
+    }
+    setAnalyzingSite(false);
+  }, [sitePhotos, siteAnalysisMutation]);
+
+  // Apply follow-up question answers to form fields
+  const applyQuestionAnswer = useCallback((q: FollowUpQuestion, answer: string) => {
+    setQuestionAnswers(prev => ({ ...prev, [q.id]: answer }));
+
+    if (q.impactField === "surcharge" && q.impactValue) {
+      if (answer === "yes" || answer === "Yes") {
+        setSelectedSurcharges(prev => prev.includes(q.impactValue!) ? prev : [...prev, q.impactValue!]);
+      } else if (answer === "no" || answer === "No") {
+        setSelectedSurcharges(prev => prev.filter(s => s !== q.impactValue));
+      }
+    }
+    if (q.impactField === "installType" && answer) {
+      const match = INSTALL_TYPES.find(t => t.label.toLowerCase().includes(answer.toLowerCase()) || t.value === answer);
+      if (match) setInstallType(match.value);
+    }
+    if (q.impactField === "systemType" && answer) {
+      const match = SYSTEM_TYPES.find(t => t.label.toLowerCase().includes(answer.toLowerCase()) || t.value === answer);
+      if (match) setSystemType(match.value);
+    }
+  }, []);
 
   // Calculate pricing for all three options
   const options = useMemo(() => {
     if (!equipmentData || !installType) return null;
 
-    const calcOption = (item: PricebookItem | null, label: string, tierClass: string): EstimateOption | null => {
+    const calcOption = (item: EquipmentWithDesc | null, label: string, tierClass: string): (EstimateOption & { description?: EquipmentDescription }) | null => {
       if (!item) return null;
       const pricing = calculatePricing(item, installType, selectedSurcharges, additionalLaborHours, flexRunCount, additionalMiniSplitHeads);
-      return { tierClass, label, equipment: item, pricing, is25cEligible: item.is25cEligible };
+      return { tierClass, label, equipment: item, pricing, is25cEligible: item.is25cEligible, description: item.description };
     };
 
     return {
@@ -202,16 +301,15 @@ export default function NewEstimate() {
       });
       toast.success("Estimate saved!");
       navigate(`/estimate/${estimate.shareId}`);
-    } catch {
-      toast.error("Failed to save estimate");
-    }
+    } catch { toast.error("Failed to save estimate"); }
     setSaving(false);
   }, [customerName, customerAddress, customerPhone, customerEmail, existingBrand, existingModel, existingSerial, existingTonnage, existingRefrigerant, existingAge, systemType, tonnage, installType, selectedSurcharges, additionalLaborHours, selectedOption, options, createMutation, navigate]);
 
   const stepIndex = STEPS.findIndex(s => s.key === step);
   const canGoNext = () => {
     if (step === "customer") return true;
-    if (step === "dataplate") return true;
+    if (step === "photos") return true;
+    if (step === "questions") return true;
     if (step === "equipment") return !!systemType && tonnage > 0;
     if (step === "install") return !!installType;
     return true;
@@ -243,7 +341,7 @@ export default function NewEstimate() {
                     ? "bg-[#2B5797] text-white"
                     : i < stepIndex
                     ? "bg-green-100 text-green-700"
-                    : "bg-muted text-muted-foreground"
+                    : "bg-gray-100 text-gray-500"
                 }`}
               >
                 {i < stepIndex ? <Check className="h-3 w-3" /> : s.icon}
@@ -255,79 +353,41 @@ export default function NewEstimate() {
         </div>
       </div>
 
-      {/* Content */}
-      <main className="container py-4 flex-1">
-
+      {/* Main Content */}
+      <main className="flex-1 container py-4 pb-24">
         {/* ── Step 1: Customer Info ── */}
         {step === "customer" && (
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-foreground">Customer Information</h2>
-            <p className="text-sm text-muted-foreground">Scan a work order or invoice to auto-fill, or enter manually below.</p>
 
-            {/* Photo scan card */}
-            <Card className="border-dashed border-2 border-[#4472C4]/40 bg-[#E8EFF7]/30">
+            {/* Photo scan option */}
+            <Card className="border-dashed border-2 border-[#4472C4]/30 bg-[#E8EFF7]/30">
               <CardContent className="p-4">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="h-10 w-10 rounded-full bg-[#2B5797]/10 flex items-center justify-center">
+                    <Camera className="h-5 w-5 text-[#2B5797]" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-sm">Scan Work Order / Invoice</p>
+                    <p className="text-xs text-muted-foreground">AI will extract customer info from the photo</p>
+                  </div>
+                </div>
+
+                {customerPhotoPreview && (
+                  <div className="relative mb-3">
+                    <img src={customerPhotoPreview} alt="Document" className="w-full max-h-32 object-cover rounded-lg" />
+                    <button onClick={() => setCustomerPhotoPreview(null)} className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-1"><X className="h-3 w-3" /></button>
+                  </div>
+                )}
+
                 {analyzingCustomer ? (
-                  <div className="flex flex-col items-center py-4">
-                    <Loader2 className="h-8 w-8 text-[#4472C4] animate-spin mb-2" />
-                    <span className="text-sm font-medium text-[#2B5797]">Extracting customer info...</span>
-                  </div>
-                ) : customerPhotoPreview ? (
-                  <div className="space-y-3">
-                    <div className="relative">
-                      <img src={customerPhotoPreview} alt="Customer document" className="w-full max-h-40 object-cover rounded-lg" />
-                      <button
-                        onClick={() => setCustomerPhotoPreview(null)}
-                        className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-0.5"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-                    <p className="text-xs text-center text-muted-foreground">Fields filled above — edit as needed</p>
-                  </div>
+                  <div className="flex items-center gap-2 text-sm text-[#2B5797]"><Loader2 className="h-4 w-4 animate-spin" /> Analyzing document...</div>
                 ) : (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2 mb-1">
-                      <ImagePlus className="h-5 w-5 text-[#2B5797]" />
-                      <span className="text-sm font-semibold text-[#2B5797]">Scan Document</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">Take a photo or upload a work order, invoice, or service ticket</p>
-                    <div className="grid grid-cols-2 gap-2">
-                      {/* Hidden file inputs — NO capture attribute so both options appear on mobile */}
-                      <input
-                        ref={customerCameraRef}
-                        type="file"
-                        accept="image/*"
-                        capture="environment"
-                        className="hidden"
-                        onChange={handleCustomerPhotoUpload}
-                      />
-                      <input
-                        ref={customerGalleryRef}
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={handleCustomerPhotoUpload}
-                      />
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="gap-2 border-[#4472C4] text-[#2B5797]"
-                        onClick={() => customerCameraRef.current?.click()}
-                      >
-                        <Camera className="h-4 w-4" />
-                        Camera
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="gap-2 border-[#4472C4] text-[#2B5797]"
-                        onClick={() => customerGalleryRef.current?.click()}
-                      >
-                        <ImagePlus className="h-4 w-4" />
-                        Gallery
-                      </Button>
-                    </div>
+                  <div className="flex gap-2">
+                    <input ref={customerCameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleCustomerPhotoUpload} />
+                    <input ref={customerGalleryRef} type="file" accept="image/*" className="hidden" onChange={handleCustomerPhotoUpload} />
+                    <Button variant="outline" size="sm" className="gap-1.5" onClick={() => customerCameraRef.current?.click()}><Camera className="h-3.5 w-3.5" /> Camera</Button>
+                    <Button variant="outline" size="sm" className="gap-1.5" onClick={() => customerGalleryRef.current?.click()}><ImagePlus className="h-3.5 w-3.5" /> Gallery</Button>
                   </div>
                 )}
               </CardContent>
@@ -335,158 +395,244 @@ export default function NewEstimate() {
 
             {/* Manual entry fields */}
             <div className="space-y-3">
-              <div>
-                <Label htmlFor="name">Customer Name</Label>
-                <Input id="name" placeholder="John Smith" value={customerName} onChange={e => setCustomerName(e.target.value)} />
-              </div>
-              <div>
-                <Label htmlFor="address">Address</Label>
-                <Input id="address" placeholder="123 Main St, Phoenix, AZ 85001" value={customerAddress} onChange={e => setCustomerAddress(e.target.value)} />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label htmlFor="phone">Phone</Label>
-                  <Input id="phone" placeholder="(480) 555-0123" value={customerPhone} onChange={e => setCustomerPhone(e.target.value)} />
-                </div>
-                <div>
-                  <Label htmlFor="email">Email</Label>
-                  <Input id="email" type="email" placeholder="john@email.com" value={customerEmail} onChange={e => setCustomerEmail(e.target.value)} />
-                </div>
-              </div>
+              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Or enter manually</p>
+              <div><Label>Customer Name</Label><Input value={customerName} onChange={e => setCustomerName(e.target.value)} placeholder="John Smith" /></div>
+              <div><Label>Address</Label><Input value={customerAddress} onChange={e => setCustomerAddress(e.target.value)} placeholder="123 Main St, Phoenix, AZ 85001" /></div>
+              <div><Label>Phone</Label><Input value={customerPhone} onChange={e => setCustomerPhone(e.target.value)} placeholder="(480) 555-1234" type="tel" /></div>
+              <div><Label>Email</Label><Input value={customerEmail} onChange={e => setCustomerEmail(e.target.value)} placeholder="john@example.com" type="email" /></div>
             </div>
           </div>
         )}
 
-        {/* ── Step 2: Data Plate ── */}
-        {step === "dataplate" && (
+        {/* ── Step 2: Multi-Photo Site Upload ── */}
+        {step === "photos" && (
           <div className="space-y-4">
-            <h2 className="text-lg font-bold text-foreground">Existing System</h2>
-            <p className="text-sm text-muted-foreground">Upload a photo of the data plate for AI-powered extraction, or fill in manually.</p>
+            <h2 className="text-lg font-bold text-foreground">Site Photos</h2>
+            <p className="text-sm text-muted-foreground">
+              Upload all your job site photos — data plates, attic, ductwork, electrical panel, condenser, etc. AI will analyze everything together.
+            </p>
 
-            <Card className="border-dashed border-2 border-[#4472C4]/30 bg-[#E8EFF7]/30">
-              <CardContent className="p-4">
-                {analyzing ? (
-                  <div className="flex flex-col items-center py-4">
-                    <Loader2 className="h-8 w-8 text-[#4472C4] animate-spin mb-2" />
-                    <span className="text-sm font-medium text-[#2B5797]">Analyzing data plate...</span>
-                  </div>
-                ) : dataPlatePreview ? (
-                  <div className="space-y-3">
-                    <div className="relative">
-                      <img src={dataPlatePreview} alt="Data plate" className="w-full max-h-40 object-cover rounded-lg" />
-                      <button
-                        onClick={() => setDataPlatePreview(null)}
-                        className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-0.5"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-                    <p className="text-xs text-center text-muted-foreground">Fields filled below — edit as needed</p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2 mb-1">
-                      <Camera className="h-5 w-5 text-[#2B5797]" />
-                      <span className="text-sm font-semibold text-[#2B5797]">Scan Data Plate</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">AI will extract brand, model, tonnage, refrigerant, and age</p>
-                    <div className="grid grid-cols-2 gap-2">
-                      {/* Separate inputs: one with capture for camera, one without for gallery */}
-                      <input
-                        ref={dataplateCameraRef}
-                        type="file"
-                        accept="image/*"
-                        capture="environment"
-                        className="hidden"
-                        onChange={handleDataPlateUpload}
-                      />
-                      <input
-                        ref={dataplateGalleryRef}
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={handleDataPlateUpload}
-                      />
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="gap-2 border-[#4472C4] text-[#2B5797]"
-                        onClick={() => dataplateCameraRef.current?.click()}
-                      >
-                        <Camera className="h-4 w-4" />
-                        Camera
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="gap-2 border-[#4472C4] text-[#2B5797]"
-                        onClick={() => dataplateGalleryRef.current?.click()}
-                      >
-                        <ImagePlus className="h-4 w-4" />
-                        Gallery
-                      </Button>
-                    </div>
-                  </div>
-                )}
+            {/* Upload area */}
+            <Card className="border-dashed border-2 border-[#4472C4]/30 bg-[#E8EFF7]/20">
+              <CardContent className="p-6 text-center">
+                <div className="h-14 w-14 rounded-full bg-[#2B5797]/10 flex items-center justify-center mx-auto mb-3">
+                  <Upload className="h-7 w-7 text-[#2B5797]" />
+                </div>
+                <p className="font-semibold text-sm mb-1">Add Photos</p>
+                <p className="text-xs text-muted-foreground mb-4">Indoor/outdoor data plates, attic, ductwork, electrical — whatever you've got</p>
+
+                <input ref={siteCameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleSitePhotoUpload} />
+                <input ref={siteGalleryRef} type="file" accept="image/*" multiple className="hidden" onChange={handleSitePhotoUpload} />
+
+                <div className="flex gap-2 justify-center">
+                  <Button variant="outline" className="gap-2" onClick={() => siteCameraRef.current?.click()}><Camera className="h-4 w-4" /> Camera</Button>
+                  <Button variant="outline" className="gap-2" onClick={() => siteGalleryRef.current?.click()}><ImagePlus className="h-4 w-4" /> Gallery</Button>
+                </div>
               </CardContent>
             </Card>
 
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label>Brand</Label>
-                  <Input placeholder="Carrier, Trane..." value={existingBrand} onChange={e => setExistingBrand(e.target.value)} />
-                </div>
-                <div>
-                  <Label>Model #</Label>
-                  <Input placeholder="Model number" value={existingModel} onChange={e => setExistingModel(e.target.value)} />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label>Serial #</Label>
-                  <Input placeholder="Serial number" value={existingSerial} onChange={e => setExistingSerial(e.target.value)} />
-                </div>
-                <div>
-                  <Label>Tonnage</Label>
-                  <Input placeholder="3.0" value={existingTonnage} onChange={e => setExistingTonnage(e.target.value)} />
+            {/* Photo grid */}
+            {sitePhotos.length > 0 && (
+              <div>
+                <p className="text-sm font-medium mb-2">{sitePhotos.length} photo{sitePhotos.length !== 1 ? "s" : ""} added</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {sitePhotos.map((photo, i) => (
+                    <div key={i} className="relative aspect-square rounded-lg overflow-hidden border">
+                      <img src={photo} alt={sitePhotoLabels[i] || `Photo ${i + 1}`} className="w-full h-full object-cover" />
+                      <button onClick={() => removeSitePhoto(i)} className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-1"><X className="h-3 w-3" /></button>
+                      <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-[10px] px-1.5 py-0.5 truncate">
+                        {sitePhotoLabels[i] || `Photo ${i + 1}`}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
+            )}
+
+            {/* Analyze button */}
+            {sitePhotos.length > 0 && (
+              <Button
+                className="w-full bg-[#2B5797] hover:bg-[#1e3f6e] h-12 text-base font-semibold gap-2"
+                onClick={runSiteAnalysis}
+                disabled={analyzingSite}
+              >
+                {analyzingSite ? (
+                  <><Loader2 className="h-5 w-5 animate-spin" /> Analyzing {sitePhotos.length} photo{sitePhotos.length !== 1 ? "s" : ""}...</>
+                ) : (
+                  <><Zap className="h-5 w-5" /> Analyze All Photos with AI</>
+                )}
+              </Button>
+            )}
+
+            {/* Manual entry option */}
+            <div className="border-t pt-4">
+              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide mb-3">Or enter existing system info manually</p>
               <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label>Refrigerant</Label>
-                  <Input placeholder="R-410A" value={existingRefrigerant} onChange={e => setExistingRefrigerant(e.target.value)} />
-                </div>
-                <div>
-                  <Label>Approx. Age</Label>
-                  <Input placeholder="~15 years" value={existingAge} onChange={e => setExistingAge(e.target.value)} />
-                </div>
+                <div><Label className="text-xs">Brand</Label><Input value={existingBrand} onChange={e => setExistingBrand(e.target.value)} placeholder="Carrier" className="h-9 text-sm" /></div>
+                <div><Label className="text-xs">Model #</Label><Input value={existingModel} onChange={e => setExistingModel(e.target.value)} placeholder="24ACC636" className="h-9 text-sm" /></div>
+                <div><Label className="text-xs">Serial #</Label><Input value={existingSerial} onChange={e => setExistingSerial(e.target.value)} className="h-9 text-sm" /></div>
+                <div><Label className="text-xs">Tonnage</Label><Input value={existingTonnage} onChange={e => setExistingTonnage(e.target.value)} placeholder="3" className="h-9 text-sm" /></div>
+                <div><Label className="text-xs">Refrigerant</Label><Input value={existingRefrigerant} onChange={e => setExistingRefrigerant(e.target.value)} placeholder="R-410A" className="h-9 text-sm" /></div>
+                <div><Label className="text-xs">Approx. Age</Label><Input value={existingAge} onChange={e => setExistingAge(e.target.value)} placeholder="15 years" className="h-9 text-sm" /></div>
               </div>
             </div>
           </div>
         )}
 
-        {/* ── Step 3: Equipment Selection ── */}
+        {/* ── Step 3: Follow-Up Questions ── */}
+        {step === "questions" && (
+          <div className="space-y-4">
+            <h2 className="text-lg font-bold text-foreground">Job Details</h2>
+
+            {/* AI Analysis Summary */}
+            {siteAnalysis && (
+              <Card className="bg-[#E8EFF7]/50 border-[#4472C4]/20">
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Zap className="h-5 w-5 text-[#2B5797]" />
+                    <span className="font-semibold text-sm text-[#2B5797]">AI Analysis Results</span>
+                  </div>
+
+                  {siteAnalysis.equipmentInfo && (
+                    <div className="mb-3">
+                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Existing System</p>
+                      <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                        {siteAnalysis.equipmentInfo.brand && <div><span className="text-muted-foreground">Brand:</span> <span className="font-medium">{siteAnalysis.equipmentInfo.brand}</span></div>}
+                        {siteAnalysis.equipmentInfo.tonnage && <div><span className="text-muted-foreground">Tonnage:</span> <span className="font-medium">{siteAnalysis.equipmentInfo.tonnage}</span></div>}
+                        {siteAnalysis.equipmentInfo.refrigerantType && <div><span className="text-muted-foreground">Refrigerant:</span> <span className="font-medium">{siteAnalysis.equipmentInfo.refrigerantType}</span></div>}
+                        {siteAnalysis.equipmentInfo.approximateAge && <div><span className="text-muted-foreground">Age:</span> <span className="font-medium">{siteAnalysis.equipmentInfo.approximateAge}</span></div>}
+                      </div>
+                    </div>
+                  )}
+
+                  {siteAnalysis.siteConditions && (
+                    <div>
+                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Site Conditions</p>
+                      <div className="space-y-1 text-sm">
+                        {siteAnalysis.siteConditions.atticCondition && <p><span className="text-muted-foreground">Attic:</span> {siteAnalysis.siteConditions.atticCondition}</p>}
+                        {siteAnalysis.siteConditions.ductworkCondition && <p><span className="text-muted-foreground">Ductwork:</span> {siteAnalysis.siteConditions.ductworkCondition}</p>}
+                        {siteAnalysis.siteConditions.electricalNotes && <p><span className="text-muted-foreground">Electrical:</span> {siteAnalysis.siteConditions.electricalNotes}</p>}
+                        {siteAnalysis.siteConditions.overallSystemCondition && <p><span className="text-muted-foreground">Overall:</span> {siteAnalysis.siteConditions.overallSystemCondition}</p>}
+                      </div>
+                    </div>
+                  )}
+
+                  {siteAnalysis.suggestedSurcharges.length > 0 && (
+                    <div className="mt-3 pt-3 border-t border-[#4472C4]/10">
+                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Suggested Add-Ons</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {siteAnalysis.suggestedSurcharges.filter(s => SURCHARGES[s]).map(s => (
+                          <span key={s} className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">{SURCHARGES[s].label}</span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Follow-up Questions */}
+            {siteAnalysis?.followUpQuestions && siteAnalysis.followUpQuestions.length > 0 ? (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">Based on what I see in the photos, a few questions:</p>
+                {siteAnalysis.followUpQuestions.map((q) => (
+                  <Card key={q.id} className="border-l-4 border-l-[#4472C4]">
+                    <CardContent className="p-4">
+                      <p className="text-sm font-medium mb-1">{q.question}</p>
+                      {q.context && <p className="text-xs text-muted-foreground mb-3">{q.context}</p>}
+
+                      {q.type === "yesno" && (
+                        <div className="flex gap-2">
+                          <Button
+                            variant={questionAnswers[q.id] === "yes" ? "default" : "outline"}
+                            size="sm"
+                            className={`gap-1.5 ${questionAnswers[q.id] === "yes" ? "bg-[#2B5797]" : ""}`}
+                            onClick={() => applyQuestionAnswer(q, "yes")}
+                          >
+                            <ThumbsUp className="h-3.5 w-3.5" /> Yes
+                          </Button>
+                          <Button
+                            variant={questionAnswers[q.id] === "no" ? "default" : "outline"}
+                            size="sm"
+                            className={`gap-1.5 ${questionAnswers[q.id] === "no" ? "bg-gray-600" : ""}`}
+                            onClick={() => applyQuestionAnswer(q, "no")}
+                          >
+                            <ThumbsDown className="h-3.5 w-3.5" /> No
+                          </Button>
+                        </div>
+                      )}
+
+                      {q.type === "choice" && q.options.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {q.options.map((opt) => (
+                            <Button
+                              key={opt}
+                              variant={questionAnswers[q.id] === opt ? "default" : "outline"}
+                              size="sm"
+                              className={questionAnswers[q.id] === opt ? "bg-[#2B5797]" : ""}
+                              onClick={() => applyQuestionAnswer(q, opt)}
+                            >
+                              {opt}
+                            </Button>
+                          ))}
+                        </div>
+                      )}
+
+                      {q.type === "text" && (
+                        <Input
+                          value={questionAnswers[q.id] || ""}
+                          onChange={e => applyQuestionAnswer(q, e.target.value)}
+                          placeholder="Type your answer..."
+                          className="h-9 text-sm"
+                        />
+                      )}
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">No AI analysis yet — you can skip to equipment selection or go back to upload photos.</p>
+
+                {/* Manual existing system info */}
+                <Card>
+                  <CardContent className="p-4 space-y-3">
+                    <p className="font-semibold text-sm">Existing System Info</p>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div><Label className="text-xs">Brand</Label><Input value={existingBrand} onChange={e => setExistingBrand(e.target.value)} placeholder="Carrier" className="h-9 text-sm" /></div>
+                      <div><Label className="text-xs">Model #</Label><Input value={existingModel} onChange={e => setExistingModel(e.target.value)} className="h-9 text-sm" /></div>
+                      <div><Label className="text-xs">Tonnage</Label><Input value={existingTonnage} onChange={e => setExistingTonnage(e.target.value)} placeholder="3" className="h-9 text-sm" /></div>
+                      <div><Label className="text-xs">Refrigerant</Label><Input value={existingRefrigerant} onChange={e => setExistingRefrigerant(e.target.value)} placeholder="R-410A" className="h-9 text-sm" /></div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── Step 4: Equipment Selection ── */}
         {step === "equipment" && (
           <div className="space-y-4">
-            <h2 className="text-lg font-bold text-foreground">Select Equipment</h2>
+            <h2 className="text-lg font-bold text-foreground">Equipment Selection</h2>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label>System Type</Label>
-                <Select value={systemType} onValueChange={(v) => { setSystemType(v); setTonnage(0); }}>
-                  <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                  <SelectContent>
-                    {SYSTEM_TYPES.map(t => (
-                      <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+            <div>
+              <Label>System Type</Label>
+              <Select value={systemType} onValueChange={(v) => { setSystemType(v); setTonnage(0); }}>
+                <SelectTrigger><SelectValue placeholder="Select system type" /></SelectTrigger>
+                <SelectContent>
+                  {SYSTEM_TYPES.map(t => (
+                    <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {systemType && (
               <div>
                 <Label>Tonnage</Label>
-                <Select value={tonnage > 0 ? String(tonnage) : ""} onValueChange={v => setTonnage(Number(v))}>
-                  <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                <Select value={tonnage ? String(tonnage) : ""} onValueChange={v => setTonnage(Number(v))}>
+                  <SelectTrigger><SelectValue placeholder="Select tonnage" /></SelectTrigger>
                   <SelectContent>
                     {(availableTonnages || TONNAGE_OPTIONS).map(t => (
                       <SelectItem key={t} value={String(t)}>{t} Ton</SelectItem>
@@ -494,12 +640,10 @@ export default function NewEstimate() {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
+            )}
 
-            {equipLoading && systemType && tonnage > 0 && (
-              <div className="flex justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              </div>
+            {equipLoading && (
+              <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
             )}
 
             {equipmentData && !equipLoading && (
@@ -513,15 +657,9 @@ export default function NewEstimate() {
                   </Card>
                 ) : (
                   <div className="grid gap-3">
-                    {equipmentData.good && (
-                      <EquipmentCard item={equipmentData.good} tier="Good" tierColor="bg-gray-100 text-gray-700" />
-                    )}
-                    {equipmentData.better && (
-                      <EquipmentCard item={equipmentData.better} tier="Better" tierColor="bg-[#E8EFF7] text-[#2B5797]" popular />
-                    )}
-                    {equipmentData.best && (
-                      <EquipmentCard item={equipmentData.best} tier="Best" tierColor="bg-amber-50 text-amber-700" />
-                    )}
+                    {equipmentData.good && <EquipmentCard item={equipmentData.good} tier="Good" tierColor="bg-gray-100 text-gray-700" />}
+                    {equipmentData.better && <EquipmentCard item={equipmentData.better} tier="Better" tierColor="bg-[#E8EFF7] text-[#2B5797]" popular />}
+                    {equipmentData.best && <EquipmentCard item={equipmentData.best} tier="Best" tierColor="bg-amber-50 text-amber-700" />}
                   </div>
                 )}
               </div>
@@ -529,7 +667,7 @@ export default function NewEstimate() {
           </div>
         )}
 
-        {/* ── Step 4: Installation Details ── */}
+        {/* ── Step 5: Installation Details ── */}
         {step === "install" && (
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-foreground">Installation Details</h2>
@@ -549,11 +687,7 @@ export default function NewEstimate() {
             {installType === "mini_split_install" && (
               <div>
                 <Label>Additional Mini Split Heads</Label>
-                <Input
-                  type="number" min={0} max={10}
-                  value={additionalMiniSplitHeads}
-                  onChange={e => setAdditionalMiniSplitHeads(Number(e.target.value))}
-                />
+                <Input type="number" min={0} max={10} value={additionalMiniSplitHeads} onChange={e => setAdditionalMiniSplitHeads(Number(e.target.value))} />
                 <p className="text-xs text-muted-foreground mt-1">$550 per additional head</p>
               </div>
             )}
@@ -566,14 +700,10 @@ export default function NewEstimate() {
                     <Checkbox
                       checked={selectedSurcharges.includes(key)}
                       onCheckedChange={(checked) => {
-                        setSelectedSurcharges(prev =>
-                          checked ? [...prev, key] : prev.filter(s => s !== key)
-                        );
+                        setSelectedSurcharges(prev => checked ? [...prev, key] : prev.filter(s => s !== key));
                       }}
                     />
-                    <div className="flex-1">
-                      <span className="text-sm font-medium">{val.label}</span>
-                    </div>
+                    <div className="flex-1"><span className="text-sm font-medium">{val.label}</span></div>
                     <span className="text-sm font-semibold text-[#2B5797]">${val.cost}</span>
                   </label>
                 ))}
@@ -583,27 +713,19 @@ export default function NewEstimate() {
             {selectedSurcharges.includes("flex_run") && (
               <div>
                 <Label>Number of Flex Runs</Label>
-                <Input
-                  type="number" min={1} max={20}
-                  value={flexRunCount}
-                  onChange={e => setFlexRunCount(Number(e.target.value))}
-                />
+                <Input type="number" min={1} max={20} value={flexRunCount} onChange={e => setFlexRunCount(Number(e.target.value))} />
               </div>
             )}
 
             <div>
               <Label>Additional Labor Hours</Label>
-              <Input
-                type="number" min={0} max={40} step={0.5}
-                value={additionalLaborHours}
-                onChange={e => setAdditionalLaborHours(Number(e.target.value))}
-              />
+              <Input type="number" min={0} max={40} step={0.5} value={additionalLaborHours} onChange={e => setAdditionalLaborHours(Number(e.target.value))} />
               <p className="text-xs text-muted-foreground mt-1">$125/hr beyond standard install</p>
             </div>
           </div>
         )}
 
-        {/* ── Step 5: Review — Good/Better/Best ── */}
+        {/* ── Step 6: Review — Good/Better/Best ── */}
         {step === "review" && (
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-foreground">Good / Better / Best</h2>
@@ -616,28 +738,41 @@ export default function NewEstimate() {
               </Card>
             ) : (
               <>
-                <div className="grid gap-3">
+                {/* Warranty callout */}
+                <Card className="bg-[#E8EFF7]/50 border-[#4472C4]/20">
+                  <CardContent className="p-3">
+                    <div className="flex items-start gap-2">
+                      <Shield className="h-5 w-5 text-[#2B5797] flex-shrink-0 mt-0.5" />
+                      <p className="text-sm"><span className="font-semibold">Manufacturer's Warranty:</span> All options include comprehensive manufacturer warranty coverage. <span className="font-semibold">10-Year Parts &amp; 10-Year Compressor Warranty</span> with registration.</p>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <div className="space-y-4">
                   {options.good && (
-                    <PricingCard
+                    <RichPricingCard
                       option={options.good}
                       label="Good"
+                      badge="GOOD"
                       selected={selectedOption === "good"}
                       onSelect={() => setSelectedOption("good")}
                     />
                   )}
                   {options.better && (
-                    <PricingCard
+                    <RichPricingCard
                       option={options.better}
                       label="Better"
+                      badge="BETTER"
                       popular
                       selected={selectedOption === "better"}
                       onSelect={() => setSelectedOption("better")}
                     />
                   )}
                   {options.best && (
-                    <PricingCard
+                    <RichPricingCard
                       option={options.best}
                       label="Best"
+                      badge="BEST"
                       selected={selectedOption === "best"}
                       onSelect={() => setSelectedOption("best")}
                     />
@@ -677,11 +812,7 @@ export default function NewEstimate() {
       <div className="sticky bottom-0 bg-white border-t p-3 z-40">
         <div className="container flex gap-3">
           {stepIndex > 0 && (
-            <Button
-              variant="outline"
-              className="flex-1 gap-2"
-              onClick={() => setStep(STEPS[stepIndex - 1].key)}
-            >
+            <Button variant="outline" className="flex-1 gap-2" onClick={() => setStep(STEPS[stepIndex - 1].key)}>
               <ArrowLeft className="h-4 w-4" /> Back
             </Button>
           )}
@@ -700,92 +831,140 @@ export default function NewEstimate() {
   );
 }
 
-// Equipment preview card
-function EquipmentCard({ item, tier, tierColor, popular }: { item: PricebookItem; tier: string; tierColor: string; popular?: boolean }) {
+// Equipment preview card (for equipment selection step)
+function EquipmentCard({ item, tier, tierColor, popular }: { item: EquipmentWithDesc; tier: string; tierColor: string; popular?: boolean }) {
   return (
     <Card className={`relative ${popular ? "border-[#2B5797] border-2" : ""}`}>
       {popular && (
         <div className="absolute -top-3 left-4 bg-[#2B5797] text-white text-xs font-semibold px-3 py-0.5 rounded-full flex items-center gap-1">
-          <Star className="h-3 w-3" /> Most Popular
+          <Star className="h-3 w-3" /> Recommended
         </div>
       )}
       <CardContent className="p-4">
-        <div className="flex items-start justify-between">
-          <div>
-            <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${tierColor}`}>{tier}</span>
-            <div className="mt-2 space-y-1">
-              <p className="text-sm font-semibold">{item.seer2} SEER2 &middot; {item.staging}</p>
-              {item.condenserModel && <p className="text-xs text-muted-foreground">{item.condenserModel}</p>}
-            </div>
-          </div>
-          <div className="text-right">
-            {item.is25cEligible && (
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-green-700 bg-green-50 px-2 py-0.5 rounded-full mb-1">
-                <Leaf className="h-3 w-3" /> 25C Credit
-              </span>
-            )}
-          </div>
+        <div className="flex items-start justify-between mb-2">
+          <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${tierColor}`}>{tier}</span>
+          {item.is25cEligible && (
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-green-700 bg-green-50 px-2 py-0.5 rounded-full">
+              <Leaf className="h-3 w-3" /> 25C Credit
+            </span>
+          )}
         </div>
+        <p className="text-sm font-semibold">{item.seer2} SEER2 &middot; {item.staging}</p>
+        {item.condenserModel && <p className="text-xs text-muted-foreground mt-0.5">{item.condenserModel}</p>}
+        {item.description && (
+          <p className="text-xs text-muted-foreground mt-2 line-clamp-2">{item.description.comfortBenefits}</p>
+        )}
       </CardContent>
     </Card>
   );
 }
 
-// Pricing option card for review step
-function PricingCard({ option, label, popular, selected, onSelect }: {
-  option: EstimateOption; label: string; popular?: boolean; selected: boolean; onSelect: () => void;
+// Rich pricing card for review step (Ceramis-style with component details)
+function RichPricingCard({ option, label, badge, popular, selected, onSelect }: {
+  option: EstimateOption & { description?: EquipmentDescription };
+  label: string; badge: string; popular?: boolean; selected: boolean; onSelect: () => void;
 }) {
-  const { equipment, pricing, is25cEligible } = option;
+  const { equipment, pricing, is25cEligible, description } = option;
   const monthlyPayment = calculateMonthlyPayment(pricing.customerPrice);
+  const equip = equipment as EquipmentWithDesc;
 
   return (
     <Card
       className={`relative cursor-pointer transition-all ${
         selected ? "border-[#2B5797] border-2 shadow-lg ring-2 ring-[#2B5797]/20" : "border hover:border-[#4472C4]"
-      } ${popular ? "border-[#2B5797]" : ""}`}
+      }`}
       onClick={onSelect}
     >
       {popular && (
         <div className="absolute -top-3 left-4 bg-[#2B5797] text-white text-xs font-semibold px-3 py-0.5 rounded-full flex items-center gap-1">
-          <Star className="h-3 w-3" /> Most Popular
+          <Star className="h-3 w-3" /> Recommended
         </div>
       )}
       <CardContent className="p-4">
-        <div className="flex items-start justify-between mb-3">
-          <div>
-            <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-              label === "Good" ? "bg-gray-100 text-gray-700" :
-              label === "Better" ? "bg-[#E8EFF7] text-[#2B5797]" :
-              "bg-amber-50 text-amber-700"
-            }`}>{label}</span>
-            <div className="mt-2">
-              <p className="text-sm font-semibold">{equipment.seer2} SEER2 &middot; {equipment.staging}</p>
-              {equipment.condenserModel && <p className="text-xs text-muted-foreground mt-0.5">{equipment.condenserModel}</p>}
-            </div>
+        {/* Header with title and badge */}
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <h3 className="font-bold text-sm">{description?.headline || `${equip.tonnage}-Ton ${equip.staging} System`}</h3>
+            <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+              badge === "GOOD" ? "bg-gray-200 text-gray-700" :
+              badge === "BETTER" ? "bg-[#2B5797] text-white" :
+              "bg-amber-500 text-white"
+            }`}>{badge}</span>
           </div>
-          <div className={`h-6 w-6 rounded-full border-2 flex items-center justify-center ${
+          <div className={`h-6 w-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
             selected ? "border-[#2B5797] bg-[#2B5797]" : "border-gray-300"
           }`}>
             {selected && <Check className="h-3.5 w-3.5 text-white" />}
           </div>
         </div>
 
-        <div className="bg-[#E8EFF7] rounded-lg p-3 text-center mb-3">
+        {/* Description paragraph */}
+        {description && (
+          <p className="text-xs text-muted-foreground mb-3 leading-relaxed">{description.comfortBenefits}</p>
+        )}
+
+        {/* Component details table */}
+        <div className="border rounded-lg overflow-hidden mb-3 text-xs">
+          <div className="bg-[#4472C4] text-white px-3 py-1.5 font-semibold flex">
+            <span className="w-28 flex-shrink-0">Component</span>
+            <span>Details</span>
+          </div>
+          <div className="divide-y">
+            <DetailRow label="System Type" value={equip.systemType} />
+            {equip.condenserModel && <DetailRow label="Condenser" value={equip.condenserModel} />}
+            {equip.airHandler && <DetailRow label="Air Handler" value={equip.airHandler} />}
+            {equip.evapCoil && <DetailRow label="Evap Coil" value={equip.evapCoil} />}
+            {equip.furnaceModel && <DetailRow label="Furnace" value={equip.furnaceModel} />}
+            <DetailRow label="Efficiency" value={`${equip.seer2} SEER2${equip.eer2 ? ` | ${equip.eer2} EER2` : ""}${equip.hspf2 ? ` | ${equip.hspf2} HSPF2` : ""}`} bold />
+            <DetailRow label="Operation" value={equip.staging} />
+          </div>
+        </div>
+
+        {/* Selling points */}
+        {description && description.sellingPoints.length > 0 && (
+          <div className="mb-3 space-y-1">
+            {description.sellingPoints.slice(0, 3).map((point, i) => (
+              <div key={i} className="flex items-start gap-1.5 text-xs">
+                <Check className="h-3 w-3 text-green-600 flex-shrink-0 mt-0.5" />
+                <span className="text-muted-foreground">{point}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Price section */}
+        <div className="bg-[#E8EFF7] rounded-lg p-3 text-center">
           <div className="text-2xl font-extrabold text-[#2B5797]">
             ${pricing.customerPrice.toLocaleString()}
           </div>
           <div className="text-xs text-[#4472C4] font-medium mt-0.5">
-            As low as ${monthlyPayment.toFixed(0)}/mo
+            As low as ${monthlyPayment.toFixed(0)}/mo &middot; 12yr @ 9.9% APR
           </div>
         </div>
 
+        {/* Tax credit */}
         {is25cEligible && (
-          <div className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-lg p-2 text-xs">
+          <div className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-lg p-2 text-xs mt-3">
             <Leaf className="h-4 w-4 text-green-600 flex-shrink-0" />
             <span className="font-medium text-green-700">Qualifies for up to $2,000 Federal Tax Credit (25C)</span>
           </div>
         )}
+
+        {/* Energy savings note */}
+        {description && (
+          <p className="text-[11px] text-muted-foreground mt-2 leading-relaxed">{description.energySavings}</p>
+        )}
       </CardContent>
     </Card>
+  );
+}
+
+// Detail row for component table
+function DetailRow({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+  return (
+    <div className="flex px-3 py-1.5">
+      <span className="w-28 flex-shrink-0 text-muted-foreground font-medium">{label}</span>
+      <span className={bold ? "font-bold text-[#2B5797]" : ""}>{value}</span>
+    </div>
   );
 }

@@ -31,3 +31,19 @@
 - [x] Add customer info photo scan (work order/invoice) with AI extraction on Customer step
 - [x] Fix mobile file input to allow gallery uploads (remove capture attribute, add multiple input options)
 - [x] Fix data plate photo input for same mobile gallery issue
+- [x] Configure Blake's OpenAI API key via webdev_request_secrets
+- [x] Multi-photo upload on System Info step (batch upload indoor/outdoor data plates, attic, ductwork, electrical panel photos)
+- [x] AI smart analysis from all photos together (extract equipment info + detect site conditions + auto-suggest add-ons)
+- [x] Intelligent follow-up questions UI based on AI analysis (tight attic, ductwork condition, plenum, system preferences, thermostat)
+- [x] Feed follow-up question answers into equipment selection and pricing
+- [x] Richer equipment descriptions in Good/Better/Best cards (SEER2 meaning, staging benefits, refrigerant future-proofing, noise levels, tax credit details, selling points)
+- [x] Richer equipment descriptions in PDF estimate output
+- [x] Richer equipment descriptions in customer-facing estimate view
+- [x] Rewrite PDF template to match Ceramis format (per-option full sections with component detail tables)
+- [x] Add descriptive paragraphs for each Good/Better/Best option in PDF
+- [x] Add warranty callout box in PDF
+- [x] Add Installation Details (What's Included / What's Not Included) in PDF
+- [x] Add Next Steps callout box with CTA in PDF
+- [x] Update CustomerEstimate page with richer per-option display matching Ceramis format
+- [x] Update EstimateView page with richer option details
+- [x] Update review step pricing cards with richer descriptions and component details

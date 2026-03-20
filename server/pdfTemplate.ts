@@ -1,4 +1,9 @@
-import { calculateMonthlyPayment, type EstimateOption, INSTALL_TYPES } from "../shared/pricing";
+import {
+  calculateMonthlyPayment,
+  INSTALL_TYPES,
+  type EstimateOption,
+} from "../shared/pricing";
+import { getEquipmentDescription, type EquipmentDescription } from "../shared/equipmentDescriptions";
 
 const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/polar-air-master_73be364d.svg";
 
@@ -21,6 +26,7 @@ interface EstimateData {
   betterOption: any;
   bestOption: any;
   createdAt: Date;
+  shareId?: string;
 }
 
 function getInstallLabel(installType: string | null): string {
@@ -29,121 +35,132 @@ function getInstallLabel(installType: string | null): string {
   return found ? found.label : "HVAC System Installation";
 }
 
-function formatEquipmentDesc(equip: any): string {
-  if (!equip) return "";
-  const parts: string[] = [];
-  if (equip.tonnage) parts.push(`${equip.tonnage}-ton`);
-  if (equip.staging) parts.push(equip.staging.toLowerCase());
-  if (equip.systemType) parts.push(equip.systemType.toLowerCase());
-  if (equip.seer2) parts.push(`${equip.seer2} SEER2`);
-  return parts.join(", ");
+function esc(s: string | null | undefined): string {
+  return (s || "—").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-function getEquipmentModels(equip: any): string[] {
-  if (!equip) return [];
-  const models: string[] = [];
-  if (equip.condenserModel) models.push(`<strong>${equip.tonnage}T: ${equip.condenserModel}</strong><br>${formatEquipmentDesc(equip)}`);
-  if (equip.airHandler) models.push(`Air Handler: ${equip.airHandler}`);
-  if (equip.evapCoil) models.push(`Evap Coil: ${equip.evapCoil}`);
-  if (equip.furnaceModel) models.push(`Furnace: ${equip.furnaceModel}`);
-  return models;
-}
-
-function renderOptionColumn(opt: EstimateOption | null, label: string, isRecommended: boolean): string {
-  if (!opt) return `<td class="option-col"><div class="option-header">${label}</div><div class="option-body"><p style="color:#999;">Not available for this configuration</p></div></td>`;
+// Build a single option section (Ceramis-style)
+function renderOptionSection(
+  opt: EstimateOption | null,
+  label: string,
+  badge: string,
+  letterLabel: string,
+  isRecommended: boolean
+): string {
+  if (!opt) return "";
 
   const equip = opt.equipment;
-  const models = getEquipmentModels(equip);
+  const desc = getEquipmentDescription(equip, opt.tierClass);
+  const monthlyPayment = calculateMonthlyPayment(opt.pricing.customerPrice);
 
-  return `<td class="option-col${isRecommended ? " recommended" : ""}">
-    <div class="option-header${isRecommended ? " rec-header" : ""}">${label}${isRecommended ? '&nbsp;&nbsp;<span class="rec-badge">RECOMMENDED</span>' : ""}</div>
-    <div class="option-body">
-      ${models.map(m => `<p class="model-line">${m}</p>`).join("")}
-      ${opt.is25cEligible ? '<p class="tax-credit-note">&#10003; Qualifies for up to $2,000 Federal Tax Credit (25C)</p>' : ""}
-      <div class="lump-sum">
-        <span class="lump-label">LUMP SUM TOTAL</span>
-        <span class="lump-price">$${opt.pricing.customerPrice.toLocaleString()}</span>
-      </div>
-    </div>
-  </td>`;
-}
+  const badgeColor = badge === "GOOD" ? "#6b7280" : badge === "BETTER" ? "#2B5797" : "#d97706";
+  const badgeBg = badge === "GOOD" ? "#f3f4f6" : badge === "BETTER" ? "#E8EFF7" : "#fef3c7";
 
-function getScopeOfWork(estimate: EstimateData): string {
-  const systemType = estimate.systemType || "Split System";
-  const tonnage = estimate.tonnage || "N/A";
-  const installLabel = getInstallLabel(estimate.installType);
+  // Build component rows
+  const rows: string[] = [];
+  rows.push(detailRow("System Type", equip.systemType));
+  if (equip.condenserModel) rows.push(detailRow("Outdoor Unit", equip.condenserModel));
+  if (equip.airHandler) rows.push(detailRow("Indoor Unit", equip.airHandler));
+  if (equip.evapCoil) rows.push(detailRow("Evap Coil", equip.evapCoil));
+  if (equip.furnaceModel) rows.push(detailRow("Furnace", equip.furnaceModel));
 
-  const isSplit = systemType.toLowerCase().includes("split") && !systemType.toLowerCase().includes("mini");
-  const isPackage = systemType.toLowerCase().includes("package");
-  const isMiniSplit = systemType.toLowerCase().includes("mini");
+  // Capacity row (estimate based on tonnage)
+  const btuCooling = equip.tonnage * 12000;
+  rows.push(detailRow("Capacity", `${btuCooling.toLocaleString()} BTU Cooling`));
 
-  let equipmentSection = "";
-  if (isSplit) {
-    equipmentSection = `
-    <p class="scope-subhead">Split System Equipment</p>
-    <ul>
-      <li>Furnish and install condenser, evaporator coil, and furnace per selected option above</li>
-      <li>New refrigerant line set with proper insulation</li>
-      <li>New thermostat (per equipment specifications)</li>
-      <li>New concrete condenser pad (if needed)</li>
-      <li>New disconnect and whip</li>
-    </ul>`;
-  } else if (isPackage) {
-    equipmentSection = `
-    <p class="scope-subhead">Package Unit Equipment</p>
-    <ul>
-      <li>Furnish and install rooftop/ground-level package unit per selected option above</li>
-      <li>All units set via crane; crane rental included</li>
-      <li>Factory curbs provided with each unit</li>
-      <li>New thermostat (per equipment specifications)</li>
-      <li>New disconnect and whip</li>
-    </ul>`;
-  } else if (isMiniSplit) {
-    equipmentSection = `
-    <p class="scope-subhead">Mini Split Equipment</p>
-    <ul>
-      <li>Furnish and install mini split system per selected option above</li>
-      <li>Up to 50' line set included</li>
-      <li>Wall-mounted indoor head unit(s)</li>
-      <li>Condensate drain line</li>
-    </ul>`;
-  } else {
-    equipmentSection = `
-    <p class="scope-subhead">HVAC Equipment</p>
-    <ul>
-      <li>Furnish and install HVAC system per selected option above</li>
-      <li>All necessary refrigerant lines and connections</li>
-      <li>New thermostat (per equipment specifications)</li>
-    </ul>`;
-  }
+  // Efficiency row
+  let effStr = `<strong>${equip.seer2} SEER2</strong>`;
+  if (equip.eer2) effStr += ` &nbsp;|&nbsp; ${equip.eer2} EER2`;
+  if (equip.hspf2) effStr += ` &nbsp;|&nbsp; ${equip.hspf2} HSPF2`;
+  rows.push(detailRow("Efficiency", effStr));
+
+  // Key features row
+  const featureText = desc.comfortBenefits + " " + desc.refrigerantNote;
+  rows.push(`<tr><td class="dt-label">Key Features</td><td class="dt-value" style="font-size:10px;line-height:1.5;">${featureText}</td></tr>`);
+
+  // Total price row
+  rows.push(`<tr class="price-row"><td class="dt-label" style="color:#2B5797;font-weight:700;">Total Price</td><td class="dt-value" style="font-size:18px;font-weight:800;color:#2B5797;">$${opt.pricing.customerPrice.toLocaleString()}</td></tr>`);
 
   return `
-  ${equipmentSection}
+  <div class="option-section no-break">
+    <div class="option-title">
+      <span class="option-title-text">Option ${letterLabel}: ${desc.headline}</span>
+      <span class="option-badge" style="background:${badgeBg};color:${badgeColor};">${badge}</span>
+      ${isRecommended ? '<span class="rec-tag">RECOMMENDED</span>' : ""}
+    </div>
 
-  <p class="scope-subhead">Installation</p>
-  <ul>
-    <li>Professional installation by licensed HVAC technicians</li>
-    <li>All necessary materials, fittings, and hardware</li>
-    <li>Proper brazing and leak testing of all refrigerant connections</li>
-    <li>Electrical connections to existing power supply</li>
-  </ul>
+    <p class="option-desc">${desc.comfortBenefits}</p>
 
-  <p class="scope-subhead">Ductwork (if applicable)</p>
-  <ul>
-    <li>Inspect and seal existing ductwork connections</li>
-    <li>New plenum connections as needed</li>
-    <li>All duct joints sealed with Hardcast or equivalent CMC duct sealer</li>
-  </ul>
+    ${opt.is25cEligible ? `
+    <div class="tax-credit-inline">
+      &#10003; <strong>Qualifies for up to $2,000 Federal Tax Credit (25C)</strong> — This high-efficiency system meets the energy efficiency requirements for the federal 25C tax credit.
+    </div>
+    ` : ""}
 
-  <p class="scope-subhead">Testing &amp; Closeout</p>
-  <ul>
-    <li>System startup, commissioning, and refrigerant charge verification</li>
-    <li>Verify proper airflow and temperature differential</li>
-    <li>Mechanical permits and inspections (as required by jurisdiction)</li>
-    <li>Cleanup of work area</li>
-    <li>Manufacturer warranty registration</li>
-    <li>Operation and maintenance instructions provided to homeowner</li>
-  </ul>`;
+    <table class="detail-table">
+      <tr class="dt-header"><td>COMPONENT</td><td>DETAILS</td></tr>
+      ${rows.join("\n")}
+    </table>
+
+    <div class="option-financing">
+      As low as <strong>$${monthlyPayment.toFixed(0)}/mo</strong> with financing &nbsp;(12-year term at 9.9% APR)
+    </div>
+
+    <div class="selling-points">
+      ${desc.sellingPoints.slice(0, 4).map(p => `<span class="sp-item">&#10003; ${p}</span>`).join("")}
+    </div>
+  </div>`;
+}
+
+function detailRow(label: string, value: string): string {
+  return `<tr><td class="dt-label">${label}</td><td class="dt-value">${value}</td></tr>`;
+}
+
+function getScopeItems(systemType: string | null): { included: string[]; notIncluded: string[] } {
+  const st = (systemType || "").toLowerCase();
+  const isSplit = st.includes("split") && !st.includes("mini");
+  const isPackage = st.includes("package");
+  const isMiniSplit = st.includes("mini");
+
+  const included: string[] = [];
+
+  if (isSplit) {
+    included.push("Professional installation of condenser, evaporator coil, and furnace by a licensed technician");
+    included.push("New refrigerant line set with proper insulation");
+    included.push("New thermostat per equipment specifications");
+    included.push("New concrete condenser pad (if needed)");
+    included.push("New disconnect and whip");
+  } else if (isPackage) {
+    included.push("Professional installation of rooftop/ground-level package unit by a licensed technician");
+    included.push("Crane rental for unit placement (included)");
+    included.push("Factory curbs provided with each unit");
+    included.push("New thermostat per equipment specifications");
+    included.push("New disconnect and whip");
+  } else if (isMiniSplit) {
+    included.push("Professional installation of the selected mini-split system by a licensed technician");
+    included.push("All necessary refrigerant and electrical lines, including extended line set runs if required");
+    included.push("Condensate pump if required by the installation configuration");
+    included.push("Outdoor unit mounting pad and placement in a suitable location");
+  } else {
+    included.push("Professional installation of HVAC system by a licensed technician");
+    included.push("All necessary refrigerant lines and connections");
+    included.push("New thermostat per equipment specifications");
+  }
+
+  // Common included items
+  included.push("All necessary wiring and connections between indoor and outdoor units");
+  included.push("System evacuation, nitrogen pressure test, and refrigerant charging to manufacturer specifications");
+  included.push("Post-installation system test and operational walkthrough with the homeowner");
+  included.push("One (1) year labor warranty from the date of installation");
+
+  const notIncluded: string[] = [
+    "Drywall, painting, or texture repair",
+    "Upgrades to the main electrical panel if required",
+    "Structural modifications or roof framing",
+    "Weekend or after-hours installation (available for an additional fee)",
+  ];
+
+  return { included, notIncluded };
 }
 
 export function generateEstimatePdfHtml(estimate: EstimateData): string {
@@ -155,23 +172,27 @@ export function generateEstimatePdfHtml(estimate: EstimateData): string {
   const better = estimate.betterOption as EstimateOption | null;
   const best = estimate.bestOption as EstimateOption | null;
 
-  const selectedOpt = estimate.selectedOption || "better";
-  const selectedEquip = selectedOpt === "good" ? good : selectedOpt === "best" ? best : better;
-  const monthlyPayment = selectedEquip ? calculateMonthlyPayment(selectedEquip.pricing.customerPrice) : 0;
+  const systemDesc = estimate.systemType
+    ? `${estimate.tonnage}-Ton ${estimate.systemType}`
+    : "HVAC System";
 
-  // Build intro paragraph
-  const systemDesc = estimate.systemType ? `${estimate.tonnage}-ton ${estimate.systemType}` : "HVAC system";
-  const introParagraph = `Thank you for the opportunity to provide this proposal. Polar Air is pleased to submit the following estimate for ${estimate.customerName ? `the ${estimate.customerName} residence` : "your property"} HVAC ${getInstallLabel(estimate.installType).toLowerCase()}. We have provided three equipment options below for your consideration.`;
+  const installLabel = getInstallLabel(estimate.installType);
+  const proposalId = estimate.shareId ? `EST-${estimate.shareId.toUpperCase().slice(0, 8)}` : "EST-DRAFT";
 
-  // Equipment options description
-  const optionsDesc = buildOptionsDescription(good, better, best);
+  const scopeItems = getScopeItems(estimate.systemType);
+
+  // Project scope paragraph
+  const scopeParagraph = `This proposal outlines options for the ${installLabel.toLowerCase()} of a new ${systemDesc.toLowerCase()} system at your property. The following options provide a range of solutions to meet your comfort, efficiency, and budget preferences. All proposed equipment is from trusted manufacturers known for reliability and performance in Arizona's demanding climate.`;
+
+  // Check if any option qualifies for 25C
+  const any25c = (good?.is25cEligible || better?.is25cEligible || best?.is25cEligible);
 
   return `<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
 <style>
-  @page { size: letter; margin: 0.6in 0.7in; }
+  @page { size: letter; margin: 0.5in 0.65in; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
@@ -181,237 +202,275 @@ export function generateEstimatePdfHtml(estimate: EstimateData): string {
   }
 
   /* ---- HEADER ---- */
-  .header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    padding-bottom: 12px;
-    border-bottom: 2px solid #2B5797;
-    margin-bottom: 16px;
+  .pdf-header {
+    text-align: center;
+    margin-bottom: 6px;
   }
-  .header-left {
-    display: flex;
-    align-items: flex-start;
-    gap: 14px;
+  .pdf-header img { height: 80px; width: auto; margin-bottom: 8px; }
+  .pdf-title {
+    font-size: 26px;
+    font-weight: 800;
+    color: #2B5797;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
   }
-  .header-logo { height: 55px; width: auto; }
-  .header-company {
+  .pdf-subtitle {
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 8px;
+  }
+  .blue-rule {
+    height: 3px;
+    background: #2B5797;
+    border: none;
+    margin-bottom: 18px;
+  }
+
+  /* ---- INFO BOX ---- */
+  .info-box {
+    display: flex;
+    gap: 0;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .info-col {
+    flex: 1;
+    padding: 12px 16px;
+    background: #f9fafb;
+  }
+  .info-col + .info-col { border-left: 1px solid #ddd; }
+  .info-heading {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #2B5797;
+    margin-bottom: 6px;
+  }
+  .info-line {
+    font-size: 11px;
+    color: #333;
+    line-height: 1.6;
+  }
+  .info-line strong { color: #111; }
+
+  /* ---- SECTION HEADERS ---- */
+  .section-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #2B5797;
+    margin: 22px 0 4px;
+  }
+  .section-rule {
+    height: 2px;
+    background: #2B5797;
+    border: none;
+    margin-bottom: 12px;
+  }
+
+  /* ---- PROJECT SCOPE ---- */
+  .scope-text {
+    font-size: 11px;
+    color: #444;
+    line-height: 1.65;
+    margin-bottom: 14px;
+  }
+
+  /* ---- WARRANTY CALLOUT ---- */
+  .warranty-callout {
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-left: 4px solid #2B5797;
+    border-radius: 4px;
+    padding: 10px 14px;
+    margin-bottom: 20px;
+    font-size: 11px;
+    color: #444;
+    line-height: 1.5;
+  }
+  .warranty-callout strong { color: #111; }
+
+  /* ---- OPTION SECTIONS ---- */
+  .option-section {
+    margin-bottom: 22px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .option-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: #f9fafb;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .option-title-text {
+    font-size: 13px;
+    font-weight: 700;
+    color: #222;
+    flex: 1;
+  }
+  .option-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+  }
+  .rec-tag {
+    font-size: 8px;
+    font-weight: 700;
+    background: #2B5797;
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 3px;
+    letter-spacing: 0.5px;
+  }
+  .option-desc {
     font-size: 11px;
     color: #555;
     line-height: 1.6;
+    padding: 10px 14px 8px;
   }
-  .header-company .company-name {
-    font-size: 18px;
-    font-weight: 800;
-    color: #2B5797;
-    letter-spacing: 0.5px;
-  }
-  .header-right { text-align: right; }
-  .header-right .estimate-title {
-    font-size: 32px;
-    font-weight: 800;
-    color: #2B5797;
-    letter-spacing: 1px;
-  }
-  .header-right .estimate-date {
-    font-size: 12px;
-    color: #666;
-    margin-top: 2px;
-  }
-
-  /* ---- PREPARED FOR / PROJECT ---- */
-  .info-bar {
-    display: flex;
-    gap: 0;
-    margin-bottom: 16px;
-    border: 1px solid #ddd;
-    border-radius: 3px;
-    overflow: hidden;
-  }
-  .info-bar .info-col {
-    flex: 1;
-    padding: 10px 14px;
-    background: #f7f8fa;
-  }
-  .info-bar .info-col + .info-col {
-    border-left: 1px solid #ddd;
-  }
-  .info-bar .info-label {
-    font-size: 9px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: #2B5797;
-    margin-bottom: 4px;
-  }
-  .info-bar .info-text {
-    font-size: 11px;
-    color: #333;
+  .tax-credit-inline {
+    font-size: 10.5px;
+    color: #15803d;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 4px;
+    padding: 8px 14px;
+    margin: 0 14px 10px;
     line-height: 1.5;
   }
 
-  /* ---- INTRO ---- */
-  .intro {
-    font-size: 11px;
-    color: #444;
-    line-height: 1.6;
-    margin-bottom: 16px;
-  }
-
-  /* ---- SECTION HEADERS ---- */
-  .section-bar {
-    background: #3d4f5f;
-    color: #fff;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    padding: 7px 12px;
-    margin: 18px 0 10px;
-    border-radius: 2px;
-  }
-
-  /* ---- EQUIPMENT OPTIONS TABLE ---- */
-  .options-desc {
-    font-size: 11px;
-    color: #444;
-    line-height: 1.6;
-    margin-bottom: 12px;
-  }
-  .options-table {
-    width: 100%;
+  /* ---- COMPONENT DETAIL TABLE ---- */
+  .detail-table {
+    width: calc(100% - 28px);
+    margin: 0 14px 10px;
     border-collapse: collapse;
-    margin-bottom: 16px;
+    font-size: 11px;
   }
-  .options-table td.option-col {
-    width: 33.33%;
-    vertical-align: top;
-    border: 1px solid #ddd;
-    padding: 0;
-  }
-  .options-table td.option-col.recommended {
-    border: 2px solid #2B5797;
-  }
-  .option-header {
-    background: #e8ecf0;
-    padding: 8px 10px;
-    font-size: 13px;
-    font-weight: 800;
-    text-transform: uppercase;
-    text-align: center;
-    color: #333;
-    letter-spacing: 0.5px;
-  }
-  .rec-header {
-    background: #2B5797;
+  .detail-table .dt-header td {
+    background: #4472C4;
     color: #fff;
-  }
-  .rec-badge {
-    font-size: 8px;
-    font-weight: 600;
-    background: rgba(255,255,255,0.25);
-    padding: 2px 6px;
-    border-radius: 2px;
-    vertical-align: middle;
-    letter-spacing: 0.5px;
-  }
-  .option-body {
-    padding: 10px 12px;
-    min-height: 140px;
-    display: flex;
-    flex-direction: column;
-  }
-  .model-line {
-    font-size: 10.5px;
-    color: #444;
-    margin-bottom: 6px;
-    line-height: 1.4;
-  }
-  .model-line strong {
-    color: #222;
-    font-size: 11px;
-  }
-  .tax-credit-note {
-    font-size: 9.5px;
-    color: #2e7d32;
-    background: #e8f5e9;
-    padding: 4px 8px;
-    border-radius: 3px;
-    margin: 6px 0;
-    font-weight: 600;
-  }
-  .lump-sum {
-    margin-top: auto;
-    text-align: center;
-    padding-top: 10px;
-    border-top: 1px solid #eee;
-  }
-  .lump-label {
-    display: block;
-    font-size: 9px;
-    font-weight: 600;
+    font-size: 10px;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    color: #888;
+    padding: 6px 10px;
   }
-  .lump-price {
-    display: block;
-    font-size: 22px;
-    font-weight: 800;
-    color: #2B5797;
-    margin-top: 2px;
+  .detail-table tr { border-bottom: 1px solid #f0f0f0; }
+  .detail-table tr:last-child { border-bottom: none; }
+  .detail-table .dt-label {
+    width: 110px;
+    font-weight: 600;
+    color: #555;
+    padding: 7px 10px;
+    vertical-align: top;
+    background: #fafafa;
+  }
+  .detail-table .dt-value {
+    padding: 7px 10px;
+    color: #333;
+  }
+  .detail-table .price-row td {
+    padding: 10px;
+    border-top: 2px solid #e5e7eb;
   }
 
-  /* ---- FINANCING CALLOUT ---- */
-  .financing-callout {
-    background: #E8EFF7;
-    border: 1px solid #4472C4;
-    border-radius: 4px;
-    padding: 10px 14px;
-    text-align: center;
-    margin: 12px 0 16px;
+  /* ---- FINANCING LINE ---- */
+  .option-financing {
     font-size: 11px;
     color: #2B5797;
+    padding: 6px 14px 8px;
   }
-  .financing-callout strong {
+
+  /* ---- SELLING POINTS ---- */
+  .selling-points {
+    padding: 6px 14px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
+  .sp-item {
+    font-size: 10px;
+    color: #555;
+    line-height: 1.6;
+  }
+
+  /* ---- INSTALLATION DETAILS ---- */
+  .install-subhead {
     font-size: 12px;
-  }
-
-  /* ---- SCOPE OF WORK ---- */
-  .scope-subhead {
-    font-size: 11px;
     font-weight: 700;
     color: #333;
-    margin: 10px 0 4px;
+    margin: 12px 0 6px;
   }
-  ul {
+  .install-list {
     padding-left: 20px;
-    margin-bottom: 6px;
+    margin-bottom: 10px;
   }
-  li {
+  .install-list li {
     font-size: 10.5px;
     color: #444;
-    line-height: 1.6;
+    line-height: 1.7;
     margin-bottom: 2px;
   }
 
-  /* ---- WARRANTY / EXCLUSIONS / TERMS ---- */
-  .terms-text {
-    font-size: 10.5px;
-    color: #444;
-    line-height: 1.6;
+  /* ---- NEXT STEPS CALLOUT ---- */
+  .next-steps {
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 16px 20px;
+    margin: 20px 0;
+  }
+  .next-steps-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #2B5797;
     margin-bottom: 4px;
   }
-  .terms-section {
-    margin-bottom: 12px;
+  .next-steps-rule {
+    height: 2px;
+    background: #2B5797;
+    border: none;
+    margin-bottom: 10px;
+  }
+  .next-steps-text {
+    font-size: 11px;
+    color: #444;
+    line-height: 1.6;
   }
 
-  /* ---- SIGNATURE ---- */
-  .selected-option {
+  /* ---- VALIDITY / THANK YOU ---- */
+  .validity {
+    text-align: center;
+    font-size: 11px;
+    color: #888;
+    margin: 16px 0 8px;
+  }
+  .thank-you {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #2B5797;
+    margin-bottom: 16px;
+  }
+
+  /* ---- SIGNATURE AREA ---- */
+  .sig-section {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid #e5e7eb;
+  }
+  .selected-option-label {
     font-size: 12px;
     font-weight: 700;
     color: #333;
-    margin: 20px 0 10px;
+    margin-bottom: 10px;
   }
   .checkbox-row {
     display: flex;
@@ -436,11 +495,9 @@ export function generateEstimatePdfHtml(estimate: EstimateData): string {
   .sig-row {
     display: flex;
     gap: 40px;
-    margin-top: 30px;
+    margin-top: 24px;
   }
-  .sig-block {
-    flex: 1;
-  }
+  .sig-block { flex: 1; }
   .sig-line {
     border-bottom: 1px solid #333;
     height: 30px;
@@ -451,14 +508,35 @@ export function generateEstimatePdfHtml(estimate: EstimateData): string {
     color: #666;
   }
 
+  /* ---- TERMS ---- */
+  .terms-block {
+    margin-top: 20px;
+    padding-top: 12px;
+    border-top: 1px solid #e5e7eb;
+  }
+  .terms-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #555;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+  .terms-text {
+    font-size: 9.5px;
+    color: #666;
+    line-height: 1.6;
+    margin-bottom: 4px;
+  }
+
   /* ---- FOOTER ---- */
-  .footer {
+  .pdf-footer {
     text-align: center;
     font-size: 10px;
     color: #999;
-    border-top: 1px solid #ddd;
+    border-top: 1px solid #e5e7eb;
     padding-top: 10px;
-    margin-top: 30px;
+    margin-top: 24px;
   }
 
   /* Page break helpers */
@@ -469,103 +547,88 @@ export function generateEstimatePdfHtml(estimate: EstimateData): string {
 <body>
 
   <!-- ========== HEADER ========== -->
-  <div class="header">
-    <div class="header-left">
-      <img src="${LOGO_URL}" class="header-logo" alt="Polar Air">
-      <div class="header-company">
-        <div class="company-name">POLAR AIR</div>
-        Blake Ferrin, Owner<br>
-        1710 E Germann Rd, Chandler, AZ 85286<br>
-        (480) 788-1624 &nbsp;|<br>
-        blake@polarservicesaz.com<br>
-        ROC #359982
-      </div>
-    </div>
-    <div class="header-right">
-      <div class="estimate-title">ESTIMATE</div>
-      <div class="estimate-date">${dateStr}</div>
-    </div>
+  <div class="pdf-header">
+    <img src="${LOGO_URL}" alt="Polar Air">
+    <div class="pdf-title">${systemDesc} ${installLabel.includes("Change") ? "Replacement" : "Installation"} Proposal</div>
+    <div class="pdf-subtitle">Polar Air &bull; ROC 359982 &bull; (480) 788-1624</div>
   </div>
+  <hr class="blue-rule">
 
-  <!-- ========== PREPARED FOR / PROJECT ========== -->
-  <div class="info-bar">
+  <!-- ========== CUSTOMER / ESTIMATE INFO ========== -->
+  <div class="info-box">
     <div class="info-col">
-      <div class="info-label">Prepared For</div>
-      <div class="info-text">
-        ${estimate.customerName || "—"}<br>
-        ${estimate.customerAddress || "—"}
-      </div>
+      <div class="info-heading">Customer Information</div>
+      <div class="info-line"><strong>Client:</strong> ${esc(estimate.customerName)}</div>
+      <div class="info-line"><strong>Property:</strong> ${esc(estimate.customerAddress)}</div>
+      ${estimate.customerPhone ? `<div class="info-line"><strong>Phone:</strong> ${esc(estimate.customerPhone)}</div>` : ""}
+      ${estimate.customerEmail ? `<div class="info-line"><strong>Email:</strong> ${esc(estimate.customerEmail)}</div>` : ""}
     </div>
     <div class="info-col">
-      <div class="info-label">Project</div>
-      <div class="info-text">
-        ${estimate.customerName ? `${estimate.customerName} Residence` : "—"} — ${getInstallLabel(estimate.installType)}<br>
-        ${estimate.customerAddress || "—"}
-      </div>
+      <div class="info-heading">Estimate Details</div>
+      <div class="info-line"><strong>Date:</strong> ${dateStr}</div>
+      <div class="info-line"><strong>Prepared By:</strong> Polar Air</div>
+      <div class="info-line"><strong>Scope:</strong> ${systemDesc} Options</div>
+      <div class="info-line"><strong>Proposal ID:</strong> ${proposalId}</div>
     </div>
   </div>
 
-  <!-- ========== INTRO ========== -->
-  <p class="intro">${introParagraph}</p>
+  <!-- ========== PROJECT SCOPE ========== -->
+  <div class="section-title">Project Scope</div>
+  <hr class="section-rule">
+  <p class="scope-text">${scopeParagraph}</p>
 
-  <!-- ========== EQUIPMENT OPTIONS ========== -->
-  <div class="section-bar">EQUIPMENT OPTIONS</div>
-  <p class="options-desc">${optionsDesc}</p>
-
-  <table class="options-table">
-    <tr>
-      ${renderOptionColumn(good, "GOOD", false)}
-      ${renderOptionColumn(better, "BETTER", true)}
-      ${renderOptionColumn(best, "BEST", false)}
-    </tr>
-  </table>
-
-  ${selectedEquip?.is25cEligible ? `
-  <div class="financing-callout">
-    <strong>&#10003; Qualifies for up to $2,000 Federal Tax Credit (25C)</strong><br>
-    This high-efficiency system meets the energy efficiency requirements for the 25C tax credit.
-    ${monthlyPayment > 0 ? `<br><strong>Financing available — as low as $${monthlyPayment.toFixed(0)}/mo</strong>` : ""}
+  <!-- WARRANTY CALLOUT -->
+  <div class="warranty-callout">
+    <strong>Manufacturer's Warranty:</strong> All options include a comprehensive
+    <strong>10-Year Parts &amp; 10-Year Compressor Warranty</strong>
+    with no registration required, providing long-term peace of mind and protection for your investment.
   </div>
-  ` : monthlyPayment > 0 ? `
-  <div class="financing-callout">
-    <strong>Flexible Financing Available</strong> — As low as $${monthlyPayment.toFixed(0)}/mo. Ask about our financing options.
+
+  <!-- ========== SYSTEM OPTIONS ========== -->
+  <div class="section-title">System Options</div>
+  <hr class="section-rule">
+
+  ${renderOptionSection(good, "Good", "GOOD", "A", false)}
+  ${renderOptionSection(better, "Better", "BETTER", "B", true)}
+  ${renderOptionSection(best, "Best", "BEST", "C", false)}
+
+  ${any25c ? `
+  <div class="warranty-callout" style="border-left-color:#15803d;background:#f0fdf4;">
+    <strong>Federal Tax Credit (25C):</strong> One or more of the options above qualifies for up to
+    <strong>$2,000 in federal energy efficiency tax credits</strong>. Consult your tax advisor for eligibility details.
   </div>
   ` : ""}
 
-  <!-- ========== SCOPE OF WORK ========== -->
-  <div class="section-bar">SCOPE OF WORK — INCLUDED IN ALL OPTIONS</div>
-  ${getScopeOfWork(estimate)}
+  <!-- ========== INSTALLATION DETAILS ========== -->
+  <div class="section-title">Installation Details</div>
+  <hr class="section-rule">
 
-  <!-- ========== WARRANTY ========== -->
-  <div class="section-bar">WARRANTY</div>
-  <ul>
-    <li>One (1) year parts and labor warranty from date of final acceptance</li>
-    <li>Manufacturer's warranty on all equipment (varies by model — details provided at installation)</li>
+  <div class="install-subhead">What's Included:</div>
+  <ul class="install-list">
+    ${scopeItems.included.map(item => `<li>${item}</li>`).join("\n    ")}
   </ul>
 
-  <!-- ========== EXCLUSIONS ========== -->
-  <div class="section-bar">EXCLUSIONS</div>
-  <ul>
-    <li>All electrical wiring, disconnects, conduit, and connections (by electrical contractor)</li>
-    <li>Structural modifications or roof framing</li>
-    <li>Concrete pads (unless specified in scope above)</li>
-    <li>Gas piping modifications (unless specified)</li>
-    <li>Painting of registers/grilles beyond standard white finish</li>
-    <li>Permits and inspection fees (unless specified in scope above)</li>
-    <li>Sales tax (if applicable)</li>
+  <div class="install-subhead">What's Not Included:</div>
+  <ul class="install-list">
+    ${scopeItems.notIncluded.map(item => `<li>${item}</li>`).join("\n    ")}
   </ul>
 
-  <!-- ========== TERMS & CONDITIONS ========== -->
-  <div class="section-bar" style="background:#2B5797;">TERMS &amp; CONDITIONS</div>
-  <div class="terms-section">
-    <p class="terms-text">This proposal is valid for thirty (30) days from the date above.</p>
-    <p class="terms-text">To be paid as follows: 40% due after rough-in; 60% due before start-up. Sales tax not included in above price. 65% taxable if applicable. Interest to be paid at a rate of 21% per year from date of payment due (net 30 days).</p>
-    <p class="terms-text">Systems will not be started until paid for in full. If systems are started up by any company other than Polar Air, warranty will be null and void. Purchaser agrees that installed equipment shall remain the property of Polar Air until paid for in full. Should this account be collected through legal means, purchaser agrees to pay reasonable fees and costs.</p>
+  <!-- ========== NEXT STEPS ========== -->
+  <div class="next-steps no-break">
+    <div class="next-steps-title">Next Steps</div>
+    <hr class="next-steps-rule">
+    <p class="next-steps-text">
+      To proceed with this proposal, please select your preferred option and contact us to schedule the installation.
+      We are happy to answer any questions you may have to help you make the best choice for your home.
+    </p>
   </div>
 
-  <!-- ========== SELECTED OPTION & SIGNATURES ========== -->
-  <div class="no-break">
-    <div class="selected-option">
+  <p class="validity">This estimate is valid for 30 days from the issue date.</p>
+  <p class="thank-you">Thank you for the opportunity to earn your business!</p>
+
+  <!-- ========== SIGNATURE AREA ========== -->
+  <div class="sig-section no-break">
+    <div class="selected-option-label">
       Selected Option: &nbsp;
       <span class="checkbox-row" style="display:inline-flex;">
         <span><span class="cb"></span> Good</span>
@@ -577,38 +640,28 @@ export function generateEstimatePdfHtml(estimate: EstimateData): string {
     <div class="sig-row">
       <div class="sig-block">
         <div class="sig-line"></div>
-        <div class="sig-label">Blake Ferrin, Polar Air — Date</div>
+        <div class="sig-label">Blake Ferrin, Polar Air &mdash; Date</div>
       </div>
       <div class="sig-block">
         <div class="sig-line"></div>
-        <div class="sig-label">${estimate.customerName || "Customer Name"}, Owner — Date</div>
+        <div class="sig-label">${esc(estimate.customerName) || "Customer"}, Owner &mdash; Date</div>
       </div>
     </div>
   </div>
 
+  <!-- ========== TERMS ========== -->
+  <div class="terms-block">
+    <div class="terms-title">Terms &amp; Conditions</div>
+    <p class="terms-text">This proposal is valid for thirty (30) days from the date above.</p>
+    <p class="terms-text">Payment terms: 40% due after rough-in; 60% due before start-up. Interest at 21% per year from date of payment due (net 30 days).</p>
+    <p class="terms-text">Systems will not be started until paid in full. If systems are started by any company other than Polar Air, warranty is void. Equipment remains property of Polar Air until paid in full.</p>
+  </div>
+
   <!-- ========== FOOTER ========== -->
-  <div class="footer">
-    Polar Air &nbsp;|&nbsp; 1710 E Germann Rd, Chandler, AZ 85286 &nbsp;|&nbsp; (480) 788-1624 &nbsp;|&nbsp; ROC #359982
+  <div class="pdf-footer">
+    Polar Air &nbsp;|&nbsp; ROC 359982 &nbsp;|&nbsp; (480) 788-1624
   </div>
 
 </body>
 </html>`;
-}
-
-function buildOptionsDescription(good: EstimateOption | null, better: EstimateOption | null, best: EstimateOption | null): string {
-  const options: string[] = [];
-
-  if (good) {
-    options.push(`The Good option features a ${good.equipment.tonnage}-ton ${good.equipment.staging.toLowerCase()} ${good.equipment.systemType.toLowerCase()}, ${good.equipment.seer2} SEER2`);
-  }
-  if (better) {
-    options.push(`the Better (Recommended) option features a ${better.equipment.tonnage}-ton ${better.equipment.staging.toLowerCase()} ${better.equipment.systemType.toLowerCase()}, ${better.equipment.seer2} SEER2`);
-  }
-  if (best) {
-    options.push(`the Best option features a ${best.equipment.tonnage}-ton ${best.equipment.staging.toLowerCase()} ${best.equipment.systemType.toLowerCase()}, up to ${best.equipment.seer2} SEER2`);
-  }
-
-  if (options.length === 0) return "Equipment options are shown below.";
-
-  return `${options.join("; ")}. Pricing includes complete installation, all necessary materials, and project closeout as detailed below.`;
 }

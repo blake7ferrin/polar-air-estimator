@@ -2,8 +2,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { useParams } from "wouter";
-import { Loader2, Leaf, CreditCard, Phone, Shield, Award, Star } from "lucide-react";
-import { calculateMonthlyPayment, type EstimateOption } from "../../../shared/pricing";
+import { Loader2, Leaf, CreditCard, Phone, Shield, Award, Star, Check, Zap, Thermometer } from "lucide-react";
+import { calculateMonthlyPayment, type EstimateOption, type PricebookItem } from "../../../shared/pricing";
+import { getEquipmentDescription, type EquipmentDescription } from "../../../shared/equipmentDescriptions";
 
 const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/polar-air-master_73be364d.svg";
 
@@ -35,79 +36,131 @@ export default function CustomerEstimate() {
   }
 
   const allOptions = [
-    estimate.goodOption ? { ...(estimate.goodOption as EstimateOption), label: "Good" } : null,
-    estimate.betterOption ? { ...(estimate.betterOption as EstimateOption), label: "Better" } : null,
-    estimate.bestOption ? { ...(estimate.bestOption as EstimateOption), label: "Best" } : null,
-  ].filter(Boolean) as (EstimateOption & { label: string })[];
+    estimate.goodOption ? { ...(estimate.goodOption as EstimateOption), label: "Good", badge: "GOOD", letter: "A" } : null,
+    estimate.betterOption ? { ...(estimate.betterOption as EstimateOption), label: "Better", badge: "BETTER", letter: "B" } : null,
+    estimate.bestOption ? { ...(estimate.bestOption as EstimateOption), label: "Best", badge: "BEST", letter: "C" } : null,
+  ].filter(Boolean) as (EstimateOption & { label: string; badge: string; letter: string })[];
 
-  const selectedOpt = estimate.selectedOption || "better";
+  const dateStr = new Date(estimate.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+  const systemDesc = estimate.systemType ? `${estimate.tonnage}-Ton ${estimate.systemType}` : "HVAC System";
+  const any25c = allOptions.some(o => o.is25cEligible);
 
   return (
-    <div className="min-h-screen bg-[#E8EFF7]">
+    <div className="min-h-screen bg-[#f8fafc]">
       {/* Header */}
       <div className="bg-gradient-to-br from-[#2B5797] to-[#4472C4] text-white">
-        <div className="max-w-lg mx-auto px-4 py-8 text-center">
+        <div className="max-w-2xl mx-auto px-4 py-8 text-center">
           <img src={LOGO_URL} alt="Polar Air" className="h-14 mx-auto mb-4 brightness-0 invert" />
-          <h1 className="text-2xl font-extrabold tracking-tight mb-1">Your HVAC Estimate</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight mb-1">{systemDesc} Proposal</h1>
           <p className="text-blue-100 text-sm">
-            Prepared for {estimate.customerName || "Valued Customer"}
-          </p>
-          <p className="text-blue-200 text-xs mt-1">
-            {new Date(estimate.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
+            Polar Air &bull; ROC 359982 &bull; (480) 788-1624
           </p>
         </div>
       </div>
 
-      <div className="max-w-lg mx-auto px-4 -mt-4 pb-8 space-y-4">
-        {/* Existing System Info */}
-        {estimate.existingBrand && (
-          <Card>
-            <CardContent className="p-4">
-              <h3 className="text-sm font-semibold text-[#2B5797] mb-2">Your Current System</h3>
-              <div className="grid grid-cols-2 gap-2 text-sm">
-                <div><span className="text-muted-foreground">Brand:</span> {estimate.existingBrand}</div>
-                {estimate.existingTonnage && <div><span className="text-muted-foreground">Size:</span> {estimate.existingTonnage} Ton</div>}
-                {estimate.existingRefrigerant && <div><span className="text-muted-foreground">Refrigerant:</span> {estimate.existingRefrigerant}</div>}
-                {estimate.existingAge && <div><span className="text-muted-foreground">Age:</span> {estimate.existingAge}</div>}
+      <div className="max-w-2xl mx-auto px-4 -mt-4 pb-8 space-y-4">
+        {/* Customer / Estimate Info */}
+        <Card>
+          <CardContent className="p-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border">
+              <div className="p-4">
+                <h3 className="text-[10px] font-bold uppercase tracking-widest text-[#2B5797] mb-2">Customer Information</h3>
+                <p className="text-sm font-medium">{estimate.customerName || "—"}</p>
+                <p className="text-sm text-muted-foreground">{estimate.customerAddress || "—"}</p>
+                {estimate.customerPhone && <p className="text-sm text-muted-foreground">{estimate.customerPhone}</p>}
+                {estimate.customerEmail && <p className="text-sm text-muted-foreground">{estimate.customerEmail}</p>}
               </div>
+              <div className="p-4">
+                <h3 className="text-[10px] font-bold uppercase tracking-widest text-[#2B5797] mb-2">Estimate Details</h3>
+                <p className="text-sm"><span className="text-muted-foreground">Date:</span> {dateStr}</p>
+                <p className="text-sm"><span className="text-muted-foreground">Prepared By:</span> Polar Air</p>
+                <p className="text-sm"><span className="text-muted-foreground">Scope:</span> {systemDesc} Options</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Project Scope */}
+        <div>
+          <h2 className="text-lg font-bold text-[#2B5797] mb-1">Project Scope</h2>
+          <div className="h-0.5 bg-[#2B5797] mb-3" />
+          <p className="text-sm text-muted-foreground leading-relaxed mb-3">
+            This proposal outlines options for the installation of a new {systemDesc.toLowerCase()} system at your property. The following options provide a range of solutions to meet your comfort, efficiency, and budget preferences.
+          </p>
+
+          {/* Warranty callout */}
+          <Card className="border-l-4 border-l-[#2B5797] bg-[#f9fafb]">
+            <CardContent className="p-3">
+              <p className="text-sm">
+                <Shield className="h-4 w-4 text-[#2B5797] inline mr-1.5 -mt-0.5" />
+                <span className="font-semibold">Manufacturer's Warranty:</span> All options include a comprehensive{" "}
+                <span className="font-bold">10-Year Parts &amp; 10-Year Compressor Warranty</span> with registration.
+              </p>
             </CardContent>
           </Card>
-        )}
+        </div>
 
-        {/* Pricing Options */}
-        <h2 className="text-lg font-bold text-[#2B5797] pt-2">Your Options</h2>
+        {/* System Options */}
+        <div>
+          <h2 className="text-lg font-bold text-[#2B5797] mb-1">System Options</h2>
+          <div className="h-0.5 bg-[#2B5797] mb-3" />
+        </div>
 
         {allOptions.map((opt) => {
-          const isRecommended = (opt.tierClass === "entry" && selectedOpt === "good") ||
-                               (opt.tierClass === "mid" && selectedOpt === "better") ||
-                               (opt.tierClass === "premium" && selectedOpt === "best");
-          const isPremium = opt.label === "Best";
-          const isPopular = opt.label === "Better";
+          const desc = getEquipmentDescription(opt.equipment, opt.tierClass);
           const monthlyPayment = calculateMonthlyPayment(opt.pricing.customerPrice);
+          const equip = opt.equipment;
+          const isPopular = opt.label === "Better";
 
           return (
-            <Card key={opt.tierClass} className={`relative overflow-hidden ${
-              isPopular ? "border-[#2B5797] border-2 shadow-lg" : ""
-            }`}>
-              {isPopular && (
-                <div className="bg-[#2B5797] text-white text-xs font-semibold text-center py-1 flex items-center justify-center gap-1">
-                  <Star className="h-3 w-3" /> MOST POPULAR
-                </div>
-              )}
-              <CardContent className="p-5">
-                <div className="flex items-start justify-between mb-3">
-                  <div>
-                    <h3 className="text-lg font-bold text-foreground">{opt.label}</h3>
-                    <p className="text-sm text-muted-foreground">{opt.equipment.seer2} SEER2 &middot; {opt.equipment.staging}</p>
+            <Card key={opt.tierClass} className={`overflow-hidden ${isPopular ? "border-[#2B5797] border-2 shadow-lg" : ""}`}>
+              {/* Option Header */}
+              <div className={`px-4 py-3 flex items-center gap-2 ${isPopular ? "bg-[#2B5797]/5" : "bg-gray-50"} border-b`}>
+                <h3 className="font-bold text-sm flex-1">Option {opt.letter}: {desc.headline}</h3>
+                <span className={`text-[10px] font-bold px-2.5 py-1 rounded ${
+                  opt.badge === "GOOD" ? "bg-gray-200 text-gray-700" :
+                  opt.badge === "BETTER" ? "bg-[#E8EFF7] text-[#2B5797]" :
+                  "bg-amber-100 text-amber-700"
+                }`}>{opt.badge}</span>
+                {isPopular && <span className="text-[9px] font-bold bg-[#2B5797] text-white px-2 py-0.5 rounded">RECOMMENDED</span>}
+              </div>
+
+              <CardContent className="p-4 space-y-3">
+                {/* Description */}
+                <p className="text-sm text-muted-foreground leading-relaxed">{desc.comfortBenefits}</p>
+
+                {/* Tax credit */}
+                {opt.is25cEligible && (
+                  <div className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-lg p-2.5 text-xs">
+                    <Leaf className="h-4 w-4 text-green-600 flex-shrink-0" />
+                    <span className="font-semibold text-green-700">Qualifies for up to $2,000 Federal Tax Credit (25C)</span>
                   </div>
-                  {isRecommended && (
-                    <span className="text-xs font-semibold bg-[#E8EFF7] text-[#2B5797] px-2 py-1 rounded-full">
-                      Recommended
-                    </span>
-                  )}
+                )}
+
+                {/* Component Detail Table */}
+                <div className="border rounded-lg overflow-hidden text-sm">
+                  <div className="bg-[#4472C4] text-white px-3 py-2 text-xs font-semibold flex">
+                    <span className="w-28 flex-shrink-0">COMPONENT</span>
+                    <span>DETAILS</span>
+                  </div>
+                  <div className="divide-y divide-gray-100">
+                    <DetailRow label="System Type" value={equip.systemType} />
+                    {equip.condenserModel && <DetailRow label="Outdoor Unit" value={equip.condenserModel} />}
+                    {equip.airHandler && <DetailRow label="Indoor Unit" value={equip.airHandler} />}
+                    {equip.evapCoil && <DetailRow label="Evap Coil" value={equip.evapCoil} />}
+                    {equip.furnaceModel && <DetailRow label="Furnace" value={equip.furnaceModel} />}
+                    <DetailRow label="Capacity" value={`${(equip.tonnage * 12000).toLocaleString()} BTU Cooling`} />
+                    <DetailRow label="Efficiency" value={`${equip.seer2} SEER2${equip.eer2 ? ` | ${equip.eer2} EER2` : ""}${equip.hspf2 ? ` | ${equip.hspf2} HSPF2` : ""}`} bold />
+                    <DetailRow label="Operation" value={equip.staging} />
+                    <div className="flex px-3 py-2">
+                      <span className="w-28 flex-shrink-0 text-muted-foreground font-medium text-xs">Key Features</span>
+                      <span className="text-xs text-muted-foreground leading-relaxed">{desc.refrigerantNote}</span>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="bg-[#E8EFF7] rounded-xl p-4 text-center mb-3">
+                {/* Price */}
+                <div className="bg-[#E8EFF7] rounded-xl p-4 text-center">
                   <div className="text-3xl font-extrabold text-[#2B5797]">
                     ${opt.pricing.customerPrice.toLocaleString()}
                   </div>
@@ -115,25 +168,22 @@ export default function CustomerEstimate() {
                     As low as ${monthlyPayment.toFixed(0)}/mo
                   </div>
                   <div className="text-xs text-muted-foreground mt-0.5">
-                    12-year financing available
+                    12-year financing at 9.9% APR
                   </div>
                 </div>
 
-                {opt.is25cEligible && (
-                  <div className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-lg p-3 mb-3">
-                    <Leaf className="h-5 w-5 text-green-600 flex-shrink-0" />
-                    <div>
-                      <p className="text-sm font-semibold text-green-700">Qualifies for up to $2,000 Federal Tax Credit</p>
-                      <p className="text-xs text-green-600">25C Energy Efficiency Tax Credit</p>
+                {/* Selling points */}
+                <div className="space-y-1">
+                  {desc.sellingPoints.slice(0, 4).map((point, i) => (
+                    <div key={i} className="flex items-start gap-1.5 text-xs">
+                      <Check className="h-3 w-3 text-green-600 flex-shrink-0 mt-0.5" />
+                      <span className="text-muted-foreground">{point}</span>
                     </div>
-                  </div>
-                )}
-
-                <div className="text-xs text-muted-foreground space-y-1">
-                  <p>&#10003; Professional installation by licensed technicians</p>
-                  <p>&#10003; All materials included</p>
-                  <p>&#10003; Manufacturer warranty</p>
+                  ))}
                 </div>
+
+                {/* Energy savings */}
+                <p className="text-xs text-muted-foreground leading-relaxed">{desc.energySavings}</p>
               </CardContent>
             </Card>
           );
@@ -144,9 +194,7 @@ export default function CustomerEstimate() {
           <CardContent className="p-5 text-center">
             <CreditCard className="h-10 w-10 mx-auto mb-3 opacity-90" />
             <h3 className="text-lg font-bold mb-1">Flexible Financing Available</h3>
-            <p className="text-sm text-blue-100 mb-4">
-              Make your new HVAC system affordable with convenient monthly payments.
-            </p>
+            <p className="text-sm text-blue-100 mb-4">Make your new HVAC system affordable with convenient monthly payments.</p>
             <Button className="bg-white text-[#2B5797] hover:bg-blue-50 font-semibold" onClick={() => {}}>
               Explore Financing Options
             </Button>
@@ -169,12 +217,12 @@ export default function CustomerEstimate() {
           ))}
         </div>
 
-        {/* Contact */}
-        <Card>
-          <CardContent className="p-4 text-center">
-            <h3 className="font-semibold text-foreground mb-2">Ready to Get Started?</h3>
+        {/* Next Steps */}
+        <Card className="border-l-4 border-l-[#2B5797]">
+          <CardContent className="p-4">
+            <h3 className="font-bold text-[#2B5797] mb-2">Next Steps</h3>
             <p className="text-sm text-muted-foreground mb-3">
-              Contact us to schedule your installation or ask any questions.
+              To proceed with this proposal, please select your preferred option and contact us to schedule the installation. We are happy to answer any questions you may have.
             </p>
             <a href="tel:4807881624">
               <Button className="bg-[#2B5797] hover:bg-[#1e3f6e] gap-2 w-full">
@@ -185,12 +233,22 @@ export default function CustomerEstimate() {
           </CardContent>
         </Card>
 
-        {/* Terms */}
-        <div className="text-xs text-muted-foreground text-center space-y-1 pt-4">
-          <p>This estimate is valid for 30 days. Pricing subject to site conditions.</p>
-          <p>Polar Air LLC &middot; ROC# 359982 &middot; Licensed, Bonded & Insured</p>
+        {/* Validity / Thank you */}
+        <div className="text-center space-y-2 pt-4 pb-4">
+          <p className="text-xs text-muted-foreground">This estimate is valid for 30 days from the issue date.</p>
+          <p className="text-sm font-bold text-[#2B5797]">Thank you for the opportunity to earn your business!</p>
+          <p className="text-xs text-muted-foreground">Polar Air LLC &middot; ROC# 359982 &middot; Licensed, Bonded &amp; Insured</p>
         </div>
       </div>
+    </div>
+  );
+}
+
+function DetailRow({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+  return (
+    <div className="flex px-3 py-2">
+      <span className="w-28 flex-shrink-0 text-muted-foreground font-medium text-xs">{label}</span>
+      <span className={`text-xs ${bold ? "font-bold text-[#2B5797]" : ""}`}>{value}</span>
     </div>
   );
 }

@@ -6,9 +6,10 @@ import { toast } from "sonner";
 import { useState } from "react";
 import {
   ArrowLeft, Loader2, Share2, FileText, Copy, ExternalLink,
-  Leaf, CreditCard, User, Wrench, BarChart3, DollarSign, Check
+  Leaf, CreditCard, User, Wrench, BarChart3, Check, Shield
 } from "lucide-react";
 import { calculateMonthlyPayment, type EstimateOption } from "../../../shared/pricing";
+import { getEquipmentDescription } from "../../../shared/equipmentDescriptions";
 
 const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/polar-air-master_73be364d.svg";
 
@@ -75,12 +76,11 @@ export default function EstimateView() {
   }
 
   const selectedOpt = estimate.selectedOption || "better";
-  const optionData = (selectedOpt === "good" ? estimate.goodOption : selectedOpt === "best" ? estimate.bestOption : estimate.betterOption) as EstimateOption | null;
   const allOptions = [
-    estimate.goodOption ? { ...(estimate.goodOption as EstimateOption), label: "Good" } : null,
-    estimate.betterOption ? { ...(estimate.betterOption as EstimateOption), label: "Better" } : null,
-    estimate.bestOption ? { ...(estimate.bestOption as EstimateOption), label: "Best" } : null,
-  ].filter(Boolean) as (EstimateOption & { label: string })[];
+    estimate.goodOption ? { ...(estimate.goodOption as EstimateOption), label: "Good", badge: "GOOD", letter: "A" } : null,
+    estimate.betterOption ? { ...(estimate.betterOption as EstimateOption), label: "Better", badge: "BETTER", letter: "B" } : null,
+    estimate.bestOption ? { ...(estimate.bestOption as EstimateOption), label: "Best", badge: "BEST", letter: "C" } : null,
+  ].filter(Boolean) as (EstimateOption & { label: string; badge: string; letter: string })[];
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -95,7 +95,7 @@ export default function EstimateView() {
         </div>
       </header>
 
-      <main className="container py-4 flex-1 space-y-4">
+      <main className="container py-4 flex-1 space-y-4 max-w-2xl">
         {/* Customer Info */}
         <Card>
           <CardContent className="p-4">
@@ -131,49 +131,7 @@ export default function EstimateView() {
           </Card>
         )}
 
-        {/* Pricing Options */}
-        <div>
-          <div className="flex items-center gap-2 mb-3">
-            <BarChart3 className="h-4 w-4 text-[#2B5797]" />
-            <h3 className="font-semibold text-sm text-[#2B5797]">Pricing Options</h3>
-          </div>
-          <div className="grid gap-3">
-            {allOptions.map((opt) => {
-              const isSelected = (opt.tierClass === "entry" && selectedOpt === "good") ||
-                                 (opt.tierClass === "mid" && selectedOpt === "better") ||
-                                 (opt.tierClass === "premium" && selectedOpt === "best");
-              const monthlyPayment = calculateMonthlyPayment(opt.pricing.customerPrice);
-              return (
-                <Card key={opt.tierClass} className={`${isSelected ? "border-[#2B5797] border-2 shadow-md" : ""}`}>
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between mb-2">
-                      <div>
-                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                          opt.label === "Good" ? "bg-gray-100 text-gray-700" :
-                          opt.label === "Better" ? "bg-[#E8EFF7] text-[#2B5797]" :
-                          "bg-amber-50 text-amber-700"
-                        }`}>{opt.label}{isSelected ? " ✓" : ""}</span>
-                        <p className="text-sm font-semibold mt-1">{opt.equipment.seer2} SEER2 &middot; {opt.equipment.staging}</p>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-xl font-extrabold text-[#2B5797]">${opt.pricing.customerPrice.toLocaleString()}</div>
-                        <div className="text-xs text-[#4472C4]">${monthlyPayment.toFixed(0)}/mo</div>
-                      </div>
-                    </div>
-                    {opt.is25cEligible && (
-                      <div className="flex items-center gap-1.5 text-xs text-green-700 bg-green-50 rounded px-2 py-1 mt-2">
-                        <Leaf className="h-3 w-3" />
-                        Up to $2,000 Federal Tax Credit (25C)
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Actions */}
+        {/* Actions - top */}
         <div className="grid grid-cols-2 gap-3">
           <Button
             className="bg-[#2B5797] hover:bg-[#1e3f6e] gap-2 h-12"
@@ -181,7 +139,7 @@ export default function EstimateView() {
             disabled={generatingPdf}
           >
             {generatingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
-            PDF
+            Download PDF
           </Button>
           <Button
             variant="outline"
@@ -189,18 +147,97 @@ export default function EstimateView() {
             onClick={handleShareLink}
           >
             <Share2 className="h-4 w-4" />
-            Share
+            Share with Customer
           </Button>
         </div>
 
-        <Button
-          variant="outline"
-          className="w-full gap-2"
-          onClick={handleCopyLink}
-        >
+        <Button variant="outline" className="w-full gap-2" onClick={handleCopyLink}>
           <Copy className="h-4 w-4" />
           Copy Customer Link
         </Button>
+
+        {/* System Options */}
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <BarChart3 className="h-4 w-4 text-[#2B5797]" />
+            <h3 className="font-semibold text-[#2B5797]">System Options</h3>
+          </div>
+        </div>
+
+        {allOptions.map((opt) => {
+          const desc = getEquipmentDescription(opt.equipment, opt.tierClass);
+          const monthlyPayment = calculateMonthlyPayment(opt.pricing.customerPrice);
+          const equip = opt.equipment;
+          const isSelected = (opt.tierClass === "entry" && selectedOpt === "good") ||
+                             (opt.tierClass === "mid" && selectedOpt === "better") ||
+                             (opt.tierClass === "premium" && selectedOpt === "best");
+          const isPopular = opt.label === "Better";
+
+          return (
+            <Card key={opt.tierClass} className={`overflow-hidden ${isSelected ? "border-[#2B5797] border-2 shadow-md" : ""}`}>
+              {/* Option Header */}
+              <div className={`px-4 py-3 flex items-center gap-2 ${isPopular ? "bg-[#2B5797]/5" : "bg-gray-50"} border-b`}>
+                <h3 className="font-bold text-sm flex-1">Option {opt.letter}: {desc.headline}</h3>
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                  opt.badge === "GOOD" ? "bg-gray-200 text-gray-700" :
+                  opt.badge === "BETTER" ? "bg-[#E8EFF7] text-[#2B5797]" :
+                  "bg-amber-100 text-amber-700"
+                }`}>{opt.badge}</span>
+                {isPopular && <span className="text-[9px] font-bold bg-[#2B5797] text-white px-2 py-0.5 rounded">REC</span>}
+              </div>
+
+              <CardContent className="p-4 space-y-3">
+                <p className="text-sm text-muted-foreground leading-relaxed">{desc.comfortBenefits}</p>
+
+                {opt.is25cEligible && (
+                  <div className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-lg p-2.5 text-xs">
+                    <Leaf className="h-4 w-4 text-green-600 flex-shrink-0" />
+                    <span className="font-semibold text-green-700">Qualifies for up to $2,000 Federal Tax Credit (25C)</span>
+                  </div>
+                )}
+
+                {/* Component Detail Table */}
+                <div className="border rounded-lg overflow-hidden text-sm">
+                  <div className="bg-[#4472C4] text-white px-3 py-2 text-xs font-semibold flex">
+                    <span className="w-28 flex-shrink-0">COMPONENT</span>
+                    <span>DETAILS</span>
+                  </div>
+                  <div className="divide-y divide-gray-100">
+                    <DetailRow label="System Type" value={equip.systemType} />
+                    {equip.condenserModel && <DetailRow label="Outdoor Unit" value={equip.condenserModel} />}
+                    {equip.airHandler && <DetailRow label="Indoor Unit" value={equip.airHandler} />}
+                    {equip.evapCoil && <DetailRow label="Evap Coil" value={equip.evapCoil} />}
+                    {equip.furnaceModel && <DetailRow label="Furnace" value={equip.furnaceModel} />}
+                    <DetailRow label="Capacity" value={`${(equip.tonnage * 12000).toLocaleString()} BTU`} />
+                    <DetailRow label="Efficiency" value={`${equip.seer2} SEER2${equip.eer2 ? ` | ${equip.eer2} EER2` : ""}${equip.hspf2 ? ` | ${equip.hspf2} HSPF2` : ""}`} bold />
+                    <DetailRow label="Operation" value={equip.staging} />
+                  </div>
+                </div>
+
+                {/* Price */}
+                <div className="bg-[#E8EFF7] rounded-xl p-4 text-center">
+                  <div className="text-3xl font-extrabold text-[#2B5797]">
+                    ${opt.pricing.customerPrice.toLocaleString()}
+                  </div>
+                  <div className="text-sm text-[#4472C4] font-medium mt-1">
+                    As low as ${monthlyPayment.toFixed(0)}/mo
+                  </div>
+                  <div className="text-xs text-muted-foreground mt-0.5">12-year financing at 9.9% APR</div>
+                </div>
+
+                {/* Selling points */}
+                <div className="space-y-1">
+                  {desc.sellingPoints.slice(0, 4).map((point, i) => (
+                    <div key={i} className="flex items-start gap-1.5 text-xs">
+                      <Check className="h-3 w-3 text-green-600 flex-shrink-0 mt-0.5" />
+                      <span className="text-muted-foreground">{point}</span>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
 
         {/* Financing CTA */}
         <Card className="bg-gradient-to-r from-[#2B5797] to-[#4472C4] text-white">
@@ -220,6 +257,15 @@ export default function EstimateView() {
       <footer className="py-3 text-center text-xs text-muted-foreground border-t">
         Polar Air &middot; ROC# 359982 &middot; (480) 788-1624
       </footer>
+    </div>
+  );
+}
+
+function DetailRow({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+  return (
+    <div className="flex px-3 py-2">
+      <span className="w-28 flex-shrink-0 text-muted-foreground font-medium text-xs">{label}</span>
+      <span className={`text-xs ${bold ? "font-bold text-[#2B5797]" : ""}`}>{value}</span>
     </div>
   );
 }
