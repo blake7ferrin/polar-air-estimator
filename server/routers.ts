@@ -5,6 +5,7 @@ import { publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { nanoid } from "nanoid";
 import { invokeLLM } from "./_core/llm";
+import { invokeVisionLLM } from "./visionLLM";
 import { storagePut } from "./storage";
 import { createEstimate, getEstimateByShareId, getAllEstimates, updateEstimate } from "./db";
 import { generateEstimatePdfHtml } from "./pdfTemplate";
@@ -98,49 +99,52 @@ export const appRouter = router({
         imageBase64: z.string(),
       }))
       .mutation(async ({ input }) => {
-        const result = await invokeLLM({
-          messages: [
-            {
-              role: "system",
-              content: `You are an expert at reading HVAC work orders, invoices, service tickets, and customer documents. Extract customer contact information from the provided photo and return it as JSON:
-- name: Customer's full name
-- address: Full service address (street, city, state, zip)
-- phone: Phone number
-- email: Email address
-
-If you cannot determine a field, use null. Return ONLY valid JSON, no markdown.`,
-            },
-            {
-              role: "user",
-              content: [
-                { type: "text", text: "Please extract the customer information from this document photo." },
-                { type: "image_url", image_url: { url: input.imageBase64, detail: "high" } },
-              ],
-            },
-          ],
-          response_format: {
-            type: "json_schema",
-            json_schema: {
-              name: "customer_info",
-              strict: true,
-              schema: {
-                type: "object",
-                properties: {
-                  name: { type: ["string", "null"] },
-                  address: { type: ["string", "null"] },
-                  phone: { type: ["string", "null"] },
-                  email: { type: ["string", "null"] },
+        try {
+          console.log("[customerPhoto] Starting analysis, image size:", Math.round(input.imageBase64.length / 1024), "KB");
+          const result = await invokeVisionLLM({
+            messages: [
+              {
+                role: "system",
+                content: `You are an expert at reading HVAC work orders, invoices, service tickets, and customer documents. Extract customer contact information from the provided photo and return it as JSON with these exact fields: name (customer full name), address (full service address), phone (phone number), email (email address). If you cannot determine a field, use null.`,
+              },
+              {
+                role: "user",
+                content: [
+                  { type: "text", text: "Please extract the customer information from this document photo." },
+                  { type: "image_url", image_url: { url: input.imageBase64, detail: "auto" } },
+                ],
+              },
+            ],
+            response_format: {
+              type: "json_schema",
+              json_schema: {
+                name: "customer_info",
+                strict: true,
+                schema: {
+                  type: "object",
+                  properties: {
+                    name: { type: ["string", "null"] },
+                    address: { type: ["string", "null"] },
+                    phone: { type: ["string", "null"] },
+                    email: { type: ["string", "null"] },
+                  },
+                  required: ["name", "address", "phone", "email"],
+                  additionalProperties: false,
                 },
-                required: ["name", "address", "phone", "email"],
-                additionalProperties: false,
               },
             },
-          },
-        });
+            max_tokens: 512,
+          });
 
-        const content = result.choices[0]?.message?.content;
-        if (typeof content === "string") {
-          try { return JSON.parse(content); } catch { /* fall through */ }
+          const content = result.choices[0]?.message?.content;
+          if (typeof content === "string") {
+            try { return JSON.parse(content); } catch (e) {
+              console.error("[customerPhoto] JSON parse error:", e);
+            }
+          }
+        } catch (err) {
+          console.error("[customerPhoto] Vision analysis failed:", err instanceof Error ? err.message : err);
+          throw err;
         }
         return { name: null, address: null, phone: null, email: null };
       }),
@@ -150,27 +154,40 @@ If you cannot determine a field, use null. Return ONLY valid JSON, no markdown.`
   siteAnalysis: router({
     analyze: publicProcedure
       .input(z.object({
-        images: z.array(z.string()), // array of base64 data URLs
+        images: z.array(z.string()),
       }))
       .mutation(async ({ input }) => {
+        const emptyResult = {
+          equipmentInfo: null as Record<string, string | null> | null,
+          siteConditions: null as Record<string, string | null> | null,
+          suggestedSurcharges: [] as string[],
+          suggestedInstallType: null as string | null,
+          suggestedSystemType: null as string | null,
+          suggestedTonnage: null as number | null,
+          followUpQuestions: [] as Array<{ id: string; question: string; type: string; options: string[]; context: string; impactField: string; impactValue: string | null }>,
+        };
+
         if (input.images.length === 0) {
-          return { equipmentInfo: null, siteConditions: null, followUpQuestions: [] };
+          return emptyResult;
         }
 
-        // Build image content array for the LLM
-        const imageContents = input.images.map((img, i) => ({
+        const totalKB = Math.round(input.images.reduce((s, i) => s + i.length, 0) / 1024);
+        console.log(`[siteAnalysis] Analyzing ${input.images.length} photos, total size: ${totalKB} KB`);
+
+        const imageContents = input.images.map((img) => ({
           type: "image_url" as const,
-          image_url: { url: img, detail: "high" as const },
+          image_url: { url: img, detail: "low" as const },
         }));
 
         const surchargeKeys = Object.keys(SURCHARGES);
         const surchargeList = surchargeKeys.map(k => `${k}: ${SURCHARGES[k].label} ($${SURCHARGES[k].cost})`).join("\n");
 
-        const result = await invokeLLM({
-          messages: [
-            {
-              role: "system",
-              content: `You are a senior HVAC field technician and estimator for Polar Air in Phoenix, Arizona. You are analyzing a batch of job site photos taken by a tech during an HVAC service call or estimate visit. The photos may include:
+        try {
+          const result = await invokeVisionLLM({
+            messages: [
+              {
+                role: "system",
+                content: `You are a senior HVAC field technician and estimator for Polar Air in Phoenix, Arizona. You are analyzing a batch of job site photos taken by a tech during an HVAC service call or estimate visit. The photos may include:
 - Indoor unit data plates
 - Outdoor unit (condenser) data plates
 - Attic or rooftop photos showing the installation area
@@ -213,90 +230,102 @@ Examples of good follow-up questions:
 - "Any specific thermostat preference?" (text, impacts note)
 
 Be observant and specific about what you see in the photos. If you see a tight attic, mention it. If the ductwork looks bad, say so. If the condenser pad is cracked, note it.`,
-            },
-            {
-              role: "user",
-              content: [
-                { type: "text", text: `I'm on a job site doing an estimate. Here are ${input.images.length} photo(s) from the site. Please analyze everything you see and help me build this estimate.` },
-                ...imageContents,
-              ],
-            },
-          ],
-          response_format: {
-            type: "json_schema",
-            json_schema: {
-              name: "site_analysis",
-              strict: true,
-              schema: {
-                type: "object",
-                properties: {
-                  equipmentInfo: {
-                    type: ["object", "null"],
-                    properties: {
-                      brand: { type: ["string", "null"] },
-                      modelNumber: { type: ["string", "null"] },
-                      serialNumber: { type: ["string", "null"] },
-                      tonnage: { type: ["string", "null"] },
-                      refrigerantType: { type: ["string", "null"] },
-                      approximateAge: { type: ["string", "null"] },
-                      indoorBrand: { type: ["string", "null"] },
-                      indoorModel: { type: ["string", "null"] },
-                      outdoorBrand: { type: ["string", "null"] },
-                      outdoorModel: { type: ["string", "null"] },
-                    },
-                    required: ["brand", "modelNumber", "serialNumber", "tonnage", "refrigerantType", "approximateAge", "indoorBrand", "indoorModel", "outdoorBrand", "outdoorModel"],
-                    additionalProperties: false,
-                  },
-                  siteConditions: {
-                    type: ["object", "null"],
-                    properties: {
-                      atticCondition: { type: ["string", "null"] },
-                      ductworkCondition: { type: ["string", "null"] },
-                      electricalNotes: { type: ["string", "null"] },
-                      condenserPadCondition: { type: ["string", "null"] },
-                      generalNotes: { type: ["string", "null"] },
-                      overallSystemCondition: { type: ["string", "null"] },
-                    },
-                    required: ["atticCondition", "ductworkCondition", "electricalNotes", "condenserPadCondition", "generalNotes", "overallSystemCondition"],
-                    additionalProperties: false,
-                  },
-                  suggestedSurcharges: {
-                    type: "array",
-                    items: { type: "string" },
-                  },
-                  suggestedInstallType: { type: ["string", "null"] },
-                  suggestedSystemType: { type: ["string", "null"] },
-                  suggestedTonnage: { type: ["number", "null"] },
-                  followUpQuestions: {
-                    type: "array",
-                    items: {
-                      type: "object",
+              },
+              {
+                role: "user",
+                content: [
+                  { type: "text", text: `I'm on a job site doing an estimate. Here are ${input.images.length} photo(s) from the site. Please analyze everything you see and help me build this estimate.` },
+                  ...imageContents,
+                ],
+              },
+            ],
+            response_format: {
+              type: "json_schema",
+              json_schema: {
+                name: "site_analysis",
+                strict: true,
+                schema: {
+                  type: "object",
+                  properties: {
+                    equipmentInfo: {
+                      type: ["object", "null"],
                       properties: {
-                        id: { type: "string" },
-                        question: { type: "string" },
-                        type: { type: "string", enum: ["yesno", "choice", "text"] },
-                        options: { type: "array", items: { type: "string" } },
-                        context: { type: "string" },
-                        impactField: { type: "string" },
-                        impactValue: { type: ["string", "null"] },
+                        brand: { type: ["string", "null"] },
+                        modelNumber: { type: ["string", "null"] },
+                        serialNumber: { type: ["string", "null"] },
+                        tonnage: { type: ["string", "null"] },
+                        refrigerantType: { type: ["string", "null"] },
+                        approximateAge: { type: ["string", "null"] },
+                        indoorBrand: { type: ["string", "null"] },
+                        indoorModel: { type: ["string", "null"] },
+                        outdoorBrand: { type: ["string", "null"] },
+                        outdoorModel: { type: ["string", "null"] },
                       },
-                      required: ["id", "question", "type", "options", "context", "impactField", "impactValue"],
+                      required: ["brand", "modelNumber", "serialNumber", "tonnage", "refrigerantType", "approximateAge", "indoorBrand", "indoorModel", "outdoorBrand", "outdoorModel"],
                       additionalProperties: false,
                     },
+                    siteConditions: {
+                      type: ["object", "null"],
+                      properties: {
+                        atticCondition: { type: ["string", "null"] },
+                        ductworkCondition: { type: ["string", "null"] },
+                        electricalNotes: { type: ["string", "null"] },
+                        condenserPadCondition: { type: ["string", "null"] },
+                        generalNotes: { type: ["string", "null"] },
+                        overallSystemCondition: { type: ["string", "null"] },
+                      },
+                      required: ["atticCondition", "ductworkCondition", "electricalNotes", "condenserPadCondition", "generalNotes", "overallSystemCondition"],
+                      additionalProperties: false,
+                    },
+                    suggestedSurcharges: {
+                      type: "array",
+                      items: { type: "string" },
+                    },
+                    suggestedInstallType: { type: ["string", "null"] },
+                    suggestedSystemType: { type: ["string", "null"] },
+                    suggestedTonnage: { type: ["number", "null"] },
+                    followUpQuestions: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: {
+                          id: { type: "string" },
+                          question: { type: "string" },
+                          type: { type: "string", enum: ["yesno", "choice", "text"] },
+                          options: { type: "array", items: { type: "string" } },
+                          context: { type: "string" },
+                          impactField: { type: "string" },
+                          impactValue: { type: ["string", "null"] },
+                        },
+                        required: ["id", "question", "type", "options", "context", "impactField", "impactValue"],
+                        additionalProperties: false,
+                      },
+                    },
                   },
+                  required: ["equipmentInfo", "siteConditions", "suggestedSurcharges", "suggestedInstallType", "suggestedSystemType", "suggestedTonnage", "followUpQuestions"],
+                  additionalProperties: false,
                 },
-                required: ["equipmentInfo", "siteConditions", "suggestedSurcharges", "suggestedInstallType", "suggestedSystemType", "suggestedTonnage", "followUpQuestions"],
-                additionalProperties: false,
               },
             },
-          },
-        });
+            max_tokens: 4096,
+          });
 
-        const content = result.choices[0]?.message?.content;
-        if (typeof content === "string") {
-          try { return JSON.parse(content); } catch { /* fall through */ }
+          const content = result.choices[0]?.message?.content;
+          console.log("[siteAnalysis] Got response, content length:", content?.length ?? 0);
+          if (typeof content === "string") {
+            try {
+              const parsed = JSON.parse(content);
+              return parsed;
+            } catch (parseErr) {
+              console.error("[siteAnalysis] JSON parse error:", parseErr, "Raw content:", content?.substring(0, 300));
+            }
+          }
+          return emptyResult;
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.error("[siteAnalysis] Vision analysis failed:", msg);
+          throw new Error(`AI analysis failed: ${msg}`);
         }
-        return { equipmentInfo: null, siteConditions: null, suggestedSurcharges: [], suggestedInstallType: null, suggestedSystemType: null, suggestedTonnage: null, followUpQuestions: [] };
       }),
   }),
 

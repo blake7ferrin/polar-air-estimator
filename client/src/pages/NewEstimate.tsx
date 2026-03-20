@@ -22,6 +22,40 @@ import { getEquipmentDescription, type EquipmentDescription } from "../../../sha
 
 const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/polar-air-master_73be364d.svg";
 
+/**
+ * Compress an image blob to max 1024px on longest side using canvas.
+ * Returns a JPEG data URL. This dramatically reduces payload size for
+ * AI vision calls (from 2-8MB per photo to ~100-200KB).
+ */
+function compressImage(blob: Blob, maxSize = 1024, quality = 0.7): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(blob);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width, height } = img;
+      if (width > maxSize || height > maxSize) {
+        if (width > height) {
+          height = Math.round(height * (maxSize / width));
+          width = maxSize;
+        } else {
+          width = Math.round(width * (maxSize / height));
+          height = maxSize;
+        }
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) { reject(new Error("Canvas context unavailable")); return; }
+      ctx.drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL("image/jpeg", quality));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Image load failed")); };
+    img.src = url;
+  });
+}
+
 type Step = "customer" | "photos" | "questions" | "equipment" | "install" | "review";
 const STEPS: { key: Step; label: string; icon: React.ReactNode }[] = [
   { key: "customer", label: "Customer", icon: <User className="h-4 w-4" /> },
@@ -153,12 +187,7 @@ export default function NewEstimate() {
     e.target.value = "";
     setAnalyzingCustomer(true);
     try {
-      const base64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = () => reject(new Error("FileReader error"));
-        reader.readAsDataURL(fileBlob);
-      });
+      const base64 = await compressImage(fileBlob, 1024, 0.8);
       setCustomerPhotoPreview(base64);
       try {
         const result = await customerPhotoMutation.mutateAsync({ imageBase64: base64 });
@@ -197,14 +226,13 @@ export default function NewEstimate() {
     const newLabels: string[] = [];
 
     for (const { blob, name } of fileSnapshots) {
-      const base64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = () => reject(new Error(`Failed to read ${name}`));
-        reader.readAsDataURL(blob);
-      });
-      newPhotos.push(base64);
-      newLabels.push(name);
+      try {
+        const base64 = await compressImage(blob, 1024, 0.7);
+        newPhotos.push(base64);
+        newLabels.push(name);
+      } catch {
+        console.warn(`Failed to compress ${name}, skipping`);
+      }
     }
 
     setSitePhotos(prev => [...prev, ...newPhotos]);

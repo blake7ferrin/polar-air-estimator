@@ -48,3 +48,5 @@
 - [x] Update EstimateView page with richer option details
 - [x] Update review step pricing cards with richer descriptions and component details
 - [x] Fix mobile photo upload bug on System Info step — file input not registering selected files, count stays at 0
+- [x] Fix API mutation error "The string did not match the expected pattern" on /new page
+- [x] Debug and fix AI site analysis failure (OpenAI API call in siteAnalysis endpoint)
