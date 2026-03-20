@@ -47,3 +47,4 @@
 - [x] Update CustomerEstimate page with richer per-option display matching Ceramis format
 - [x] Update EstimateView page with richer option details
 - [x] Update review step pricing cards with richer descriptions and component details
+- [x] Fix mobile photo upload bug on System Info step — file input not registering selected files, count stays at 0

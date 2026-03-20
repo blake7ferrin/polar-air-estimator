@@ -142,54 +142,74 @@ export default function NewEstimate() {
 
   // Handle customer info photo upload
   const handleCustomerPhotoUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    // IMPORTANT: Copy the file reference BEFORE any async ops or value reset.
+    // On iOS/Android, the FileList is invalidated once the input value is cleared.
     const file = e.target.files?.[0];
     if (!file) return;
+    // Snapshot the file into a Blob so it survives the input reset
+    const fileBlob = file.slice(0, file.size, file.type);
+    const fileName = file.name;
+    // Reset the input so the same file can be re-selected later
     e.target.value = "";
     setAnalyzingCustomer(true);
     try {
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const base64 = reader.result as string;
-        setCustomerPhotoPreview(base64);
-        try {
-          const result = await customerPhotoMutation.mutateAsync({ imageBase64: base64 });
-          let filled = 0;
-          if (result.name) { setCustomerName(result.name); filled++; }
-          if (result.address) { setCustomerAddress(result.address); filled++; }
-          if (result.phone) { setCustomerPhone(result.phone); filled++; }
-          if (result.email) { setCustomerEmail(result.email); filled++; }
-          if (filled > 0) toast.success(`Extracted ${filled} field${filled > 1 ? "s" : ""} from photo!`);
-          else toast.warning("Couldn't extract info — please fill in manually.");
-        } catch { toast.error("Failed to analyze photo. Please fill in manually."); }
-        setAnalyzingCustomer(false);
-      };
-      reader.readAsDataURL(file);
-    } catch { setAnalyzingCustomer(false); toast.error("Failed to read image file."); }
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = () => reject(new Error("FileReader error"));
+        reader.readAsDataURL(fileBlob);
+      });
+      setCustomerPhotoPreview(base64);
+      try {
+        const result = await customerPhotoMutation.mutateAsync({ imageBase64: base64 });
+        let filled = 0;
+        if (result.name) { setCustomerName(result.name); filled++; }
+        if (result.address) { setCustomerAddress(result.address); filled++; }
+        if (result.phone) { setCustomerPhone(result.phone); filled++; }
+        if (result.email) { setCustomerEmail(result.email); filled++; }
+        if (filled > 0) toast.success(`Extracted ${filled} field${filled > 1 ? "s" : ""} from photo!`);
+        else toast.warning("Couldn't extract info — please fill in manually.");
+      } catch { toast.error("Failed to analyze photo. Please fill in manually."); }
+    } catch { toast.error("Failed to read image file."); }
+    setAnalyzingCustomer(false);
+    void fileName; // suppress unused var warning
   }, [customerPhotoMutation]);
 
   // Handle multi-photo site upload
   const handleSitePhotoUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
+
+    // CRITICAL FIX for iOS/Android: snapshot all File objects into Blobs BEFORE
+    // clearing the input value. On mobile WebKit, the FileList becomes invalid
+    // once e.target.value is reset, causing all subsequent reads to fail silently.
+    const fileSnapshots: Array<{ blob: Blob; name: string }> = [];
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      fileSnapshots.push({ blob: f.slice(0, f.size, f.type), name: f.name });
+    }
+    const count = fileSnapshots.length;
+
+    // Reset the input now that we have safe Blob copies
     e.target.value = "";
 
     const newPhotos: string[] = [];
     const newLabels: string[] = [];
 
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      const base64 = await new Promise<string>((resolve) => {
+    for (const { blob, name } of fileSnapshots) {
+      const base64 = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result as string);
-        reader.readAsDataURL(file);
+        reader.onerror = () => reject(new Error(`Failed to read ${name}`));
+        reader.readAsDataURL(blob);
       });
       newPhotos.push(base64);
-      newLabels.push(file.name);
+      newLabels.push(name);
     }
 
     setSitePhotos(prev => [...prev, ...newPhotos]);
     setSitePhotoLabels(prev => [...prev, ...newLabels]);
-    toast.success(`Added ${files.length} photo${files.length > 1 ? "s" : ""}`);
+    toast.success(`Added ${count} photo${count > 1 ? "s" : ""}`);
   }, []);
 
   const removeSitePhoto = useCallback((index: number) => {
