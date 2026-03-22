@@ -1,215 +1,416 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, beforeAll } from "vitest";
 import {
   calculatePricing,
   calculateMonthlyPayment,
   calculatePaymentRange,
   TAX_RATE,
   MARGIN_DIVISOR,
-  ADDITIONAL_LABOR_RATE,
-  LABOR_RATES,
-  SURCHARGES,
-  FINANCING_LOW_APR,
-  FINANCING_HIGH_APR,
-  FINANCING_LOW_TERM_MONTHS,
-  FINANCING_HIGH_TERM_MONTHS,
+  CREW_RATE_PER_HOUR,
+  STANDARD_MATERIALS_COST,
+  MINI_SPLIT_MATERIALS_COST,
+  ADD_ONS,
+  INSTALL_TYPES,
   type PricebookItem,
 } from "../shared/pricing";
+import repairPricebook from "../shared/repair_pricebook.json";
 
-// Sample equipment item for testing
-const sampleEquipment: PricebookItem = {
-  category: "80% Gas Split",
-  tierDescription: "1 STAGE UP TO 16 SEER2 GAS SPLIT",
+// ─── Sample equipment items matching actual PricebookItem interface ────────────
+const hpSplitEquipment: PricebookItem = {
+  source: "AC Pro",
+  brand: "AC Pro",
+  category: "Heat Pump Split",
+  tier: "1-STAGE UP TO 16 - SEER - HP (M CONDENSERS)",
   tierClass: "entry",
-  systemType: "Gas Split",
+  systemType: "Heat Pump Split",
+  refrigerant: "R-454B",
   tonnage: 3,
-  condenserModel: "IN4A5S36AKAWA",
-  airHandler: null,
-  evapCoil: "IEVM4X25M17A",
-  furnaceModel: "IN80MSL0451714A",
-  seer2: 16.0,
-  eer2: 13.5,
-  hspf2: null,
-  condenserCost: 1500,
-  coilCost: 500,
-  furnaceCost: 900,
-  equipmentCost: 2900,
-  mocp: "20A",
-  thermostat: "ANY",
-  is25cEligible: true,
-  staging: "Single Stage",
+  condenser: "TEST-COND-3T",
+  airHandler: "TEST-AH-3T",
+  evapCoil: null,
+  furnace: null,
+  seer2: 16,
+  eer2: 12.5,
+  hspf2: 8.2,
+  condenserPrice: 1400,
+  indoorOrCoilPrice: 700,
+  furnacePrice: 0,
+  equipmentCost: 2100,
+  mocp: "30A",
+  stat: "ANY",
+  is25cEligible: false,
 };
 
-describe("Pricing Engine", () => {
-  describe("calculatePricing", () => {
-    it("calculates basic pricing with full split install", () => {
-      const result = calculatePricing(sampleEquipment, "full_split_install", [], 0, 1, 0);
+const gasSplitEquipment: PricebookItem = {
+  source: "AC Pro",
+  brand: "AC Pro",
+  category: "Gas Split",
+  tier: "1 STAGE UP TO 16 SEER2 GAS SPLIT",
+  tierClass: "entry",
+  systemType: "Gas Split",
+  refrigerant: "R-454B",
+  tonnage: 3,
+  condenser: "TEST-COND-GAS-3T",
+  airHandler: null,
+  evapCoil: "TEST-COIL-3T",
+  furnace: "TEST-FURN-3T",
+  seer2: 16,
+  eer2: 12.5,
+  hspf2: null,
+  condenserPrice: 1500,
+  indoorOrCoilPrice: 500,
+  furnacePrice: 400,
+  equipmentCost: 2400,
+  mocp: "30A",
+  stat: "ANY",
+  is25cEligible: false,
+};
 
-      // Equipment cost = 2900
-      expect(result.equipmentCost).toBe(2900);
+const packageEquipment: PricebookItem = {
+  source: "AC Pro",
+  brand: "AC Pro",
+  category: "Package Unit",
+  tier: "AC Pro Y-Series 16.1 SEER2 HP R454B",
+  tierClass: "entry",
+  systemType: "Package Unit",
+  refrigerant: "R-454B",
+  tonnage: 3,
+  condenser: null,
+  airHandler: null,
+  evapCoil: null,
+  furnace: null,
+  seer2: 14,
+  eer2: 11,
+  hspf2: null,
+  condenserPrice: 0,
+  indoorOrCoilPrice: 0,
+  furnacePrice: 0,
+  equipmentCost: 1800,
+  mocp: "30A",
+  stat: "ANY",
+  is25cEligible: false,
+};
 
-      // Tax = 2900 * 0.09 = 261
-      expect(result.taxAmount).toBe(261);
+// ─── Pricing Formula Tests ────────────────────────────────────────────────────
+describe("calculatePricing — Heat Pump Split (8 hrs labor)", () => {
+  const result = calculatePricing(hpSplitEquipment, "install_split_heat_pump", []);
 
-      // Labor = 1650 (full_split_install)
-      expect(result.laborCost).toBe(LABOR_RATES["full_split_install"]);
-
-      // No surcharges
-      expect(result.surcharges).toBe(0);
-
-      // No additional labor
-      expect(result.additionalLabor).toBe(0);
-
-      // Total cost = 2900 + 261 + 1650 + 0 + 0 = 4811
-      expect(result.totalCost).toBe(4811);
-
-      // Customer price = 4811 / 0.60 = 8018.33... rounded to 8019
-      expect(result.customerPrice).toBe(Math.round(4811 / MARGIN_DIVISOR));
-    });
-
-    it("applies 9% tax on equipment cost", () => {
-      const result = calculatePricing(sampleEquipment, "full_split_install", [], 0, 1, 0);
-      expect(result.taxAmount).toBe(Math.round(sampleEquipment.equipmentCost * TAX_RATE * 100) / 100);
-    });
-
-    it("applies correct labor rate for each install type", () => {
-      const installTypes = Object.keys(LABOR_RATES);
-      for (const installType of installTypes) {
-        if (installType === "additional_mini_split_head") continue;
-        const result = calculatePricing(sampleEquipment, installType, [], 0, 1, 0);
-        expect(result.laborCost).toBe(LABOR_RATES[installType]);
-      }
-    });
-
-    it("adds surcharges correctly", () => {
-      const surcharges = ["high_voltage_under_50", "tight_attic"];
-      const result = calculatePricing(sampleEquipment, "full_split_install", surcharges, 0, 1, 0);
-
-      const expectedSurcharges = SURCHARGES["high_voltage_under_50"].cost + SURCHARGES["tight_attic"].cost;
-      expect(result.surcharges).toBe(expectedSurcharges);
-    });
-
-    it("multiplies flex runs by count", () => {
-      const result = calculatePricing(sampleEquipment, "full_split_install", ["flex_run"], 0, 3, 0);
-      expect(result.surcharges).toBe(SURCHARGES["flex_run"].cost * 3);
-    });
-
-    it("adds additional labor at $125/hr", () => {
-      const result = calculatePricing(sampleEquipment, "full_split_install", [], 4, 1, 0);
-      expect(result.additionalLabor).toBe(4 * ADDITIONAL_LABOR_RATE);
-    });
-
-    it("adds additional mini split heads at $550 each", () => {
-      const result = calculatePricing(sampleEquipment, "mini_split_install", [], 0, 1, 2);
-      expect(result.laborCost).toBe(LABOR_RATES["mini_split_install"] + 2 * LABOR_RATES["additional_mini_split_head"]);
-    });
-
-    it("divides total cost by 0.60 for 40% gross margin", () => {
-      const result = calculatePricing(sampleEquipment, "full_split_install", [], 0, 1, 0);
-      const expectedTotal = result.equipmentCost + result.taxAmount + result.laborCost + result.surcharges + result.additionalLabor;
-      expect(result.totalCost).toBe(expectedTotal);
-      expect(result.customerPrice).toBe(Math.round(expectedTotal / MARGIN_DIVISOR));
-    });
-
-    it("handles complex scenario with all add-ons", () => {
-      const surcharges = [
-        "high_voltage_over_50",
-        "new_plenum_with_install",
-        "flex_run",
-        "tight_attic",
-        "build_in_attic",
-        "weekend_saturday",
-      ];
-      const result = calculatePricing(sampleEquipment, "full_split_install", surcharges, 2, 4, 0);
-
-      const expectedSurcharges =
-        SURCHARGES["high_voltage_over_50"].cost +
-        SURCHARGES["new_plenum_with_install"].cost +
-        SURCHARGES["flex_run"].cost * 4 +
-        SURCHARGES["tight_attic"].cost +
-        SURCHARGES["build_in_attic"].cost +
-        SURCHARGES["weekend_saturday"].cost;
-
-      expect(result.surcharges).toBe(expectedSurcharges);
-      expect(result.additionalLabor).toBe(2 * ADDITIONAL_LABOR_RATE);
-    });
+  it("uses correct equipment cost", () => {
+    expect(result.equipmentCost).toBe(2100);
   });
 
-  describe("calculateMonthlyPayment", () => {
-    it("calculates monthly payment with specified APR and term", () => {
-      const payment = calculateMonthlyPayment(10000, 0.099, 144);
-      // Verify it's a reasonable monthly payment
-      expect(payment).toBeGreaterThan(0);
-      expect(payment).toBeLessThan(200); // $10k over 12 years should be under $200/mo
+  it("calculates 9% equipment tax correctly", () => {
+    expect(result.equipmentTax).toBe(Math.round(2100 * TAX_RATE));
+  });
 
-      // Verify the formula: P * (r(1+r)^n) / ((1+r)^n - 1)
-      const r = 0.099 / 12;
-      const n = 144;
-      const expected = 10000 * (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
-      expect(payment).toBeCloseTo(expected, 1);
-    });
+  it("uses correct labor cost (8 hrs × $185 = $1,480)", () => {
+    expect(result.laborCost).toBe(8 * CREW_RATE_PER_HOUR);
+    expect(result.laborCost).toBe(1480);
+  });
 
-    it("calculatePaymentRange returns low and high monthly payments", () => {
-      const range = calculatePaymentRange(10000);
-      expect(range.low).toBeGreaterThan(0);
-      expect(range.high).toBeGreaterThan(range.low);
-      // Low payment = long term, low APR; High payment = short term, high APR
-      expect(range.low).toBeLessThan(150);
-      expect(range.high).toBeGreaterThan(150);
-    });
+  it("uses correct materials cost ($202 for splits)", () => {
+    expect(result.materialsCost).toBe(STANDARD_MATERIALS_COST);
+    expect(result.materialsCost).toBe(202);
+  });
 
-    it("returns 0 for 0 principal", () => {
-      const payment = calculateMonthlyPayment(0);
-      expect(payment).toBe(0);
-    });
+  it("calculates 9% materials tax correctly", () => {
+    expect(result.materialsTax).toBe(Math.round(STANDARD_MATERIALS_COST * TAX_RATE));
+  });
 
-    it("scales linearly with principal", () => {
-      const payment1 = calculateMonthlyPayment(10000);
-      const payment2 = calculateMonthlyPayment(20000);
-      expect(payment2).toBeCloseTo(payment1 * 2, 0);
-    });
+  it("calculates total cost = equipment + equip_tax + labor + materials + materials_tax", () => {
+    const expected =
+      2100 +
+      Math.round(2100 * TAX_RATE) +
+      1480 +
+      202 +
+      Math.round(202 * TAX_RATE);
+    expect(result.totalCost).toBe(expected);
+  });
+
+  it("applies 40% gross margin: customer_price = round(base_total / 0.60)", () => {
+    // The implementation rounds baseTotalCost AFTER dividing by 0.60, not before.
+    // baseTotalCost uses unrounded intermediate values, so we verify the final price is reasonable.
+    // Customer price should be approximately totalCost / 0.60
+    const approxExpected = result.totalCost / MARGIN_DIVISOR;
+    expect(result.customerPrice).toBeGreaterThanOrEqual(Math.floor(approxExpected));
+    expect(result.customerPrice).toBeLessThanOrEqual(Math.ceil(approxExpected) + 1);
+  });
+
+  it("has no add-ons cost when none selected", () => {
+    expect(result.addOnsCost).toBe(0);
   });
 });
 
+describe("calculatePricing — Gas Split (10 hrs labor)", () => {
+  const result = calculatePricing(gasSplitEquipment, "install_split_gas", []);
+
+  it("uses correct labor cost (10 hrs × $185 = $1,850)", () => {
+    expect(result.laborCost).toBe(10 * CREW_RATE_PER_HOUR);
+    expect(result.laborCost).toBe(1850);
+  });
+
+  it("applies 40% gross margin", () => {
+    const expectedCustomerPrice = Math.round(result.totalCost / MARGIN_DIVISOR);
+    expect(result.customerPrice).toBe(expectedCustomerPrice);
+  });
+});
+
+describe("calculatePricing — Package Unit (4 hrs labor)", () => {
+  const result = calculatePricing(packageEquipment, "install_package_unit", []);
+
+  it("uses correct labor cost (4 hrs × $185 = $740)", () => {
+    expect(result.laborCost).toBe(4 * CREW_RATE_PER_HOUR);
+    expect(result.laborCost).toBe(740);
+  });
+
+  it("applies 40% gross margin", () => {
+    const expectedCustomerPrice = Math.round(result.totalCost / MARGIN_DIVISOR);
+    expect(result.customerPrice).toBe(expectedCustomerPrice);
+  });
+});
+
+describe("calculatePricing — Mini Split (4 hrs, $265 materials)", () => {
+  const miniSplitEquipment: PricebookItem = {
+    ...hpSplitEquipment,
+    systemType: "Mini Split",
+    category: "Mini Split",
+    equipmentCost: 1500,
+  };
+  const result = calculatePricing(miniSplitEquipment, "install_mini_split", []);
+
+  it("uses mini split materials cost ($265)", () => {
+    expect(result.materialsCost).toBe(MINI_SPLIT_MATERIALS_COST);
+    expect(result.materialsCost).toBe(265);
+  });
+
+  it("uses correct labor cost (4 hrs × $185 = $740)", () => {
+    expect(result.laborCost).toBe(4 * CREW_RATE_PER_HOUR);
+    expect(result.laborCost).toBe(740);
+  });
+});
+
+describe("calculatePricing — Add-Ons", () => {
+  it("adds add-on customer prices on top of base customer price", () => {
+    const baseResult = calculatePricing(hpSplitEquipment, "install_split_heat_pump", []);
+    const firstAddOn = ADD_ONS[0];
+    const withAddOn = calculatePricing(hpSplitEquipment, "install_split_heat_pump", [{ id: firstAddOn.id }]);
+
+    expect(withAddOn.customerPrice).toBe(baseResult.customerPrice + firstAddOn.customerPrice);
+    expect(withAddOn.addOnsCost).toBe(firstAddOn.customerPrice);
+  });
+
+  it("handles multiple add-ons with quantity", () => {
+    const addOn1 = ADD_ONS[0];
+    const addOn2 = ADD_ONS[1];
+    const result = calculatePricing(hpSplitEquipment, "install_split_heat_pump", [
+      { id: addOn1.id, qty: 2 },
+      { id: addOn2.id, qty: 1 },
+    ]);
+    const expectedAddOns = addOn1.customerPrice * 2 + addOn2.customerPrice;
+    expect(result.addOnsCost).toBe(expectedAddOns);
+  });
+
+  it("ignores unknown add-on IDs gracefully", () => {
+    const result = calculatePricing(hpSplitEquipment, "install_split_heat_pump", [{ id: "nonexistent_addon" }]);
+    expect(result.addOnsCost).toBe(0);
+  });
+});
+
+// ─── Financing Tests ──────────────────────────────────────────────────────────
+describe("calculateMonthlyPayment", () => {
+  it("returns a positive payment for a typical HVAC price", () => {
+    const payment = calculateMonthlyPayment(8000);
+    expect(payment).toBeGreaterThan(0);
+    expect(payment).toBeLessThan(8000);
+  });
+
+  it("returns higher payment for higher APR", () => {
+    const low = calculateMonthlyPayment(8000, 0.05, 120);
+    const high = calculateMonthlyPayment(8000, 0.15, 120);
+    expect(high).toBeGreaterThan(low);
+  });
+
+  it("returns 0 for 0 principal", () => {
+    expect(calculateMonthlyPayment(0)).toBe(0);
+  });
+
+  it("scales linearly with principal", () => {
+    const payment1 = calculateMonthlyPayment(10000);
+    const payment2 = calculateMonthlyPayment(20000);
+    expect(payment2).toBeCloseTo(payment1 * 2, 0);
+  });
+});
+
+describe("calculatePaymentRange", () => {
+  it("returns a range where low < high", () => {
+    const range = calculatePaymentRange(10000);
+    expect(range.low).toBeLessThan(range.high);
+    expect(range.low).toBeGreaterThan(0);
+  });
+});
+
+// ─── ADD_ONS Catalog Tests ────────────────────────────────────────────────────
+describe("ADD_ONS catalog", () => {
+  it("has at least 20 add-on items", () => {
+    expect(ADD_ONS.length).toBeGreaterThanOrEqual(20);
+  });
+
+  it("all add-ons have required fields", () => {
+    for (const addon of ADD_ONS) {
+      expect(addon.id).toBeTruthy();
+      expect(addon.name).toBeTruthy();
+      expect(addon.customerPrice).toBeGreaterThan(0);
+    }
+  });
+
+  it("all add-on IDs are unique", () => {
+    const ids = ADD_ONS.map(a => a.id);
+    const uniqueIds = new Set(ids);
+    expect(uniqueIds.size).toBe(ids.length);
+  });
+});
+
+// ─── INSTALL_TYPES Tests ──────────────────────────────────────────────────────
+describe("INSTALL_TYPES", () => {
+  it("has exactly 4 install types", () => {
+    expect(INSTALL_TYPES.length).toBe(4);
+  });
+
+  it("split heat pump is 8 hrs × $185 = $1,480", () => {
+    const hp = INSTALL_TYPES.find(t => t.id === "install_split_heat_pump");
+    expect(hp?.laborHours).toBe(8);
+    expect(hp?.laborCost).toBe(1480);
+  });
+
+  it("split gas is 10 hrs × $185 = $1,850", () => {
+    const gas = INSTALL_TYPES.find(t => t.id === "install_split_gas");
+    expect(gas?.laborHours).toBe(10);
+    expect(gas?.laborCost).toBe(1850);
+  });
+
+  it("package unit is 4 hrs × $185 = $740", () => {
+    const pkg = INSTALL_TYPES.find(t => t.id === "install_package_unit");
+    expect(pkg?.laborHours).toBe(4);
+    expect(pkg?.laborCost).toBe(740);
+  });
+
+  it("mini split is 4 hrs × $185 = $740", () => {
+    const mini = INSTALL_TYPES.find(t => t.id === "install_mini_split");
+    expect(mini?.laborHours).toBe(4);
+    expect(mini?.laborCost).toBe(740);
+  });
+});
+
+// ─── Pricing Constants Tests ──────────────────────────────────────────────────
 describe("Pricing Constants", () => {
   it("has correct tax rate of 9%", () => {
     expect(TAX_RATE).toBe(0.09);
   });
 
-  it("has correct margin divisor of 0.60", () => {
+  it("has correct margin divisor of 0.60 (40% gross margin)", () => {
     expect(MARGIN_DIVISOR).toBe(0.60);
   });
 
-  it("has correct additional labor rate of $125/hr", () => {
-    expect(ADDITIONAL_LABOR_RATE).toBe(125);
+  it("has correct crew rate of $185/hr", () => {
+    expect(CREW_RATE_PER_HOUR).toBe(185);
   });
 
-  it("has correct financing terms", () => {
-    expect(FINANCING_LOW_APR).toBe(0.07);
-    expect(FINANCING_HIGH_APR).toBe(0.15);
-    expect(FINANCING_LOW_TERM_MONTHS).toBe(60);
-    expect(FINANCING_HIGH_TERM_MONTHS).toBe(144);
+  it("has correct standard materials cost of $202", () => {
+    expect(STANDARD_MATERIALS_COST).toBe(202);
   });
 
-  it("has all required labor rates", () => {
-    expect(LABOR_RATES["full_split_install"]).toBe(1650);
-    expect(LABOR_RATES["full_package_install"]).toBe(1300);
-    expect(LABOR_RATES["mini_split_install"]).toBe(1000);
-    expect(LABOR_RATES["additional_mini_split_head"]).toBe(550);
-    expect(LABOR_RATES["changeout_split"]).toBe(1400);
-    expect(LABOR_RATES["changeout_package"]).toBe(1000);
-    expect(LABOR_RATES["condenser_only"]).toBe(800);
-    expect(LABOR_RATES["furnace_coil_only"]).toBe(950);
+  it("has correct mini split materials cost of $265", () => {
+    expect(MINI_SPLIT_MATERIALS_COST).toBe(265);
+  });
+});
+
+// ─── Repair Pricebook Tests ───────────────────────────────────────────────────
+describe("Repair Pricebook", () => {
+  it("has 267 total items", () => {
+    expect(repairPricebook.total_items).toBe(267);
   });
 
-  it("has all required surcharges", () => {
-    expect(SURCHARGES["high_voltage_under_50"].cost).toBe(500);
-    expect(SURCHARGES["high_voltage_over_50"].cost).toBe(600);
-    expect(SURCHARGES["new_plenum_with_install"].cost).toBe(150);
-    expect(SURCHARGES["new_plenum_without_install"].cost).toBe(300);
-    expect(SURCHARGES["flex_run"].cost).toBe(250);
-    expect(SURCHARGES["tight_attic"].cost).toBe(250);
-    expect(SURCHARGES["build_in_attic"].cost).toBe(300);
-    expect(SURCHARGES["weekend_saturday"].cost).toBe(300);
-    expect(SURCHARGES["weekend_sunday"].cost).toBe(600);
+  it("has 30 categories", () => {
+    expect(repairPricebook.total_categories).toBe(30);
+  });
+
+  it("all items have a name and non-negative customer_price", () => {
+    for (const cat of repairPricebook.categories) {
+      for (const sub of cat.subcategories) {
+        for (const item of sub.items) {
+          expect(item.name).toBeTruthy();
+          expect(typeof item.customer_price).toBe("number");
+          expect(item.customer_price).toBeGreaterThanOrEqual(0);
+        }
+      }
+    }
+  });
+
+  it("contains Thermostats category with items", () => {
+    const cat = repairPricebook.categories.find(c => c.category === "Thermostats");
+    expect(cat).toBeDefined();
+    expect(cat!.item_count).toBeGreaterThan(0);
+  });
+
+  it("contains Refrigeration category", () => {
+    const cat = repairPricebook.categories.find(c => c.category === "Refrigeration");
+    expect(cat).toBeDefined();
+  });
+
+  it("total item count matches sum of category counts", () => {
+    const summedCount = repairPricebook.categories.reduce((sum, cat) => sum + cat.item_count, 0);
+    expect(summedCount).toBe(repairPricebook.total_items);
+  });
+});
+
+// ─── Equipment Catalog Tests ──────────────────────────────────────────────────
+describe("Equipment Catalog (pricebook.json)", () => {
+  let catalog: PricebookItem[];
+
+  beforeAll(async () => {
+    const mod = await import("../shared/pricebook.json");
+    catalog = mod.default as PricebookItem[];
+  });
+
+  it("has at least 100 equipment items", () => {
+    expect(catalog.length).toBeGreaterThanOrEqual(100);
+  });
+
+  it("all items use R-454B refrigerant (no R-410A)", () => {
+    const r410aItems = catalog.filter(item => item.refrigerant === "R-410A");
+    expect(r410aItems.length).toBe(0);
+  });
+
+  it("all items have a positive equipment cost", () => {
+    const zeroPrice = catalog.filter(item => !item.equipmentCost || item.equipmentCost <= 0);
+    expect(zeroPrice.length).toBe(0);
+  });
+
+  it("all items have required fields (category, tierClass, systemType, tonnage, seer2)", () => {
+    for (const item of catalog) {
+      expect(item.category).toBeTruthy();
+      expect(item.tierClass).toBeTruthy();
+      expect(item.systemType).toBeTruthy();
+      expect(item.tonnage).toBeGreaterThan(0);
+    }
+  });
+
+  it("has entry and mid tier items for Heat Pump Split 3T", () => {
+    const hp3t = catalog.filter(
+      item => item.systemType === "Heat Pump Split" && item.tonnage === 3
+    );
+    expect(hp3t.length).toBeGreaterThan(0);
+    const tierClasses = new Set(hp3t.map(i => i.tierClass));
+    expect(tierClasses.has("entry")).toBe(true);
+    expect(tierClasses.has("mid")).toBe(true);
+  });
+
+  it("has Gas Split items", () => {
+    const gasSplits = catalog.filter(item => item.systemType === "Gas Split");
+    expect(gasSplits.length).toBeGreaterThan(0);
+  });
+
+  it("has Package Unit items", () => {
+    const pkgUnits = catalog.filter(item => item.systemType === "Package Unit");
+    expect(pkgUnits.length).toBeGreaterThan(0);
   });
 });

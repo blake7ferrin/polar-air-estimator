@@ -16,7 +16,7 @@ import { useLocation } from "wouter";
 import {
   Plus, FileText, Clock, DollarSign, Loader2, ClipboardCheck,
   Trash2, ArrowRight, CheckCircle2, AlertTriangle, XCircle, Star,
-  Send, ThumbsUp, ThumbsDown
+  Send, ThumbsUp, ThumbsDown, Wrench
 } from "lucide-react";
 import type { Estimate, InspectionReport } from "../../../drizzle/schema";
 import { LOGO_WHITE } from "../../../shared/logos";
@@ -72,17 +72,17 @@ export default function Home() {
 
       <main className="container py-6 flex-1 max-w-lg mx-auto">
         {/* Quick Actions */}
-        <div className="grid grid-cols-2 gap-3 mb-6">
+        <div className="grid grid-cols-3 gap-3 mb-6">
           <Card
             className="cursor-pointer hover:shadow-lg transition-all border-2 border-transparent hover:border-[#4472C4] group"
             onClick={() => navigate("/new-inspection")}
           >
             <CardContent className="p-4 text-center">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#2B5797] to-[#4472C4] flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
-                <ClipboardCheck className="h-6 w-6 text-white" />
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#2B5797] to-[#4472C4] flex items-center justify-center mx-auto mb-2 group-hover:scale-110 transition-transform">
+                <ClipboardCheck className="h-5 w-5 text-white" />
               </div>
-              <h3 className="font-bold text-sm text-[#2B5797]">New Inspection</h3>
-              <p className="text-[10px] text-muted-foreground mt-1">System evaluation report</p>
+              <h3 className="font-bold text-xs text-[#2B5797]">Inspection</h3>
+              <p className="text-[10px] text-muted-foreground mt-0.5">Eval report</p>
             </CardContent>
           </Card>
 
@@ -91,11 +91,24 @@ export default function Home() {
             onClick={() => navigate("/new")}
           >
             <CardContent className="p-4 text-center">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#4472C4] to-[#2B5797] flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
-                <DollarSign className="h-6 w-6 text-white" />
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#4472C4] to-[#2B5797] flex items-center justify-center mx-auto mb-2 group-hover:scale-110 transition-transform">
+                <DollarSign className="h-5 w-5 text-white" />
               </div>
-              <h3 className="font-bold text-sm text-[#2B5797]">New Estimate</h3>
-              <p className="text-[10px] text-muted-foreground mt-1">Build customer quote</p>
+              <h3 className="font-bold text-xs text-[#2B5797]">Install Est.</h3>
+              <p className="text-[10px] text-muted-foreground mt-0.5">New system</p>
+            </CardContent>
+          </Card>
+
+          <Card
+            className="cursor-pointer hover:shadow-lg transition-all border-2 border-transparent hover:border-[#4472C4] group"
+            onClick={() => navigate("/repair")}
+          >
+            <CardContent className="p-4 text-center">
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center mx-auto mb-2 group-hover:scale-110 transition-transform">
+                <Wrench className="h-5 w-5 text-white" />
+              </div>
+              <h3 className="font-bold text-xs text-[#2B5797]">Repair Est.</h3>
+              <p className="text-[10px] text-muted-foreground mt-0.5">Service quote</p>
             </CardContent>
           </Card>
         </div>

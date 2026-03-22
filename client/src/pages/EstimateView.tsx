@@ -384,7 +384,7 @@ export default function EstimateView() {
                     {equip.furnaceModel && <DetailRow label="Furnace" value={equip.furnaceModel} />}
                     <DetailRow label="Capacity" value={`${(equip.tonnage * 12000).toLocaleString()} BTU`} />
                     <DetailRow label="Efficiency" value={`${equip.seer2} SEER2${equip.eer2 ? ` | ${equip.eer2} EER2` : ""}${equip.hspf2 ? ` | ${equip.hspf2} HSPF2` : ""}`} bold />
-                    <DetailRow label="Operation" value={equip.staging} />
+
                   </div>
                 </div>
 

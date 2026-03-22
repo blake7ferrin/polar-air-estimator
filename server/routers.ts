@@ -16,7 +16,8 @@ import {
   calculateMonthlyPayment,
   type PricebookItem,
   SYSTEM_TYPES,
-  SURCHARGES,
+  INSTALL_TYPES,
+  ADD_ONS,
 } from "../shared/pricing";
 import { getEquipmentDescription } from "../shared/equipmentDescriptions";
 
@@ -76,19 +77,13 @@ export const appRouter = router({
       .input(z.object({
         equipment: z.any(),
         installType: z.string(),
-        selectedSurcharges: z.array(z.string()),
-        additionalLaborHours: z.number().default(0),
-        flexRunCount: z.number().default(1),
-        additionalMiniSplitHeads: z.number().default(0),
+        selectedAddOns: z.array(z.object({ id: z.string(), qty: z.number().optional() })).default([]),
       }))
       .mutation(({ input }) => {
         return calculatePricing(
           input.equipment as PricebookItem,
           input.installType,
-          input.selectedSurcharges,
-          input.additionalLaborHours,
-          input.flexRunCount,
-          input.additionalMiniSplitHeads,
+          input.selectedAddOns,
         );
       }),
   }),
@@ -180,8 +175,7 @@ export const appRouter = router({
           image_url: { url: img, detail: "low" as const },
         }));
 
-        const surchargeKeys = Object.keys(SURCHARGES);
-        const surchargeList = surchargeKeys.map(k => `${k}: ${SURCHARGES[k].label} ($${SURCHARGES[k].cost})`).join("\n");
+        const addOnList = ADD_ONS.map(a => `${a.id}: ${a.name} ($${a.customerPrice})`).join("\n");
 
         try {
           const result = await invokeVisionLLM({
@@ -198,10 +192,10 @@ export const appRouter = router({
 
 Your job is to analyze ALL photos together and extract as much useful information as possible.
 
-AVAILABLE SURCHARGES/ADD-ONS (use these exact keys when suggesting):
-${surchargeList}
+AVAILABLE ADD-ONS (use these exact ids when suggesting):
+${addOnList}
 
-SYSTEM TYPES AVAILABLE: Gas Split, Heat Pump Split, Package Unit, Mobile Home, Mini Split
+SYSTEM TYPES AVAILABLE: Gas Split, Heat Pump Split, Package Unit
 
 Return a JSON object with these fields:
 
@@ -428,8 +422,7 @@ Be observant and specific about what you see in the photos. If you see a tight a
         chatHistory: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string() })).optional(),
       }))
       .mutation(async ({ input }) => {
-        const surchargeKeys = Object.keys(SURCHARGES);
-        const surchargeList = surchargeKeys.map(k => `${k}: ${SURCHARGES[k].label} ($${SURCHARGES[k].cost})`).join("\n");
+        const addOnList2 = ADD_ONS.map(a => `${a.id}: ${a.name} ($${a.customerPrice})`).join("\n");
 
         const systemTypesList = SYSTEM_TYPES.map(s => s.value).join(", ");
 
@@ -446,20 +439,18 @@ ${JSON.stringify(input.estimateData, null, 2)}
 
 AVAILABLE SYSTEM TYPES: ${systemTypesList}
 AVAILABLE TONNAGES: ${availableTonnages.join(", ")}
-AVAILABLE SURCHARGES/ADD-ONS:
-${surchargeList}
+AVAILABLE ADD-ONS:
+${addOnList2}
 
-INSTALL TYPES: full_split, full_package, mini_split, changeout_split, changeout_package, condenser_only, furnace_coil_only
+INSTALL TYPES (use these exact IDs): ${INSTALL_TYPES.map(t => `${t.id}: ${t.label}`).join(', ')}
 
 Your job is to interpret the tech's request and return a JSON object with:
 1. "changes": an object containing only the fields that need to change. Use these field names:
    - customerName, customerAddress, customerPhone, customerEmail (customer info)
    - systemType, tonnage (equipment selection — if changed, set "reloadEquipment": true)
    - installType (install type)
-   - addSurcharges: array of surcharge keys to ADD
-   - removeSurcharges: array of surcharge keys to REMOVE
-   - additionalLaborHours: number
-   - weekendInstall: "none", "saturday", or "sunday"
+   - addSurcharges: array of add-on IDs to ADD
+   - removeSurcharges: array of add-on IDs to REMOVE
    - selectedOption: "good", "better", or "best"
 2. "reloadEquipment": boolean — true if systemType or tonnage changed (need to re-fetch from pricebook)
 3. "message": a friendly confirmation message describing what you changed, written conversationally like you're talking to a fellow tech
@@ -470,7 +461,7 @@ IMPORTANT RULES:
 - If you can't understand the request, set needsMoreInfo: true and ask a clarifying question in message
 - Always be conversational and helpful
 - For tonnage changes, use numbers like 2, 2.5, 3, 3.5, 4, 5
-- When adding/removing surcharges, use the exact keys from the list above`,
+- When adding/removing add-ons, use the exact IDs from the list above`,
           },
         ];
 
@@ -684,6 +675,82 @@ Rate 5=Excellent, 4=Good, 3=Fair, 2=Poor, 1=Critical. Only rate components you c
         await updateInspectionReport(report.id, { pdfUrl: url });
 
         return { url };
+      }),
+  }),
+
+  // ============ Repair Estimates ============
+  repair: router({
+    getItems: publicProcedure.query(() => {
+      const repairPricebook = require("../shared/repair_pricebook.json");
+      const items: Array<{ name: string; description: string; customer_price: number; unit: string; category: string; subcategory: string }> = [];
+      for (const cat of repairPricebook.categories) {
+        for (const sub of cat.subcategories) {
+          for (const item of sub.items) {
+            items.push({
+              name: item.name,
+              description: item.description || "",
+              customer_price: item.customer_price,
+              unit: item.unit || "Each",
+              category: cat.category,
+              subcategory: sub.subcategory || "",
+            });
+          }
+        }
+      }
+      return items;
+    }),
+
+    createEstimate: publicProcedure
+      .input(z.object({
+        customerName: z.string().optional(),
+        customerAddress: z.string().optional(),
+        customerPhone: z.string().optional(),
+        customerEmail: z.string().optional(),
+        notes: z.string().optional(),
+        items: z.array(z.object({
+          name: z.string(),
+          qty: z.number(),
+          unitPrice: z.number(),
+          total: z.number(),
+          category: z.string(),
+        })),
+        totalPrice: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        const shareId = nanoid(12);
+        // Store as a regular estimate with repair flag
+        const estimate = await createEstimate({
+          shareId,
+          customerName: input.customerName || null,
+          customerAddress: input.customerAddress || null,
+          customerPhone: input.customerPhone || null,
+          customerEmail: input.customerEmail || null,
+          existingBrand: null,
+          existingModel: null,
+          existingSerial: null,
+          existingTonnage: null,
+          existingRefrigerant: null,
+          existingAge: null,
+          systemType: "Repair",
+          tonnage: null,
+          installType: "repair",
+          addOns: [],
+          additionalLaborHours: 0,
+          weekendInstall: "none",
+          selectedOption: "good",
+          goodOption: { items: input.items, notes: input.notes || "" },
+          betterOption: null,
+          bestOption: null,
+          equipmentCost: 0,
+          taxAmount: 0,
+          laborCost: 0,
+          surcharges: 0,
+          additionalLabor: 0,
+          totalCost: input.totalPrice,
+          customerPrice: input.totalPrice,
+          status: "draft",
+        });
+        return estimate;
       }),
   }),
 });

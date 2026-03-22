@@ -14,7 +14,7 @@ import {
   ThumbsUp, ThumbsDown, Zap, Shield, Thermometer, Wind, Send, MessageSquare
 } from "lucide-react";
 import {
-  INSTALL_TYPES, SURCHARGES, SYSTEM_TYPES, TONNAGE_OPTIONS,
+  INSTALL_TYPES, ADD_ONS, SYSTEM_TYPES, TONNAGE_OPTIONS,
   calculatePricing, calculatePaymentRange,
   type PricebookItem, type EstimateOption,
 } from "../../../shared/pricing";
@@ -349,7 +349,8 @@ export default function NewEstimate() {
 
       // Auto-suggest surcharges
       if (result.suggestedSurcharges && result.suggestedSurcharges.length > 0) {
-        setSelectedSurcharges(result.suggestedSurcharges.filter((s: string) => SURCHARGES[s]));
+        const validAddOnIds = new Set(ADD_ONS.map(a => a.id));
+        setSelectedSurcharges(result.suggestedSurcharges.filter((s: string) => validAddOnIds.has(s)));
       }
 
       // Auto-suggest install type
@@ -379,8 +380,8 @@ export default function NewEstimate() {
       }
     }
     if (q.impactField === "installType" && answer) {
-      const match = INSTALL_TYPES.find(t => t.label.toLowerCase().includes(answer.toLowerCase()) || t.value === answer);
-      if (match) setInstallType(match.value);
+      const match = INSTALL_TYPES.find(t => t.label.toLowerCase().includes(answer.toLowerCase()) || t.id === answer);
+      if (match) setInstallType(match.id);
     }
     if (q.impactField === "systemType" && answer) {
       const match = SYSTEM_TYPES.find(t => t.label.toLowerCase().includes(answer.toLowerCase()) || t.value === answer);
@@ -392,9 +393,10 @@ export default function NewEstimate() {
   const options = useMemo(() => {
     if (!equipmentData || !installType) return null;
 
-    const calcOption = (item: EquipmentWithDesc | null, label: string, tierClass: string): (EstimateOption & { description?: EquipmentDescription }) | null => {
+    const calcOption = (item: EquipmentWithDesc | null, label: string, tierClass: "entry" | "mid" | "premium"): (EstimateOption & { description?: EquipmentDescription }) | null => {
       if (!item) return null;
-      const pricing = calculatePricing(item, installType, selectedSurcharges, additionalLaborHours, flexRunCount, additionalMiniSplitHeads);
+      const addOnIds = selectedSurcharges.map(id => ({ id }));
+      const pricing = calculatePricing(item, installType, addOnIds);
       return { tierClass, label, equipment: item, pricing, is25cEligible: item.is25cEligible, description: item.description };
     };
 
@@ -423,10 +425,10 @@ export default function NewEstimate() {
         betterOption: options?.better || null,
         bestOption: options?.best || null,
         equipmentCost: selectedOpt?.pricing.equipmentCost || 0,
-        taxAmount: selectedOpt?.pricing.taxAmount || 0,
+        taxAmount: (selectedOpt?.pricing.equipmentTax || 0) + (selectedOpt?.pricing.materialsTax || 0),
         laborCost: selectedOpt?.pricing.laborCost || 0,
-        surcharges: selectedOpt?.pricing.surcharges || 0,
-        additionalLabor: selectedOpt?.pricing.additionalLabor || 0,
+        surcharges: selectedOpt?.pricing.addOnsCost || 0,
+        additionalLabor: 0,
         totalCost: selectedOpt?.pricing.totalCost || 0,
         customerPrice: selectedOpt?.pricing.customerPrice || 0,
       });
@@ -652,8 +654,8 @@ export default function NewEstimate() {
                     <div className="mt-3 pt-3 border-t border-[#4472C4]/10">
                       <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Suggested Add-Ons</p>
                       <div className="flex flex-wrap gap-1.5">
-                        {siteAnalysis.suggestedSurcharges.filter(s => SURCHARGES[s]).map(s => (
-                          <span key={s} className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">{SURCHARGES[s].label}</span>
+                        {siteAnalysis.suggestedSurcharges.filter(s => ADD_ONS.find(a => a.id === s)).map(s => (
+                          <span key={s} className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">{ADD_ONS.find(a => a.id === s)?.name || s}</span>
                         ))}
                       </div>
                     </div>
@@ -809,7 +811,7 @@ export default function NewEstimate() {
                 <SelectTrigger><SelectValue placeholder="Select install type" /></SelectTrigger>
                 <SelectContent>
                   {INSTALL_TYPES.map(t => (
-                    <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                    <SelectItem key={t.id} value={t.id}>{t.label}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -824,34 +826,25 @@ export default function NewEstimate() {
             )}
 
             <div>
-              <Label className="mb-2 block">Add-Ons &amp; Surcharges</Label>
+              <Label className="mb-2 block">Add-Ons &amp; Upgrades</Label>
+              <p className="text-xs text-muted-foreground mb-2">Select any additional items needed for this job.</p>
               <div className="space-y-2">
-                {Object.entries(SURCHARGES).map(([key, val]) => (
-                  <label key={key} className="flex items-center gap-3 p-3 rounded-lg border bg-card hover:bg-accent/50 transition-colors cursor-pointer">
+                {ADD_ONS.map((addon) => (
+                  <label key={addon.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card hover:bg-accent/50 transition-colors cursor-pointer">
                     <Checkbox
-                      checked={selectedSurcharges.includes(key)}
+                      checked={selectedSurcharges.includes(addon.id)}
                       onCheckedChange={(checked) => {
-                        setSelectedSurcharges(prev => checked ? [...prev, key] : prev.filter(s => s !== key));
+                        setSelectedSurcharges(prev => checked ? [...prev, addon.id] : prev.filter(s => s !== addon.id));
                       }}
                     />
-                    <div className="flex-1"><span className="text-sm font-medium">{val.label}</span></div>
-                    <span className="text-sm font-semibold text-[#2B5797]">${val.cost}</span>
+                    <div className="flex-1">
+                      <span className="text-sm font-medium">{addon.name}</span>
+                      {addon.description && <p className="text-xs text-muted-foreground mt-0.5">{addon.description}</p>}
+                    </div>
+                    <span className="text-sm font-semibold text-[#2B5797]">${addon.customerPrice.toLocaleString()}</span>
                   </label>
                 ))}
               </div>
-            </div>
-
-            {selectedSurcharges.includes("flex_run") && (
-              <div>
-                <Label>Number of Flex Runs</Label>
-                <Input type="number" min={1} max={20} value={flexRunCount} onChange={e => setFlexRunCount(Number(e.target.value))} />
-              </div>
-            )}
-
-            <div>
-              <Label>Additional Labor Hours</Label>
-              <Input type="number" min={0} max={40} step={0.5} value={additionalLaborHours} onChange={e => setAdditionalLaborHours(Number(e.target.value))} />
-              <p className="text-xs text-muted-foreground mt-1">$125/hr beyond standard install</p>
             </div>
           </div>
         )}
@@ -1047,8 +1040,8 @@ function EquipmentCard({ item, tier, tierColor, popular }: { item: EquipmentWith
             </span>
           )}
         </div>
-        <p className="text-sm font-semibold">{item.seer2} SEER2 &middot; {item.staging}</p>
-        {item.condenserModel && <p className="text-xs text-muted-foreground mt-0.5">{item.condenserModel}</p>}
+        <p className="text-sm font-semibold">{item.seer2 ?? 'N/A'} SEER2 &middot; {item.tierClass}</p>
+        {(item.condenser || item.condenserModel) && <p className="text-xs text-muted-foreground mt-0.5">{item.condenser || item.condenserModel}</p>}
         {item.description && (
           <p className="text-xs text-muted-foreground mt-2 line-clamp-2">{item.description.comfortBenefits}</p>
         )}
@@ -1082,7 +1075,7 @@ function RichPricingCard({ option, label, badge, popular, selected, onSelect }: 
         {/* Header with title and badge */}
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <h3 className="font-bold text-sm">{description?.headline || `${equip.tonnage}-Ton ${equip.staging} System`}</h3>
+            <h3 className="font-bold text-sm">{description?.headline || `${equip.tonnage}-Ton System`}</h3>
             <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
               badge === "GOOD" ? "bg-gray-200 text-gray-700" :
               badge === "BETTER" ? "bg-[#2B5797] text-white" :
@@ -1109,12 +1102,11 @@ function RichPricingCard({ option, label, badge, popular, selected, onSelect }: 
           </div>
           <div className="divide-y">
             <DetailRow label="System Type" value={equip.systemType} />
-            {equip.condenserModel && <DetailRow label="Condenser" value={equip.condenserModel} />}
+            {(equip.condenser || equip.condenserModel) && <DetailRow label="Condenser" value={(equip.condenser || equip.condenserModel)!} />}
             {equip.airHandler && <DetailRow label="Air Handler" value={equip.airHandler} />}
             {equip.evapCoil && <DetailRow label="Evap Coil" value={equip.evapCoil} />}
-            {equip.furnaceModel && <DetailRow label="Furnace" value={equip.furnaceModel} />}
-            <DetailRow label="Efficiency" value={`${equip.seer2} SEER2${equip.eer2 ? ` | ${equip.eer2} EER2` : ""}${equip.hspf2 ? ` | ${equip.hspf2} HSPF2` : ""}`} bold />
-            <DetailRow label="Operation" value={equip.staging} />
+            {(equip.furnace || equip.furnaceModel) && <DetailRow label="Furnace" value={(equip.furnace || equip.furnaceModel)!} />}
+            <DetailRow label="Efficiency" value={`${equip.seer2 ?? 'N/A'} SEER2${equip.eer2 ? ` | ${equip.eer2} EER2` : ""}${equip.hspf2 ? ` | ${equip.hspf2} HSPF2` : ""}`} bold />
           </div>
         </div>
 
@@ -1130,11 +1122,45 @@ function RichPricingCard({ option, label, badge, popular, selected, onSelect }: 
           </div>
         )}
 
+        {/* Pricing breakdown */}
+        <div className="border rounded-lg overflow-hidden mb-3 text-xs">
+          <div className="bg-gray-50 px-3 py-1.5 font-semibold text-gray-600 text-[10px] uppercase tracking-wide">Pricing Breakdown</div>
+          <div className="divide-y">
+            <div className="flex justify-between px-3 py-1.5">
+              <span className="text-muted-foreground">Equipment Cost</span>
+              <span>${pricing.equipmentCost.toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between px-3 py-1.5">
+              <span className="text-muted-foreground">Tax (9%)</span>
+              <span>${((pricing.equipmentTax || 0) + (pricing.materialsTax || 0)).toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between px-3 py-1.5">
+              <span className="text-muted-foreground">Install Labor</span>
+              <span>${pricing.laborCost.toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between px-3 py-1.5">
+              <span className="text-muted-foreground">Materials Package</span>
+              <span>${pricing.materialsCost.toLocaleString()}</span>
+            </div>
+            {(pricing.addOnsCost || 0) > 0 && (
+              <div className="flex justify-between px-3 py-1.5">
+                <span className="text-muted-foreground">Add-Ons</span>
+                <span>${pricing.addOnsCost.toLocaleString()}</span>
+              </div>
+            )}
+            <div className="flex justify-between px-3 py-1.5 bg-gray-50">
+              <span className="text-muted-foreground">Cost Subtotal</span>
+              <span>${pricing.totalCost.toLocaleString()}</span>
+            </div>
+          </div>
+        </div>
+
         {/* Price section */}
         <div className="bg-[#E8EFF7] rounded-lg p-3 text-center">
           <div className="text-2xl font-extrabold text-[#2B5797]">
             ${pricing.customerPrice.toLocaleString()}
           </div>
+          <div className="text-[10px] text-gray-500 mt-0.5">Includes 40% gross margin</div>
           <div className="text-xs text-[#4472C4] font-medium mt-0.5">
             Est. ${paymentRange.low}&ndash;${paymentRange.high}/mo &middot; Ask about financing
           </div>

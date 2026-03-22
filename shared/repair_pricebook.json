@@ -1,0 +1,3798 @@
+{
+  "company": "Polar Air LLC",
+  "version": "2.0",
+  "last_updated": "2026-03-21",
+  "total_items": 267,
+  "total_categories": 30,
+  "categories": [
+    {
+      "category": "Thermostats",
+      "subcategories": [
+        {
+          "subcategory": "",
+          "items": [
+            {
+              "name": "Honeywell T9 Touch Screen Wifi Thermostat",
+              "description": "Includes remote room sensor.",
+              "customer_price": 295.0,
+              "cost": 384.0,
+              "parts_cost": 259.0,
+              "labor_hours": 1.0,
+              "margin_percent": -30.17,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Basic Thermostat",
+              "description": "",
+              "customer_price": 175.0,
+              "cost": 180.0,
+              "parts_cost": 55.0,
+              "labor_hours": 1.0,
+              "margin_percent": -2.86,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Thermostat Installation",
+              "description": "Install customer provided thermostat.",
+              "customer_price": 150.0,
+              "cost": 143.75,
+              "parts_cost": 50.0,
+              "labor_hours": 0.75,
+              "margin_percent": 4.17,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 3
+    },
+    {
+      "category": "Replacement / Installation",
+      "subcategories": [
+        {
+          "subcategory": "System Replacements",
+          "items": [
+            {
+              "name": "Split Heat Pump Replacement",
+              "description": "Full split heat pump system replacement \u2014 price per estimator",
+              "customer_price": 0.0,
+              "parts_cost": 0.0,
+              "labor_hours": 0,
+              "cost": 0.0,
+              "margin_percent": 0.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Package Heat Pump Replacement",
+              "description": "Package heat pump system replacement \u2014 price per estimator",
+              "customer_price": 0.0,
+              "parts_cost": 0.0,
+              "labor_hours": 0,
+              "cost": 0.0,
+              "margin_percent": 0.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Split Gas System Replacement",
+              "description": "Split gas system (AC + furnace) replacement \u2014 price per estimator",
+              "customer_price": 0.0,
+              "parts_cost": 0.0,
+              "labor_hours": 0,
+              "cost": 0.0,
+              "margin_percent": 0.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Gas Pack Replacement",
+              "description": "Gas pack unit replacement \u2014 price per estimator",
+              "customer_price": 0.0,
+              "parts_cost": 0.0,
+              "labor_hours": 0,
+              "cost": 0.0,
+              "margin_percent": 0.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Mini Split Installation",
+              "description": "Mini split installation (single or multi zone) \u2014 price per estimator",
+              "customer_price": 0.0,
+              "parts_cost": 0.0,
+              "labor_hours": 0,
+              "cost": 0.0,
+              "margin_percent": 0.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Custom AC Replacement",
+              "description": "Custom or non-standard AC replacement \u2014 price per estimator",
+              "customer_price": 0.0,
+              "parts_cost": 0.0,
+              "labor_hours": 0,
+              "cost": 0.0,
+              "margin_percent": 0.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Construction",
+          "items": [
+            {
+              "name": "New Build HVAC Installation",
+              "description": "New construction HVAC installation \u2014 price per estimator",
+              "customer_price": 0.0,
+              "parts_cost": 0.0,
+              "labor_hours": 0,
+              "cost": 0.0,
+              "margin_percent": 0.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Remodel HVAC Installation",
+              "description": "Remodel HVAC installation \u2014 price per estimator",
+              "customer_price": 0.0,
+              "parts_cost": 0.0,
+              "labor_hours": 0,
+              "cost": 0.0,
+              "margin_percent": 0.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Service",
+          "items": [
+            {
+              "name": "System Removal / Demo",
+              "description": "Removal and disposal of existing HVAC equipment",
+              "customer_price": 550.0,
+              "parts_cost": 50.0,
+              "labor_hours": 2.0,
+              "cost": 300.0,
+              "margin_percent": 45.45,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "System Reinstall (Existing Equipment)",
+              "description": "Reinstallation of customer's existing HVAC equipment",
+              "customer_price": 850.0,
+              "parts_cost": 50.0,
+              "labor_hours": 3.0,
+              "cost": 425.0,
+              "margin_percent": 50.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Standard Crane Service",
+              "description": "Crane rental for rooftop equipment placement",
+              "customer_price": 195.0,
+              "parts_cost": 150.0,
+              "labor_hours": 0,
+              "cost": 150.0,
+              "margin_percent": 23.08,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 11
+    },
+    {
+      "category": "Repair Services",
+      "subcategories": [
+        {
+          "subcategory": "",
+          "items": [
+            {
+              "name": "HVAC Inspection",
+              "description": "Inspect one hvac system for proper function including amp draws, capacitors, refrigerant pressures, temperature splits, condensate drain lines, overall condition. Does not include any repairs.",
+              "customer_price": 125.0,
+              "cost": 206.25,
+              "parts_cost": 50.0,
+              "labor_hours": 1.25,
+              "margin_percent": -65.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Additional HVAC Inspection",
+              "description": "Inspect additional system.",
+              "customer_price": 75.0,
+              "cost": 191.25,
+              "parts_cost": 35.0,
+              "labor_hours": 1.25,
+              "margin_percent": -155.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Condensate Safety Switch",
+              "description": "Scope of Work \u2013 Condensate Safety Switch Installation\n\nSupply and install a new SS1 (primary pan float) or SS2 (secondary pan float) condensate safety switch to protect against water damage caused by condensate overflow.\n\nMount safety switch in appropriate location per manufacturer\u2019s guidelines (SS1 on primary drain line, or SS2 on auxiliary drain pan).\n\nWire safety switch into low-voltage circuit to automatically shut down the air handler/furnace in the event of a clogged drain or overflow condition.\n\nTest operation of the switch to ensure proper shut-off functionality.\n\nVerify condensate drainage is clear and system is operating normally after installation.",
+              "customer_price": 115.0,
+              "cost": 153.12,
+              "parts_cost": 75.0,
+              "labor_hours": 0.625,
+              "margin_percent": -33.15,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Zoning Damper Motor",
+              "description": "Replace one zoning damper motor with new motor/actuator for proper zone function. Installation, wiring, operational test. 1 year labor/workmanship warranty included. Manufacturers warranty included on parts.",
+              "customer_price": 485.0,
+              "cost": 325.0,
+              "parts_cost": 200.0,
+              "labor_hours": 1.0,
+              "margin_percent": 32.99,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Drywall Repair",
+              "description": "",
+              "customer_price": 350.0,
+              "cost": 125.0,
+              "parts_cost": 0.0,
+              "labor_hours": 1.0,
+              "margin_percent": 64.29,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "High Voltage Repair",
+              "description": "",
+              "customer_price": 295.0,
+              "cost": 276.5,
+              "parts_cost": 89.0,
+              "labor_hours": 1.5,
+              "margin_percent": 6.27,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "A/C Re-New Air Conditioning System Performance Enhancer ",
+              "description": "Quiets noisy compressors\nReduces energy consumption\nImproves heat transfer in the evaporator and condenser\nFree sticking thermostatic expansion valves and reversing valves\nGreat for new and old systems\n\nIncludes product and installation.",
+              "customer_price": 215.0,
+              "cost": 62.5,
+              "parts_cost": 0.0,
+              "labor_hours": 0.5,
+              "margin_percent": 70.93,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": true
+            },
+            {
+              "name": "Return Trip/Follow-Up Visit",
+              "description": "",
+              "customer_price": 125.0,
+              "cost": 175.0,
+              "parts_cost": 50.0,
+              "labor_hours": 1.0,
+              "margin_percent": -40.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 8
+    },
+    {
+      "category": "Filters",
+      "subcategories": [
+        {
+          "subcategory": "",
+          "items": [
+            {
+              "name": "Commercial Filter",
+              "description": "",
+              "customer_price": 15.0,
+              "cost": 36.25,
+              "parts_cost": 5.0,
+              "labor_hours": 0.25,
+              "margin_percent": -141.67,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 1
+    },
+    {
+      "category": "Commercial Service",
+      "subcategories": [
+        {
+          "subcategory": "",
+          "items": [
+            {
+              "name": "Commercial Diagnostic",
+              "description": "Reported Issue:\n\nFindings:",
+              "customer_price": 150.0,
+              "cost": 200.0,
+              "parts_cost": 75.0,
+              "labor_hours": 1.0,
+              "margin_percent": -33.33,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": true
+            },
+            {
+              "name": "Coil Cleaning Level 1",
+              "description": "Level 1 coil accessibility. Clean with coil cleaner, water, brush etc.",
+              "customer_price": 50.0,
+              "cost": 181.25,
+              "parts_cost": 25.0,
+              "labor_hours": 1.25,
+              "margin_percent": -262.5,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 2
+    },
+    {
+      "category": "Electrical",
+      "subcategories": [
+        {
+          "subcategory": "Disconnects",
+          "items": [
+            {
+              "name": "Disconnect + Whip Replacement (Residential)",
+              "description": "Replace existing outdoor disconnect and liquid-tight whip for safe, code-compliant power connection. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 484.02,
+              "cost": 154.77,
+              "parts_cost": 29.77,
+              "labor_hours": 1.0,
+              "margin_percent": 68.02,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Disconnect Replacement (3-Phase Commercial)",
+              "description": "Replace 3\u2011phase fusible disconnect for commercial equipment (materials only; fusing per spec). Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 994.67,
+              "cost": 411.59,
+              "parts_cost": 286.59,
+              "labor_hours": 1.0,
+              "margin_percent": 58.62,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Disconnect + Whip - Residential",
+              "description": "Replace outdoor disconnect and liquid-tight whip for safe, code-compliant power connection. Includes 1-year labor warranty.",
+              "customer_price": 420.0,
+              "cost": 155.0,
+              "parts_cost": 30.0,
+              "labor_hours": 1.0,
+              "margin_percent": 63.1,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Disconnect - 3-Phase Commercial",
+              "description": "Replace 3-phase fusible disconnect for commercial equipment. Includes 1-year labor warranty.",
+              "customer_price": 840.0,
+              "cost": 270.0,
+              "parts_cost": 145.0,
+              "labor_hours": 1.0,
+              "margin_percent": 67.86,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Contactors",
+          "items": [
+            {
+              "name": "Contactor Replacement (Any Size/Pole)",
+              "description": "Replace failed contactor to ensure reliable power delivery to compressor and fan. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 359.14,
+              "cost": 113.6,
+              "parts_cost": 19.85,
+              "labor_hours": 0.75,
+              "margin_percent": 68.37,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Contactor - Single Pole",
+              "description": "Replace failed single-pole contactor to restore power delivery. Includes 1-year labor warranty.",
+              "customer_price": 288.0,
+              "cost": 113.75,
+              "parts_cost": 20.0,
+              "labor_hours": 0.75,
+              "margin_percent": 60.5,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Contactor - Double Pole",
+              "description": "Replace failed double-pole contactor for proper compressor and fan operation. Includes 1-year labor warranty.",
+              "customer_price": 324.0,
+              "cost": 118.75,
+              "parts_cost": 25.0,
+              "labor_hours": 0.75,
+              "margin_percent": 63.35,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Contactor - Three Pole (Commercial)",
+              "description": "Replace commercial 3-pole contactor. Includes 1-year labor warranty.",
+              "customer_price": 420.0,
+              "cost": 138.75,
+              "parts_cost": 45.0,
+              "labor_hours": 0.75,
+              "margin_percent": 66.96,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Transformers",
+          "items": [
+            {
+              "name": "Transformer Replacement (24V Control)",
+              "description": "Replace failed control transformer to restore 24V operations. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 402.5,
+              "cost": 141.35,
+              "parts_cost": 47.6,
+              "labor_hours": 0.75,
+              "margin_percent": 64.88,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Transformer - 24V Control",
+              "description": "Replace failed control transformer to restore 24V operations. Includes 1-year labor warranty.",
+              "customer_price": 336.0,
+              "cost": 141.75,
+              "parts_cost": 48.0,
+              "labor_hours": 0.75,
+              "margin_percent": 57.81,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Transformer - Multi-Tap",
+              "description": "Replace multi-tap transformer for variable voltage requirements. Includes 1-year labor warranty.",
+              "customer_price": 384.0,
+              "cost": 158.75,
+              "parts_cost": 65.0,
+              "labor_hours": 0.75,
+              "margin_percent": 58.66,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Relays",
+          "items": [
+            {
+              "name": "Relay Replacement (Any Type)",
+              "description": "Replace defective relay to restore proper system control. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 239.33,
+              "cost": 106.92,
+              "parts_cost": 13.17,
+              "labor_hours": 0.75,
+              "margin_percent": 55.33,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Relay - Time Delay",
+              "description": "Replace time delay relay to restore proper system sequencing. Includes 1-year labor warranty.",
+              "customer_price": 264.0,
+              "cost": 111.75,
+              "parts_cost": 18.0,
+              "labor_hours": 0.75,
+              "margin_percent": 57.67,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Relay - Fan",
+              "description": "Replace fan relay for proper blower operation. Includes 1-year labor warranty.",
+              "customer_price": 252.0,
+              "cost": 108.75,
+              "parts_cost": 15.0,
+              "labor_hours": 0.75,
+              "margin_percent": 56.85,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Relay - Potential/Start",
+              "description": "Replace potential or start relay for compressor. Includes 1-year labor warranty.",
+              "customer_price": 276.0,
+              "cost": 115.75,
+              "parts_cost": 22.0,
+              "labor_hours": 0.75,
+              "margin_percent": 58.06,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Relay - Sequencer (Electric Heat)",
+              "description": "Replace heat sequencer relay for electric furnace/heat strip staging. Includes 1-year labor warranty.",
+              "customer_price": 324.0,
+              "cost": 128.75,
+              "parts_cost": 35.0,
+              "labor_hours": 0.75,
+              "margin_percent": 60.26,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Breakers",
+          "items": [
+            {
+              "name": "Circuit Breaker Replacement (2\u2011Pole 40A Residential)",
+              "description": "Replace outdoor AC circuit breaker (2\u2011pole) for safe, code-compliant protection. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 389.22,
+              "cost": 164.1,
+              "parts_cost": 39.1,
+              "labor_hours": 1.0,
+              "margin_percent": 57.84,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Circuit Breaker - 2-Pole 30-50A",
+              "description": "Replace HVAC circuit breaker for safe, code-compliant protection. Includes 1-year labor warranty.",
+              "customer_price": 324.0,
+              "cost": 165.0,
+              "parts_cost": 40.0,
+              "labor_hours": 1.0,
+              "margin_percent": 49.07,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Circuit Breaker - 60A+",
+              "description": "Replace high-amperage circuit breaker. Includes 1-year labor warranty.",
+              "customer_price": 396.0,
+              "cost": 185.0,
+              "parts_cost": 60.0,
+              "labor_hours": 1.0,
+              "margin_percent": 53.28,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Protection",
+          "items": [
+            {
+              "name": "Surge Protector Installation",
+              "description": "Install surge protection device to safeguard HVAC system from voltage spikes. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 570.31,
+              "cost": 178.75,
+              "parts_cost": 85.0,
+              "labor_hours": 0.75,
+              "margin_percent": 68.66,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Surge Protector - HVAC",
+              "description": "Install surge protection device to safeguard HVAC system from voltage spikes. Includes 1-year labor warranty.",
+              "customer_price": 480.0,
+              "cost": 178.75,
+              "parts_cost": 85.0,
+              "labor_hours": 0.75,
+              "margin_percent": 62.76,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Safety",
+          "items": [
+            {
+              "name": "Float Switch Installation",
+              "description": "Install float safety switch to shut system down in case of condensate overflow. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 375.0,
+              "cost": 108.12,
+              "parts_cost": 30.0,
+              "labor_hours": 0.625,
+              "margin_percent": 71.17,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Controls",
+          "items": [
+            {
+              "name": "Defrost Relay Replacement",
+              "description": "Replace failed defrost relay for heat pump system. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 476.56,
+              "cost": 118.75,
+              "parts_cost": 25.0,
+              "labor_hours": 0.75,
+              "margin_percent": 75.08,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Two-Stage Contactor / Relay Replacement",
+              "description": "Replace two-stage contactor/relay to restore staging control. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 492.19,
+              "cost": 128.75,
+              "parts_cost": 35.0,
+              "labor_hours": 0.75,
+              "margin_percent": 73.84,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Wiring",
+          "items": [
+            {
+              "name": "Electrical Wiring Repair - Minor",
+              "description": "Repair of faulty low-voltage or high-voltage wiring (up to 1 hour). Includes 1-year labor warranty.",
+              "customer_price": 216.0,
+              "cost": 150.0,
+              "parts_cost": 25.0,
+              "labor_hours": 1.0,
+              "margin_percent": 30.56,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Electrical Wiring Repair - Major",
+              "description": "Extensive wiring repair including wire replacement, junction boxes, or multiple connections. Includes 1-year labor warranty.",
+              "customer_price": 420.0,
+              "cost": 325.0,
+              "parts_cost": 75.0,
+              "labor_hours": 2.0,
+              "margin_percent": 22.62,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Thermostat Wire Run - New",
+              "description": "Run new thermostat wire from equipment to thermostat location (up to 50 ft). Includes 1-year labor warranty.",
+              "customer_price": 360.0,
+              "cost": 232.5,
+              "parts_cost": 45.0,
+              "labor_hours": 1.5,
+              "margin_percent": 35.42,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 27
+    },
+    {
+      "category": "Capacitors",
+      "subcategories": [
+        {
+          "subcategory": "",
+          "items": [
+            {
+              "name": "Capacitor Replacement \u2013 Fan Run (3\u201315 MFD)",
+              "description": "Replace failed fan run capacitor (3\u201315 MFD) to restore proper motor operation. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 225.02,
+              "cost": 66.51,
+              "parts_cost": 4.01,
+              "labor_hours": 0.5,
+              "margin_percent": 70.44,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Capacitor Replacement \u2013 Compressor Run (16+ MFD)",
+              "description": "Replace failed compressor run capacitor (16+ MFD) for reliable startup and cooling. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 255.77,
+              "cost": 86.19,
+              "parts_cost": 23.69,
+              "labor_hours": 0.5,
+              "margin_percent": 66.3,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Capacitor Replacement \u2013 Dual Run (Any Size)",
+              "description": "Replace dual run capacitor to restore fan and compressor operation. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 272.84,
+              "cost": 97.12,
+              "parts_cost": 34.62,
+              "labor_hours": 0.5,
+              "margin_percent": 64.4,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 3
+    },
+    {
+      "category": "Controls",
+      "subcategories": [
+        {
+          "subcategory": "Boards",
+          "items": [
+            {
+              "name": "Control Board Replacement (OEM / Defrost / Furnace)",
+              "description": "Replace failed control board and transfer wiring to restore system operation. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 685.33,
+              "cost": 314.86,
+              "parts_cost": 158.61,
+              "labor_hours": 1.25,
+              "margin_percent": 54.06,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Control Board - OEM Furnace",
+              "description": "Replace failed furnace control board with OEM equivalent. Transfer all wiring. Includes 1-year labor warranty.",
+              "customer_price": 720.0,
+              "cost": 331.25,
+              "parts_cost": 175.0,
+              "labor_hours": 1.25,
+              "margin_percent": 53.99,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Control Board - Universal Furnace",
+              "description": "Replace furnace control board with universal replacement. Includes 1-year labor warranty.",
+              "customer_price": 540.0,
+              "cost": 251.25,
+              "parts_cost": 95.0,
+              "labor_hours": 1.25,
+              "margin_percent": 53.47,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Control Board - Air Handler",
+              "description": "Replace air handler control board. Includes 1-year labor warranty.",
+              "customer_price": 660.0,
+              "cost": 306.25,
+              "parts_cost": 150.0,
+              "labor_hours": 1.25,
+              "margin_percent": 53.6,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Defrost Control Board",
+              "description": "Replace heat pump defrost control board for proper defrost cycling. Includes 1-year labor warranty.",
+              "customer_price": 480.0,
+              "cost": 241.25,
+              "parts_cost": 85.0,
+              "labor_hours": 1.25,
+              "margin_percent": 49.74,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Inverter Board",
+              "description": "Replace inverter/VFD board for variable speed system. OEM required. Includes 1-year labor warranty.",
+              "customer_price": 1440.0,
+              "cost": 706.25,
+              "parts_cost": 550.0,
+              "labor_hours": 1.25,
+              "margin_percent": 50.95,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Zone",
+          "items": [
+            {
+              "name": "Zone Control Panel",
+              "description": "Replace zone control panel/board to restore multi-zone operation. Includes 1-year labor warranty.",
+              "customer_price": 780.0,
+              "cost": 372.5,
+              "parts_cost": 185.0,
+              "labor_hours": 1.5,
+              "margin_percent": 52.24,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Zone Damper Motor",
+              "description": "Replace zoning damper motor/actuator for proper zone function. Includes 1-year labor warranty.",
+              "customer_price": 420.0,
+              "cost": 220.0,
+              "parts_cost": 95.0,
+              "labor_hours": 1.0,
+              "margin_percent": 47.62,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Zone Thermostat - Additional",
+              "description": "Install additional zone thermostat for multi-zone system. Includes 1-year labor warranty.",
+              "customer_price": 360.0,
+              "cost": 200.0,
+              "parts_cost": 75.0,
+              "labor_hours": 1.0,
+              "margin_percent": 44.44,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 9
+    },
+    {
+      "category": "Refrigeration",
+      "subcategories": [
+        {
+          "subcategory": "TXV",
+          "items": [
+            {
+              "name": "TXV Replacement (3.5\u20135 Ton, OEM) \u2013 Refrigerant Not Included",
+              "description": "Replace thermal expansion valve and test operation. Refrigerant recovery/charge billed separately. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 1513.27,
+              "cost": 565.99,
+              "parts_cost": 128.49,
+              "labor_hours": 3.5,
+              "margin_percent": 62.6,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "TXV - 2-3 Ton",
+              "description": "Replace thermal expansion valve (2-3 ton). Refrigerant billed separately. Includes 1-year labor warranty.",
+              "customer_price": 840.0,
+              "cost": 562.5,
+              "parts_cost": 125.0,
+              "labor_hours": 3.5,
+              "margin_percent": 33.04,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "TXV - 3.5-5 Ton",
+              "description": "Replace thermal expansion valve (3.5-5 ton). Refrigerant billed separately. Includes 1-year labor warranty.",
+              "customer_price": 960.0,
+              "cost": 587.5,
+              "parts_cost": 150.0,
+              "labor_hours": 3.5,
+              "margin_percent": 38.8,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Piston/Orifice Metering Device",
+              "description": "Replace piston or fixed orifice metering device. Includes 1-year labor warranty.",
+              "customer_price": 420.0,
+              "cost": 472.5,
+              "parts_cost": 35.0,
+              "labor_hours": 3.5,
+              "margin_percent": -12.5,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Leak",
+          "items": [
+            {
+              "name": "Leak Search \u2013 Basic (Electronic/Nitrogen, up to 1.5 hrs)",
+              "description": "Perform electronic/nitrogen leak search to locate refrigerant leak source. Includes 1-year labor warranty on workmanship (no refrigerant included). Includes 1-year labor warranty and full manufacturer warranty where applicable.",
+              "customer_price": 695.31,
+              "cost": 181.25,
+              "parts_cost": 25.0,
+              "labor_hours": 1.25,
+              "margin_percent": 73.93,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Leak Search \u2013 Comprehensive (Hard-to-Reach / Attic / Lineset Tracing)",
+              "description": "Comprehensive leak search including hard-to-access areas and line-set tracing. Includes 1-year labor warranty on workmanship (no refrigerant included). Includes 1-year labor warranty and full manufacturer warranty where applicable.",
+              "customer_price": 1148.44,
+              "cost": 347.5,
+              "parts_cost": 35.0,
+              "labor_hours": 2.5,
+              "margin_percent": 69.74,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Leak Repair \u2013 Minor Brazed Repair (Accessible, Single Point)",
+              "description": "Brazed repair at a single accessible leak point with nitrogen purge. Includes 1-year labor warranty on workmanship (no refrigerant included). Includes 1-year labor warranty and full manufacturer warranty where applicable.",
+              "customer_price": 710.94,
+              "cost": 160.0,
+              "parts_cost": 35.0,
+              "labor_hours": 1.0,
+              "margin_percent": 77.49,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Leak Repair \u2013 Evaporator Coil (Braze/Pinhole In-Place)",
+              "description": "Spot repair of evaporator coil leak in place (where feasible). Includes nitrogen purge. 1-year labor warranty on workmanship (no refrigerant included). Includes 1-year labor warranty and full manufacturer warranty where applicable.",
+              "customer_price": 1156.25,
+              "cost": 165.0,
+              "parts_cost": 40.0,
+              "labor_hours": 1.0,
+              "margin_percent": 85.73,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Leak Repair \u2013 Line Set (Patch/Splice up to 6 ft)",
+              "description": "Repair line set leak with patch/splice and reinsulate up to 6 ft. Includes 1-year labor warranty on workmanship (no refrigerant included). Includes 1-year labor warranty and full manufacturer warranty where applicable.",
+              "customer_price": 1390.62,
+              "cost": 175.0,
+              "parts_cost": 50.0,
+              "labor_hours": 1.0,
+              "margin_percent": 87.42,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Leak Search - Basic (up to 1.5 hrs)",
+              "description": "Electronic/nitrogen leak search to locate refrigerant leak source. Includes 1-year labor warranty on workmanship.",
+              "customer_price": 540.0,
+              "cost": 181.25,
+              "parts_cost": 25.0,
+              "labor_hours": 1.25,
+              "margin_percent": 66.44,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Leak Search - Comprehensive",
+              "description": "Comprehensive leak search including hard-to-access areas, attic, and line-set tracing. Includes 1-year labor warranty.",
+              "customer_price": 840.0,
+              "cost": 347.5,
+              "parts_cost": 35.0,
+              "labor_hours": 2.5,
+              "margin_percent": 58.63,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Leak Search - UV Dye Injection",
+              "description": "Inject UV dye and return for leak location. Two-trip service. Includes 1-year labor warranty.",
+              "customer_price": 480.0,
+              "cost": 201.25,
+              "parts_cost": 45.0,
+              "labor_hours": 1.25,
+              "margin_percent": 58.07,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Leak Repair - Minor Brazed (Single Point)",
+              "description": "Brazed repair at a single accessible leak point with nitrogen purge. Refrigerant billed separately. Includes 1-year labor warranty.",
+              "customer_price": 540.0,
+              "cost": 160.0,
+              "parts_cost": 35.0,
+              "labor_hours": 1.0,
+              "margin_percent": 70.37,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Leak Repair - Evaporator Coil (In-Place)",
+              "description": "Spot repair of evaporator coil leak in place where feasible. Includes nitrogen purge. Refrigerant billed separately. Includes 1-year labor warranty.",
+              "customer_price": 780.0,
+              "cost": 170.0,
+              "parts_cost": 45.0,
+              "labor_hours": 1.0,
+              "margin_percent": 78.21,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Leak Repair - Line Set (up to 6 ft splice)",
+              "description": "Repair line set leak with patch/splice and reinsulate up to 6 ft. Refrigerant billed separately. Includes 1-year labor warranty.",
+              "customer_price": 900.0,
+              "cost": 180.0,
+              "parts_cost": 55.0,
+              "labor_hours": 1.0,
+              "margin_percent": 80.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Leak Repair - Condenser Coil",
+              "description": "Repair condenser coil leak. May require panel removal. Refrigerant billed separately. Includes 1-year labor warranty.",
+              "customer_price": 660.0,
+              "cost": 165.0,
+              "parts_cost": 40.0,
+              "labor_hours": 1.0,
+              "margin_percent": 75.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Accessories",
+          "items": [
+            {
+              "name": "Hard Start Kit Installation",
+              "description": "Install hard start kit to provide extra starting torque for compressor. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 398.44,
+              "cost": 138.75,
+              "parts_cost": 45.0,
+              "labor_hours": 0.75,
+              "margin_percent": 65.18,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Soft Start Kit Installation",
+              "description": "Install soft start kit for compressor to reduce inrush current and noise. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 875.0,
+              "cost": 373.75,
+              "parts_cost": 280.0,
+              "labor_hours": 0.75,
+              "margin_percent": 57.29,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Flush",
+          "items": [
+            {
+              "name": "System Flush / Line Set Flush",
+              "description": "Flush and clean refrigeration line set with approved chemical flush. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 718.75,
+              "cost": 290.0,
+              "parts_cost": 40.0,
+              "labor_hours": 2.0,
+              "margin_percent": 59.65,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Line Set",
+          "items": [
+            {
+              "name": "Line Set Insulation Replacement (up to 10 ft)",
+              "description": "Replace deteriorated insulation on refrigerant line set (up to 10 ft). Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 476.56,
+              "cost": 150.0,
+              "parts_cost": 25.0,
+              "labor_hours": 1.0,
+              "margin_percent": 68.52,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Components",
+          "items": [
+            {
+              "name": "Capillary Tube / Metering Device Replacement",
+              "description": "Replace failed capillary tube or metering device. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 921.88,
+              "cost": 467.5,
+              "parts_cost": 30.0,
+              "labor_hours": 3.5,
+              "margin_percent": 49.29,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Filter Drier Replacement \u2013 Liquid Line",
+              "description": "Replace liquid line filter drier to ensure refrigerant cleanliness. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 687.5,
+              "cost": 51.25,
+              "parts_cost": 20.0,
+              "labor_hours": 0.25,
+              "margin_percent": 92.55,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Filter Drier Replacement \u2013 Suction Line",
+              "description": "Replace suction line filter drier to protect compressor. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 710.94,
+              "cost": 66.25,
+              "parts_cost": 35.0,
+              "labor_hours": 0.25,
+              "margin_percent": 90.68,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Service Valve Replacement",
+              "description": "Replace leaking refrigerant service valve. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 726.56,
+              "cost": 170.0,
+              "parts_cost": 45.0,
+              "labor_hours": 1.0,
+              "margin_percent": 76.6,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Filter Drier - Liquid Line",
+              "description": "Replace liquid line filter drier to ensure refrigerant cleanliness. Includes 1-year labor warranty.",
+              "customer_price": 420.0,
+              "cost": 56.25,
+              "parts_cost": 25.0,
+              "labor_hours": 0.25,
+              "margin_percent": 86.61,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Filter Drier - Suction Line",
+              "description": "Replace suction line filter drier to protect compressor after burnout. Includes 1-year labor warranty.",
+              "customer_price": 480.0,
+              "cost": 76.25,
+              "parts_cost": 45.0,
+              "labor_hours": 0.25,
+              "margin_percent": 84.11,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Service Valve - Schrader",
+              "description": "Replace leaking schrader core or service valve. Includes 1-year labor warranty.",
+              "customer_price": 180.0,
+              "cost": 140.0,
+              "parts_cost": 15.0,
+              "labor_hours": 1.0,
+              "margin_percent": 22.22,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Service Valve - Full Size",
+              "description": "Replace full-size refrigerant service valve. Includes 1-year labor warranty.",
+              "customer_price": 540.0,
+              "cost": 190.0,
+              "parts_cost": 65.0,
+              "labor_hours": 1.0,
+              "margin_percent": 64.81,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Service",
+          "items": [
+            {
+              "name": "Refrigerant Recovery (Per System, No Recharge)",
+              "description": "Recover refrigerant from system for service/repair. Disposal per EPA regulations. Includes 1-year labor warranty on workmanship.",
+              "customer_price": 445.31,
+              "cost": 98.75,
+              "parts_cost": 5.0,
+              "labor_hours": 0.75,
+              "margin_percent": 77.82,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Refrigerant Recharge (Labor Only, Per Pound Billed Separately)",
+              "description": "Recharge system with refrigerant (refrigerant billed per pound separately). Includes 1-year labor warranty on workmanship.",
+              "customer_price": 437.5,
+              "cost": 0.0,
+              "parts_cost": 0.0,
+              "labor_hours": 0.0,
+              "margin_percent": 100.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "System Flush / Line Set Flush",
+              "description": "Flush and clean refrigeration line set with approved chemical flush after compressor burnout. Includes 1-year labor warranty.",
+              "customer_price": 600.0,
+              "cost": 315.0,
+              "parts_cost": 65.0,
+              "labor_hours": 2.0,
+              "margin_percent": 47.5,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Refrigerant Recovery (Per System)",
+              "description": "Recover refrigerant from system for service/repair. EPA-compliant disposal. Includes 1-year labor warranty on workmanship.",
+              "customer_price": 360.0,
+              "cost": 108.75,
+              "parts_cost": 15.0,
+              "labor_hours": 0.75,
+              "margin_percent": 69.79,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Evacuation and Recharge (Labor Only)",
+              "description": "Evacuate system to proper vacuum and recharge with refrigerant. Refrigerant billed separately per pound. Includes 1-year labor warranty.",
+              "customer_price": 420.0,
+              "cost": 212.5,
+              "parts_cost": 25.0,
+              "labor_hours": 1.5,
+              "margin_percent": 49.4,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Compressor",
+          "items": [
+            {
+              "name": "Compressor Replacement - Residential (Labor Only)",
+              "description": "Labor to replace residential compressor (2-5 ton). Compressor billed separately. Includes recovery, evacuation, oil charge, and startup. Includes 1-year labor warranty.",
+              "customer_price": 1800.0,
+              "cost": 1275.0,
+              "parts_cost": 400.0,
+              "labor_hours": 7.0,
+              "margin_percent": 29.17,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Compressor - 2 Ton Scroll",
+              "description": "2-ton scroll compressor with labor installation. Includes 1-year labor warranty.",
+              "customer_price": 2400.0,
+              "cost": 1725.0,
+              "parts_cost": 850.0,
+              "labor_hours": 7.0,
+              "margin_percent": 28.12,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Compressor - 3 Ton Scroll",
+              "description": "3-ton scroll compressor with labor installation. Includes 1-year labor warranty.",
+              "customer_price": 2640.0,
+              "cost": 1825.0,
+              "parts_cost": 950.0,
+              "labor_hours": 7.0,
+              "margin_percent": 30.87,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Compressor - 4 Ton Scroll",
+              "description": "4-ton scroll compressor with labor installation. Includes 1-year labor warranty.",
+              "customer_price": 2880.0,
+              "cost": 1925.0,
+              "parts_cost": 1050.0,
+              "labor_hours": 7.0,
+              "margin_percent": 33.16,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Compressor - 5 Ton Scroll",
+              "description": "5-ton scroll compressor with labor installation. Includes 1-year labor warranty.",
+              "customer_price": 3120.0,
+              "cost": 2025.0,
+              "parts_cost": 1150.0,
+              "labor_hours": 7.0,
+              "margin_percent": 35.1,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Hard Start Kit",
+              "description": "Install hard start kit to provide extra starting torque for compressor. Includes 1-year labor warranty.",
+              "customer_price": 336.0,
+              "cost": 138.75,
+              "parts_cost": 45.0,
+              "labor_hours": 0.75,
+              "margin_percent": 58.71,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Soft Start Kit",
+              "description": "Install soft start kit to reduce inrush current and extend compressor life. Includes 1-year labor warranty.",
+              "customer_price": 720.0,
+              "cost": 373.75,
+              "parts_cost": 280.0,
+              "labor_hours": 0.75,
+              "margin_percent": 48.09,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Crankcase Heater",
+              "description": "Install or replace crankcase heater to prevent liquid refrigerant migration. Includes 1-year labor warranty.",
+              "customer_price": 264.0,
+              "cost": 128.75,
+              "parts_cost": 35.0,
+              "labor_hours": 0.75,
+              "margin_percent": 51.23,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 41
+    },
+    {
+      "category": "Maintenance",
+      "subcategories": [
+        {
+          "subcategory": "Condenser Coil",
+          "items": [
+            {
+              "name": "Condenser Coil Cleaning \u2013 Standard (Ground-Level)",
+              "description": "Rinse and detergent clean of outdoor coil; straighten fins as needed. Includes 1-year labor warranty and full manufacturer warranty on used chemicals. Includes 1-year labor warranty and full manufacturer warranty where applicable.",
+              "customer_price": 460.94,
+              "cost": 171.25,
+              "parts_cost": 15.0,
+              "labor_hours": 1.25,
+              "margin_percent": 62.85,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Condenser Coil Cleaning \u2013 Deep Chemical",
+              "description": "Heavy-duty chemical cleaning with panel removal as needed. Includes 1-year labor warranty and full manufacturer warranty on used chemicals. Includes 1-year labor warranty and full manufacturer warranty where applicable.",
+              "customer_price": 695.31,
+              "cost": 212.5,
+              "parts_cost": 25.0,
+              "labor_hours": 1.5,
+              "margin_percent": 69.44,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Evaporator Coil",
+          "items": [
+            {
+              "name": "Evaporator Coil Cleaning \u2013 Accessible (Clean in Place)",
+              "description": "Clean evaporator coil in place; includes drain pan rinse and trap flush. Includes 1-year labor warranty and full manufacturer warranty on used chemicals. Includes 1-year labor warranty and full manufacturer warranty where applicable.",
+              "customer_price": 695.31,
+              "cost": 181.25,
+              "parts_cost": 25.0,
+              "labor_hours": 1.25,
+              "margin_percent": 73.93,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Evaporator Coil Cleaning \u2013 Not Easily Accessible",
+              "description": "Clean evaporator coil in tight/attic or vertical applications. Includes 1-year labor warranty and full manufacturer warranty on used chemicals. Includes 1-year labor warranty and full manufacturer warranty where applicable.",
+              "customer_price": 1132.81,
+              "cost": 243.75,
+              "parts_cost": 25.0,
+              "labor_hours": 1.75,
+              "margin_percent": 78.48,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Evaporator Coil \u2013 Pull & Clean (Refrigerant Not Included)",
+              "description": "Remove, clean, and reinstall evaporator coil. Refrigerant recovery/evacuation/recharge billed separately. Includes 1-year labor warranty on workmanship. Includes 1-year labor warranty and full manufacturer warranty where applicable.",
+              "customer_price": 1796.88,
+              "cost": 655.0,
+              "parts_cost": 30.0,
+              "labor_hours": 5.0,
+              "margin_percent": 63.55,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Blower",
+          "items": [
+            {
+              "name": "Blower Wheel Cleaning \u2013 In Place (Light)",
+              "description": "Clean blower wheel and housing in place; balance and test airflow. Includes 1-year labor warranty and full manufacturer warranty on used chemicals. Includes 1-year labor warranty and full manufacturer warranty where applicable.",
+              "customer_price": 671.88,
+              "cost": 135.0,
+              "parts_cost": 10.0,
+              "labor_hours": 1.0,
+              "margin_percent": 79.91,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Blower Wheel Cleaning \u2013 Remove & Clean (Heavy)",
+              "description": "Remove and deep-clean blower wheel; reinstall and rebalance. Includes 1-year labor warranty and full manufacturer warranty on used chemicals. Includes 1-year labor warranty and full manufacturer warranty where applicable.",
+              "customer_price": 1343.75,
+              "cost": 270.0,
+              "parts_cost": 20.0,
+              "labor_hours": 2.0,
+              "margin_percent": 79.91,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Blower Wheel Cleaning - In Place",
+              "description": "Clean blower wheel and housing in place; balance and test airflow. Includes 1-year labor warranty.",
+              "customer_price": 420.0,
+              "cost": 140.0,
+              "parts_cost": 15.0,
+              "labor_hours": 1.0,
+              "margin_percent": 66.67,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Blower Wheel Cleaning - Remove and Clean",
+              "description": "Remove and deep-clean blower wheel; reinstall and rebalance. For heavy buildup. Includes 1-year labor warranty.",
+              "customer_price": 720.0,
+              "cost": 275.0,
+              "parts_cost": 25.0,
+              "labor_hours": 2.0,
+              "margin_percent": 61.81,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Drain",
+          "items": [
+            {
+              "name": "Condensate Drain Flush \u2013 Basic",
+              "description": "Flush and clear primary condensate drain and trap; add biocide as needed. Includes 1-year labor warranty and full manufacturer warranty on used chemicals. Includes 1-year labor warranty and full manufacturer warranty where applicable.",
+              "customer_price": 226.56,
+              "cost": 51.88,
+              "parts_cost": 5.0,
+              "labor_hours": 0.375,
+              "margin_percent": 77.1,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Condensate Pan Treatment \u2013 Tabs",
+              "description": "Install pan treatment tabs to inhibit algae growth and odors. Includes 1-year labor warranty and full manufacturer warranty. Includes 1-year labor warranty and full manufacturer warranty where applicable.",
+              "customer_price": 117.19,
+              "cost": 36.25,
+              "parts_cost": 5.0,
+              "labor_hours": 0.25,
+              "margin_percent": 69.07,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Tune Up",
+          "items": [
+            {
+              "name": "Tune Up",
+              "description": "Comprehensive system inspection and service to ensure peak performance, efficiency, and reliability. Includes: checking refrigerant pressures and temperatures, testing electrical components and safety controls, inspecting air filter and duct connections, tightening connections, lubricating moving parts (as applicable), and verifying proper system operation. Recommended bi-annually to extend equipment life, improve comfort, and reduce risk of costly breakdowns.",
+              "customer_price": 89.0,
+              "cost": 231.25,
+              "parts_cost": 75.0,
+              "labor_hours": 1.25,
+              "margin_percent": -159.83,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "AC Tune-Up",
+              "description": "Comprehensive air conditioning maintenance including: check refrigerant levels, clean condenser coil, inspect electrical connections, test capacitors, check amp draws, verify temperature split, inspect drain line, check thermostat operation. Recommended bi-annually.",
+              "customer_price": 79.0,
+              "cost": 206.25,
+              "parts_cost": 50.0,
+              "labor_hours": 1.25,
+              "margin_percent": -161.08,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": true
+            },
+            {
+              "name": "Furnace Tune-Up",
+              "description": "Comprehensive furnace maintenance including: inspect heat exchanger, test ignition system, check gas pressure, verify safety controls, inspect flue/venting, clean burners, check blower operation. Recommended annually before heating season.",
+              "customer_price": 79.0,
+              "cost": 206.25,
+              "parts_cost": 50.0,
+              "labor_hours": 1.25,
+              "margin_percent": -161.08,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": true
+            },
+            {
+              "name": "Heat Pump Tune-Up",
+              "description": "Comprehensive heat pump maintenance including: check refrigerant charge, test defrost cycle, inspect reversing valve operation, clean coils, verify auxiliary heat function, check electrical components.",
+              "customer_price": 79.0,
+              "cost": 247.5,
+              "parts_cost": 60.0,
+              "labor_hours": 1.5,
+              "margin_percent": -213.29,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": true
+            },
+            {
+              "name": "Mini Split Tune-Up",
+              "description": "Maintenance service for ductless mini split system including: clean indoor and outdoor coils, check refrigerant, clean filters, verify drainage, test remote operation.",
+              "customer_price": 79.0,
+              "cost": 247.5,
+              "parts_cost": 60.0,
+              "labor_hours": 1.5,
+              "margin_percent": -213.29,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": true
+            },
+            {
+              "name": "Package Unit Tune-Up",
+              "description": "Complete maintenance for rooftop or ground-level package unit. Includes both heating and cooling inspection.",
+              "customer_price": 79.0,
+              "cost": 252.5,
+              "parts_cost": 65.0,
+              "labor_hours": 1.5,
+              "margin_percent": -219.62,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": true
+            },
+            {
+              "name": "Additional System Tune-Up",
+              "description": "Tune-up for each additional system at same location when performed same visit.",
+              "customer_price": 84.0,
+              "cost": 128.75,
+              "parts_cost": 35.0,
+              "labor_hours": 0.75,
+              "margin_percent": -53.27,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Additional System Tune-Up",
+              "description": "",
+              "customer_price": 45.0,
+              "cost": 113.75,
+              "parts_cost": 20.0,
+              "labor_hours": 0.75,
+              "margin_percent": -152.78,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Coil Cleaning",
+          "items": [
+            {
+              "name": "Condenser Coil Cleaning - Standard",
+              "description": "Rinse and detergent clean of outdoor coil; straighten fins as needed. Includes 1-year labor warranty.",
+              "customer_price": 288.0,
+              "cost": 171.25,
+              "parts_cost": 15.0,
+              "labor_hours": 1.25,
+              "margin_percent": 40.54,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Condenser Coil Cleaning - Deep Chemical",
+              "description": "Heavy-duty chemical cleaning with panel removal as needed. For severely clogged coils. Includes 1-year labor warranty.",
+              "customer_price": 480.0,
+              "cost": 222.5,
+              "parts_cost": 35.0,
+              "labor_hours": 1.5,
+              "margin_percent": 53.65,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Evaporator Coil Cleaning - Accessible",
+              "description": "Clean evaporator coil in place; includes drain pan rinse and trap flush. Includes 1-year labor warranty.",
+              "customer_price": 480.0,
+              "cost": 181.25,
+              "parts_cost": 25.0,
+              "labor_hours": 1.25,
+              "margin_percent": 62.24,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Evaporator Coil Cleaning - Not Accessible",
+              "description": "Clean evaporator coil in tight/attic or vertical applications. Extended access time. Includes 1-year labor warranty.",
+              "customer_price": 720.0,
+              "cost": 253.75,
+              "parts_cost": 35.0,
+              "labor_hours": 1.75,
+              "margin_percent": 64.76,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Evaporator Coil - Pull and Clean",
+              "description": "Remove, chemically clean, and reinstall evaporator coil. Refrigerant billed separately. Includes 1-year labor warranty.",
+              "customer_price": 1080.0,
+              "cost": 670.0,
+              "parts_cost": 45.0,
+              "labor_hours": 5.0,
+              "margin_percent": 37.96,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 24
+    },
+    {
+      "category": "Diagnostics",
+      "subcategories": [
+        {
+          "subcategory": "",
+          "items": [
+            {
+              "name": "Residential Diagnostic",
+              "description": "Trip, system diagnostics, and estimate preparation. Includes 1-year labor warranty on workmanship for completed repairs and full manufacturer warranty where applicable.",
+              "customer_price": 125.0,
+              "cost": 200.0,
+              "parts_cost": 75.0,
+              "labor_hours": 1.0,
+              "margin_percent": -60.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": true
+            },
+            {
+              "name": "Furnace Diagnostic",
+              "description": "Diagnostic service for furnace",
+              "customer_price": 125.0,
+              "cost": 125.0,
+              "parts_cost": 0.0,
+              "labor_hours": 1.0,
+              "margin_percent": 0.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": true
+            }
+          ]
+        }
+      ],
+      "item_count": 2
+    },
+    {
+      "category": "Furnace",
+      "subcategories": [
+        {
+          "subcategory": "Ignition",
+          "items": [
+            {
+              "name": "Igniter Replacement (Hot Surface)",
+              "description": "Replace failed hot surface igniter to restore furnace ignition. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 507.81,
+              "cost": 138.75,
+              "parts_cost": 45.0,
+              "labor_hours": 0.75,
+              "margin_percent": 72.68,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Igniter Replacement (Spark Igniter)",
+              "description": "Replace spark igniter assembly for reliable furnace startup. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 531.25,
+              "cost": 153.75,
+              "parts_cost": 60.0,
+              "labor_hours": 0.75,
+              "margin_percent": 71.06,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Igniter - Hot Surface",
+              "description": "Replace failed hot surface igniter to restore furnace ignition. Includes 1-year labor warranty.",
+              "customer_price": 300.0,
+              "cost": 138.75,
+              "parts_cost": 45.0,
+              "labor_hours": 0.75,
+              "margin_percent": 53.75,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Igniter - Spark",
+              "description": "Replace spark igniter assembly for reliable furnace startup. Includes 1-year labor warranty.",
+              "customer_price": 360.0,
+              "cost": 158.75,
+              "parts_cost": 65.0,
+              "labor_hours": 0.75,
+              "margin_percent": 55.9,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Sensors",
+          "items": [
+            {
+              "name": "Flame Sensor Replacement",
+              "description": "Replace failed flame sensor to ensure proper flame detection and safe furnace operation. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 359.38,
+              "cost": 113.75,
+              "parts_cost": 20.0,
+              "labor_hours": 0.75,
+              "margin_percent": 68.35,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Pressure Switch Replacement",
+              "description": "Replace defective pressure switch to restore safe furnace operation. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 500.0,
+              "cost": 133.75,
+              "parts_cost": 40.0,
+              "labor_hours": 0.75,
+              "margin_percent": 73.25,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Flame Sensor",
+              "description": "Replace or clean flame sensor to ensure proper flame detection. Includes 1-year labor warranty.",
+              "customer_price": 264.0,
+              "cost": 113.75,
+              "parts_cost": 20.0,
+              "labor_hours": 0.75,
+              "margin_percent": 56.91,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Pressure Switch",
+              "description": "Replace defective pressure switch to restore safe furnace operation. Includes 1-year labor warranty.",
+              "customer_price": 336.0,
+              "cost": 133.75,
+              "parts_cost": 40.0,
+              "labor_hours": 0.75,
+              "margin_percent": 60.19,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Limit Switch - High Limit",
+              "description": "Replace failed high-limit switch for safe furnace operation. Includes 1-year labor warranty.",
+              "customer_price": 300.0,
+              "cost": 121.75,
+              "parts_cost": 28.0,
+              "labor_hours": 0.75,
+              "margin_percent": 59.42,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Rollout Switch",
+              "description": "Replace rollout switch to protect against unsafe combustion. Includes 1-year labor warranty.",
+              "customer_price": 276.0,
+              "cost": 115.75,
+              "parts_cost": 22.0,
+              "labor_hours": 0.75,
+              "margin_percent": 58.06,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Motors",
+          "items": [
+            {
+              "name": "Inducer Motor Replacement",
+              "description": "Replace draft inducer motor to restore proper venting and combustion airflow. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 1046.88,
+              "cost": 500.0,
+              "parts_cost": 250.0,
+              "labor_hours": 2.0,
+              "margin_percent": 52.24,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Gas",
+          "items": [
+            {
+              "name": "Gas Valve Replacement",
+              "description": "Replace defective furnace gas valve and test combustion. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 890.62,
+              "cost": 337.5,
+              "parts_cost": 150.0,
+              "labor_hours": 1.5,
+              "margin_percent": 62.11,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Gas Valve",
+              "description": "Replace defective furnace gas valve and test combustion. Includes 1-year labor warranty.",
+              "customer_price": 600.0,
+              "cost": 337.5,
+              "parts_cost": 150.0,
+              "labor_hours": 1.5,
+              "margin_percent": 43.75,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Gas Flex Connector",
+              "description": "Replace gas flex connector to furnace. Includes leak test. Includes 1-year labor warranty.",
+              "customer_price": 180.0,
+              "cost": 87.5,
+              "parts_cost": 25.0,
+              "labor_hours": 0.5,
+              "margin_percent": 51.39,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Gas Shutoff Valve",
+              "description": "Replace gas shutoff valve at furnace. Includes 1-year labor warranty.",
+              "customer_price": 264.0,
+              "cost": 128.75,
+              "parts_cost": 35.0,
+              "labor_hours": 0.75,
+              "margin_percent": 51.23,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Safety",
+          "items": [
+            {
+              "name": "Limit Switch Replacement",
+              "description": "Replace failed high-limit switch for safe furnace operation. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 476.56,
+              "cost": 118.75,
+              "parts_cost": 25.0,
+              "labor_hours": 0.75,
+              "margin_percent": 75.08,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Rollout Switch Replacement",
+              "description": "Replace rollout switch to protect against unsafe combustion. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 468.75,
+              "cost": 113.75,
+              "parts_cost": 20.0,
+              "labor_hours": 0.75,
+              "margin_percent": 75.73,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Components",
+          "items": [
+            {
+              "name": "Heat Exchanger - Secondary",
+              "description": "Replace secondary (condensing) heat exchanger. Labor intensive. Includes 1-year labor warranty.",
+              "customer_price": 1800.0,
+              "cost": 950.0,
+              "parts_cost": 450.0,
+              "labor_hours": 4.0,
+              "margin_percent": 47.22,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Burner Assembly",
+              "description": "Replace furnace burner assembly. Includes 1-year labor warranty.",
+              "customer_price": 480.0,
+              "cost": 282.5,
+              "parts_cost": 95.0,
+              "labor_hours": 1.5,
+              "margin_percent": 41.15,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Venting",
+          "items": [
+            {
+              "name": "Flue Pipe Repair/Replace (up to 10ft)",
+              "description": "Repair or replace furnace flue/vent pipe up to 10 feet. Includes 1-year labor warranty.",
+              "customer_price": 420.0,
+              "cost": 252.5,
+              "parts_cost": 65.0,
+              "labor_hours": 1.5,
+              "margin_percent": 39.88,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "PVC Vent Kit - 90% Furnace",
+              "description": "Install PVC intake/exhaust vent kit for high-efficiency furnace. Includes 1-year labor warranty.",
+              "customer_price": 540.0,
+              "cost": 282.5,
+              "parts_cost": 95.0,
+              "labor_hours": 1.5,
+              "margin_percent": 47.69,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 21
+    },
+    {
+      "category": "Drain / Pan",
+      "subcategories": [
+        {
+          "subcategory": "",
+          "items": [
+            {
+              "name": "Drain Pan Replacement",
+              "description": "Replace rusted or cracked condensate drain pan. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 1015.62,
+              "cost": 215.0,
+              "parts_cost": 90.0,
+              "labor_hours": 1.0,
+              "margin_percent": 78.83,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 1
+    },
+    {
+      "category": "Motors",
+      "subcategories": [
+        {
+          "subcategory": "Fans",
+          "items": [
+            {
+              "name": "Blower Motor Replacement (PSC)",
+              "description": "Replace evaporator fan motor (PSC type) with universal equivalent. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 743.75,
+              "cost": 338.75,
+              "parts_cost": 120.0,
+              "labor_hours": 1.75,
+              "margin_percent": 54.45,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Evaporator Fan Motor Replacement (ECM)",
+              "description": "Replace ECM blower motor with OEM equivalent. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 1281.25,
+              "cost": 618.75,
+              "parts_cost": 400.0,
+              "labor_hours": 1.75,
+              "margin_percent": 51.71,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Condenser Fan Motor Replacement (ECM)",
+              "description": "Replace condenser fan motor (ECM) with OEM equivalent. Includes 1-year labor warranty and full manufacturer warranty.",
+              "customer_price": 1203.12,
+              "cost": 506.25,
+              "parts_cost": 350.0,
+              "labor_hours": 1.25,
+              "margin_percent": 57.92,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Blower",
+          "items": [
+            {
+              "name": "Blower Motor - PSC (Universal)",
+              "description": "Replace evaporator/furnace blower motor (PSC type) with universal equivalent. Includes 1-year labor warranty.",
+              "customer_price": 720.0,
+              "cost": 338.75,
+              "parts_cost": 120.0,
+              "labor_hours": 1.75,
+              "margin_percent": 52.95,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Blower Motor - ECM Variable Speed",
+              "description": "Replace ECM variable speed blower motor. OEM or equivalent. Includes 1-year labor warranty.",
+              "customer_price": 1320.0,
+              "cost": 618.75,
+              "parts_cost": 400.0,
+              "labor_hours": 1.75,
+              "margin_percent": 53.12,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Blower Motor - ECM Constant Torque",
+              "description": "Replace ECM constant torque blower motor. Includes 1-year labor warranty.",
+              "customer_price": 1080.0,
+              "cost": 518.75,
+              "parts_cost": 300.0,
+              "labor_hours": 1.75,
+              "margin_percent": 51.97,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Condenser",
+          "items": [
+            {
+              "name": "Condenser Fan Motor - PSC",
+              "description": "Replace condenser fan motor (PSC) with universal equivalent. Includes 1-year labor warranty.",
+              "customer_price": 595.0,
+              "cost": 251.25,
+              "parts_cost": 95.0,
+              "labor_hours": 1.25,
+              "margin_percent": 57.77,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Condenser Fan Motor - ECM",
+              "description": "Replace condenser fan motor (ECM) with OEM equivalent. Includes 1-year labor warranty.",
+              "customer_price": 960.0,
+              "cost": 406.25,
+              "parts_cost": 250.0,
+              "labor_hours": 1.25,
+              "margin_percent": 57.68,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Condenser Fan Blade",
+              "description": "Replace damaged or broken condenser fan blade. Includes 1-year labor warranty.",
+              "customer_price": 180.0,
+              "cost": 118.75,
+              "parts_cost": 25.0,
+              "labor_hours": 0.75,
+              "margin_percent": 34.03,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Inducer",
+          "items": [
+            {
+              "name": "Inducer Motor - Furnace",
+              "description": "Replace draft inducer motor to restore proper venting and combustion airflow. Includes 1-year labor warranty.",
+              "customer_price": 840.0,
+              "cost": 500.0,
+              "parts_cost": 250.0,
+              "labor_hours": 2.0,
+              "margin_percent": 40.48,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Wheel",
+          "items": [
+            {
+              "name": "Blower Wheel Replacement",
+              "description": "Replace damaged or unbalanced blower wheel. Includes 1-year labor warranty.",
+              "customer_price": 360.0,
+              "cost": 190.0,
+              "parts_cost": 65.0,
+              "labor_hours": 1.0,
+              "margin_percent": 47.22,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 11
+    },
+    {
+      "category": "IAQ",
+      "subcategories": [
+        {
+          "subcategory": "",
+          "items": [
+            {
+              "name": "Duct Cleaning",
+              "description": "",
+              "customer_price": 0.0,
+              "cost": 312.5,
+              "parts_cost": 0.0,
+              "labor_hours": 2.5,
+              "margin_percent": 0.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "UV Light",
+              "description": "",
+              "customer_price": 495.0,
+              "cost": 125.0,
+              "parts_cost": 0.0,
+              "labor_hours": 1.0,
+              "margin_percent": 74.75,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Electronic Air Cleaner",
+              "description": "",
+              "customer_price": 595.0,
+              "cost": 187.5,
+              "parts_cost": 0.0,
+              "labor_hours": 1.5,
+              "margin_percent": 68.49,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "REME HALO",
+              "description": "",
+              "customer_price": 895.0,
+              "cost": 125.0,
+              "parts_cost": 0.0,
+              "labor_hours": 1.0,
+              "margin_percent": 86.03,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Humidifier",
+              "description": "",
+              "customer_price": 795.0,
+              "cost": 250.0,
+              "parts_cost": 0.0,
+              "labor_hours": 2.0,
+              "margin_percent": 68.55,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Dehumidifier",
+              "description": "",
+              "customer_price": 1995.0,
+              "cost": 250.0,
+              "parts_cost": 0.0,
+              "labor_hours": 2.0,
+              "margin_percent": 87.47,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 6
+    },
+    {
+      "category": "Refrigerant",
+      "subcategories": [
+        {
+          "subcategory": "",
+          "items": [
+            {
+              "name": "Alternative R-22",
+              "description": "Refrigerant only",
+              "customer_price": 68.0,
+              "cost": 12.0,
+              "parts_cost": 12.0,
+              "labor_hours": 0.0,
+              "margin_percent": 82.35,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "R-410a",
+              "description": "Refrigerant Only",
+              "customer_price": 55.0,
+              "cost": 5.0,
+              "parts_cost": 5.0,
+              "labor_hours": 0.0,
+              "margin_percent": 90.91,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "R-22",
+              "description": "",
+              "customer_price": 125.0,
+              "cost": 27.0,
+              "parts_cost": 27.0,
+              "labor_hours": 0.0,
+              "margin_percent": 78.4,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "R-454B Refrigerant",
+              "description": "Per Pound",
+              "customer_price": 65.0,
+              "cost": 18.0,
+              "parts_cost": 18.0,
+              "labor_hours": 0.0,
+              "margin_percent": 72.31,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "R-410A Refrigerant",
+              "description": "Per Pound",
+              "customer_price": 55.0,
+              "cost": 8.0,
+              "parts_cost": 8.0,
+              "labor_hours": 0.0,
+              "margin_percent": 85.45,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "R-22 Alternative",
+              "description": "Per Pound",
+              "customer_price": 68.0,
+              "cost": 12.0,
+              "parts_cost": 12.0,
+              "labor_hours": 0.0,
+              "margin_percent": 82.35,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "R-22",
+              "description": "Per Pound",
+              "customer_price": 125.0,
+              "cost": 27.0,
+              "parts_cost": 27.0,
+              "labor_hours": 0.0,
+              "margin_percent": 78.4,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 7
+    },
+    {
+      "category": "Heat Pump",
+      "subcategories": [
+        {
+          "subcategory": "Components",
+          "items": [
+            {
+              "name": "Reversing Valve",
+              "description": "Replace heat pump reversing valve. Refrigerant recovery/recharge billed separately. Includes 1-year labor warranty.",
+              "customer_price": 1320.0,
+              "cost": 410.0,
+              "parts_cost": 285.0,
+              "labor_hours": 1.0,
+              "margin_percent": 68.94,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Reversing Valve Solenoid",
+              "description": "Replace reversing valve solenoid coil only. Includes 1-year labor warranty.",
+              "customer_price": 360.0,
+              "cost": 180.0,
+              "parts_cost": 55.0,
+              "labor_hours": 1.0,
+              "margin_percent": 50.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Defrost Sensor/Thermostat",
+              "description": "Replace defrost sensor or thermostat on heat pump outdoor unit. Includes 1-year labor warranty.",
+              "customer_price": 288.0,
+              "cost": 160.0,
+              "parts_cost": 35.0,
+              "labor_hours": 1.0,
+              "margin_percent": 44.44,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Accumulator",
+              "description": "Replace suction line accumulator. Refrigerant recovery/recharge billed separately. Includes 1-year labor warranty.",
+              "customer_price": 600.0,
+              "cost": 250.0,
+              "parts_cost": 125.0,
+              "labor_hours": 1.0,
+              "margin_percent": 58.33,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Auxiliary Heat",
+          "items": [
+            {
+              "name": "Heat Strip Element - 5kW",
+              "description": "Replace 5kW auxiliary heat strip element. Includes 1-year labor warranty.",
+              "customer_price": 420.0,
+              "cost": 200.0,
+              "parts_cost": 75.0,
+              "labor_hours": 1.0,
+              "margin_percent": 52.38,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Heat Strip Element - 10kW",
+              "description": "Replace 10kW auxiliary heat strip element. Includes 1-year labor warranty.",
+              "customer_price": 480.0,
+              "cost": 220.0,
+              "parts_cost": 95.0,
+              "labor_hours": 1.0,
+              "margin_percent": 54.17,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Heat Strip Assembly - Complete",
+              "description": "Replace complete heat strip assembly with all elements. Includes 1-year labor warranty.",
+              "customer_price": 720.0,
+              "cost": 310.0,
+              "parts_cost": 185.0,
+              "labor_hours": 1.0,
+              "margin_percent": 56.94,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 7
+    },
+    {
+      "category": "Coils",
+      "subcategories": [
+        {
+          "subcategory": "Evaporator",
+          "items": [
+            {
+              "name": "Evaporator Coil - 2 Ton",
+              "description": "Replace 2-ton evaporator coil. Includes refrigerant recovery/recharge. Includes 1-year labor warranty.",
+              "customer_price": 1680.0,
+              "cost": 575.0,
+              "parts_cost": 450.0,
+              "labor_hours": 1.0,
+              "margin_percent": 65.77,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Evaporator Coil - 3 Ton",
+              "description": "Replace 3-ton evaporator coil. Includes refrigerant recovery/recharge. Includes 1-year labor warranty.",
+              "customer_price": 1920.0,
+              "cost": 675.0,
+              "parts_cost": 550.0,
+              "labor_hours": 1.0,
+              "margin_percent": 64.84,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Evaporator Coil - 4 Ton",
+              "description": "Replace 4-ton evaporator coil. Includes refrigerant recovery/recharge. Includes 1-year labor warranty.",
+              "customer_price": 2160.0,
+              "cost": 775.0,
+              "parts_cost": 650.0,
+              "labor_hours": 1.0,
+              "margin_percent": 64.12,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Evaporator Coil - 5 Ton",
+              "description": "Replace 5-ton evaporator coil. Includes refrigerant recovery/recharge. Includes 1-year labor warranty.",
+              "customer_price": 2400.0,
+              "cost": 875.0,
+              "parts_cost": 750.0,
+              "labor_hours": 1.0,
+              "margin_percent": 63.54,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Condenser",
+          "items": [
+            {
+              "name": "Condenser Coil Replacement 2-3 Ton",
+              "description": "",
+              "customer_price": 1800.0,
+              "cost": 675.0,
+              "parts_cost": 550.0,
+              "labor_hours": 1.0,
+              "margin_percent": 62.5,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Condenser Coil Replacement 3.5-5 Ton",
+              "description": "",
+              "customer_price": 2200.0,
+              "cost": 875.0,
+              "parts_cost": 750.0,
+              "labor_hours": 1.0,
+              "margin_percent": 60.23,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 6
+    },
+    {
+      "category": "Drain",
+      "subcategories": [
+        {
+          "subcategory": "Cleaning",
+          "items": [
+            {
+              "name": "Condensate Drain Flush - Basic",
+              "description": "Flush and clear primary condensate drain and trap; add biocide tabs. Includes 1-year labor warranty.",
+              "customer_price": 180.0,
+              "cost": 54.88,
+              "parts_cost": 8.0,
+              "labor_hours": 0.375,
+              "margin_percent": 69.51,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Condensate Drain Clearing - Clogged",
+              "description": "Clear severely clogged drain line with nitrogen or wet/dry vac. Includes 1-year labor warranty.",
+              "customer_price": 264.0,
+              "cost": 140.0,
+              "parts_cost": 15.0,
+              "labor_hours": 1.0,
+              "margin_percent": 46.97,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Components",
+          "items": [
+            {
+              "name": "Float Switch / Safety Switch",
+              "description": "Install float safety switch to shut system down in case of condensate overflow. Includes 1-year labor warranty.",
+              "customer_price": 264.0,
+              "cost": 113.12,
+              "parts_cost": 35.0,
+              "labor_hours": 0.625,
+              "margin_percent": 57.15,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Condensate Pump",
+              "description": "Replace condensate pump for systems where gravity drain is not possible. Includes 1-year labor warranty.",
+              "customer_price": 420.0,
+              "cost": 210.0,
+              "parts_cost": 85.0,
+              "labor_hours": 1.0,
+              "margin_percent": 50.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Drain Pan - Primary",
+              "description": "Replace primary condensate drain pan. Includes 1-year labor warranty.",
+              "customer_price": 540.0,
+              "cost": 200.0,
+              "parts_cost": 75.0,
+              "labor_hours": 1.0,
+              "margin_percent": 62.96,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Drain Pan - Secondary/Auxiliary",
+              "description": "Replace secondary/auxiliary drain pan under air handler. Includes 1-year labor warranty.",
+              "customer_price": 420.0,
+              "cost": 180.0,
+              "parts_cost": 55.0,
+              "labor_hours": 1.0,
+              "margin_percent": 57.14,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Condensate Pan Treatment Tabs",
+              "description": "Install pan treatment tabs to inhibit algae growth and odors. 6-month supply. Includes 1-year labor warranty.",
+              "customer_price": 96.0,
+              "cost": 39.25,
+              "parts_cost": 8.0,
+              "labor_hours": 0.25,
+              "margin_percent": 59.11,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 7
+    },
+    {
+      "category": "Line Set",
+      "subcategories": [
+        {
+          "subcategory": "Repair",
+          "items": [
+            {
+              "name": "Line Set Insulation Repair (up to 10 ft)",
+              "description": "Replace deteriorated insulation on refrigerant line set up to 10 ft. Includes 1-year labor warranty.",
+              "customer_price": 300.0,
+              "cost": 150.0,
+              "parts_cost": 25.0,
+              "labor_hours": 1.0,
+              "margin_percent": 50.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Line Set Insulation Repair (per additional ft)",
+              "description": "Additional line set insulation beyond 10 ft. Per foot.",
+              "customer_price": 18.0,
+              "cost": 128.0,
+              "parts_cost": 3.0,
+              "labor_hours": 1.0,
+              "margin_percent": -611.11,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Replace",
+          "items": [
+            {
+              "name": "Line Set Replacement (up to 25 ft)",
+              "description": "Replace refrigerant line set up to 25 ft with new copper and insulation. Includes evacuation. Includes 1-year labor warranty.",
+              "customer_price": 960.0,
+              "cost": 300.0,
+              "parts_cost": 175.0,
+              "labor_hours": 1.0,
+              "margin_percent": 68.75,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Line Set Replacement (per additional ft)",
+              "description": "Additional line set length beyond 25 ft. Per foot. Includes labor and materials.",
+              "customer_price": 36.0,
+              "cost": 137.0,
+              "parts_cost": 12.0,
+              "labor_hours": 1.0,
+              "margin_percent": -280.56,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 4
+    },
+    {
+      "category": "Safety",
+      "subcategories": [
+        {
+          "subcategory": "Detection",
+          "items": [
+            {
+              "name": "Carbon Monoxide Detector",
+              "description": "Install hardwired or plug-in carbon monoxide detector. Recommended for all gas systems. Includes 1-year labor warranty.",
+              "customer_price": 156.0,
+              "cost": 160.0,
+              "parts_cost": 35.0,
+              "labor_hours": 1.0,
+              "margin_percent": -2.56,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Smoke/CO Combination Detector",
+              "description": "Install combination smoke and carbon monoxide detector. Includes 1-year labor warranty.",
+              "customer_price": 204.0,
+              "cost": 117.5,
+              "parts_cost": 55.0,
+              "labor_hours": 0.5,
+              "margin_percent": 42.4,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Combustible Gas Detector",
+              "description": "Install natural gas/propane leak detector near furnace or water heater. Includes 1-year labor warranty.",
+              "customer_price": 180.0,
+              "cost": 107.5,
+              "parts_cost": 45.0,
+              "labor_hours": 0.5,
+              "margin_percent": 40.28,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "CO Detector",
+              "description": "",
+              "customer_price": 156.0,
+              "cost": 62.5,
+              "parts_cost": 0.0,
+              "labor_hours": 0.5,
+              "margin_percent": 59.94,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Gas Detector",
+              "description": "",
+              "customer_price": 180.0,
+              "cost": 62.5,
+              "parts_cost": 0.0,
+              "labor_hours": 0.5,
+              "margin_percent": 65.28,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Smoke/CO Combo",
+              "description": "",
+              "customer_price": 204.0,
+              "cost": 62.5,
+              "parts_cost": 0.0,
+              "labor_hours": 0.5,
+              "margin_percent": 69.36,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "A2L Leak Detector",
+              "description": "",
+              "customer_price": 295.0,
+              "cost": 93.75,
+              "parts_cost": 0.0,
+              "labor_hours": 0.75,
+              "margin_percent": 68.22,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Refrigerant Leak Detector Installation",
+              "description": "",
+              "customer_price": 295.0,
+              "cost": 188.75,
+              "parts_cost": 95.0,
+              "labor_hours": 0.75,
+              "margin_percent": 36.02,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 8
+    },
+    {
+      "category": "Ductwork",
+      "subcategories": [
+        {
+          "subcategory": "Repair",
+          "items": [
+            {
+              "name": "Duct Repair - Minor (per section)",
+              "description": "Repair disconnected, damaged, or crushed flex duct (single section). Includes 1-year labor warranty.",
+              "customer_price": 264.0,
+              "cost": 160.0,
+              "parts_cost": 35.0,
+              "labor_hours": 1.0,
+              "margin_percent": 39.39,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Duct Repair - Major (per section)",
+              "description": "Major duct repair including replacement of damaged section up to 10 ft. Includes 1-year labor warranty.",
+              "customer_price": 420.0,
+              "cost": 325.0,
+              "parts_cost": 75.0,
+              "labor_hours": 2.0,
+              "margin_percent": 22.62,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Duct Sealing - Aerosol (Aeroseal)",
+              "description": "Seal duct leaks with Aeroseal or similar aerosol sealing technology. Whole system treatment.",
+              "customer_price": 2400.0,
+              "cost": 1350.0,
+              "parts_cost": 850.0,
+              "labor_hours": 4.0,
+              "margin_percent": 43.75,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Duct Sealing - Manual (per connection)",
+              "description": "Manually seal duct connection with mastic and tape. Per joint/connection. Includes 1-year labor warranty.",
+              "customer_price": 84.0,
+              "cost": 74.5,
+              "parts_cost": 12.0,
+              "labor_hours": 0.5,
+              "margin_percent": 11.31,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Install",
+          "items": [
+            {
+              "name": "Flex Duct Run - New (per 10 ft)",
+              "description": "Install new insulated flex duct run up to 10 ft with connections. Includes 1-year labor warranty.",
+              "customer_price": 300.0,
+              "cost": 190.0,
+              "parts_cost": 65.0,
+              "labor_hours": 1.0,
+              "margin_percent": 36.67,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Hard Pipe Duct (per linear ft)",
+              "description": "Install rigid metal ductwork. Per linear foot. Includes 1-year labor warranty.",
+              "customer_price": 48.0,
+              "cost": 77.5,
+              "parts_cost": 15.0,
+              "labor_hours": 0.5,
+              "margin_percent": -61.46,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Supply Vent / Register - New",
+              "description": "Install new supply vent/register including duct connection. Includes 1-year labor warranty.",
+              "customer_price": 324.0,
+              "cost": 190.0,
+              "parts_cost": 65.0,
+              "labor_hours": 1.0,
+              "margin_percent": 41.36,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Return Air Drop - New",
+              "description": "Install new return air drop with grille. Includes 1-year labor warranty.",
+              "customer_price": 480.0,
+              "cost": 282.5,
+              "parts_cost": 95.0,
+              "labor_hours": 1.5,
+              "margin_percent": 41.15,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Plenum - Supply or Return",
+              "description": "Fabricate and install sheet metal plenum. Includes 1-year labor warranty.",
+              "customer_price": 540.0,
+              "cost": 375.0,
+              "parts_cost": 125.0,
+              "labor_hours": 2.0,
+              "margin_percent": 30.56,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Components",
+          "items": [
+            {
+              "name": "Register/Grille Replacement",
+              "description": "Replace damaged or outdated supply or return register/grille. Standard sizes. Includes 1-year labor warranty.",
+              "customer_price": 120.0,
+              "cost": 87.5,
+              "parts_cost": 25.0,
+              "labor_hours": 0.5,
+              "margin_percent": 27.08,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Damper - Manual",
+              "description": "Install manual balancing damper in duct run. Includes 1-year labor warranty.",
+              "customer_price": 180.0,
+              "cost": 97.5,
+              "parts_cost": 35.0,
+              "labor_hours": 0.5,
+              "margin_percent": 45.83,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Damper - Motorized Zone",
+              "description": "Install motorized zone damper. Includes 1-year labor warranty.",
+              "customer_price": 420.0,
+              "cost": 250.0,
+              "parts_cost": 125.0,
+              "labor_hours": 1.0,
+              "margin_percent": 40.48,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Service",
+          "items": [
+            {
+              "name": "Duct Cleaning - Standard Home",
+              "description": "Complete air duct cleaning for standard home (up to 10 vents). Includes main trunk and returns.",
+              "customer_price": 480.0,
+              "cost": 462.5,
+              "parts_cost": 150.0,
+              "labor_hours": 2.5,
+              "margin_percent": 3.65,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Duct Cleaning - Per Additional Vent",
+              "description": "Additional vent cleaning beyond 10 vents. Per vent.",
+              "customer_price": 48.0,
+              "cost": 24.5,
+              "parts_cost": 12.0,
+              "labor_hours": 0.1,
+              "margin_percent": 48.96,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Air Balance",
+              "description": "Measure and adjust airflow throughout system for balanced distribution. Includes written report.",
+              "customer_price": 600.0,
+              "cost": 375.0,
+              "parts_cost": 125.0,
+              "labor_hours": 2.0,
+              "margin_percent": 37.5,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 15
+    },
+    {
+      "category": "Exhaust Fans",
+      "subcategories": [
+        {
+          "subcategory": "Bathroom",
+          "items": [
+            {
+              "name": "Bathroom Exhaust Fan - Standard",
+              "description": "Replace bathroom exhaust fan with standard CFM unit. Includes 1-year labor warranty.",
+              "customer_price": 324.0,
+              "cost": 190.0,
+              "parts_cost": 65.0,
+              "labor_hours": 1.0,
+              "margin_percent": 41.36,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Bathroom Exhaust Fan - Quiet/Premium",
+              "description": "Replace bathroom exhaust fan with quiet, premium unit. Includes 1-year labor warranty.",
+              "customer_price": 420.0,
+              "cost": 271.25,
+              "parts_cost": 115.0,
+              "labor_hours": 1.25,
+              "margin_percent": 35.42,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Bathroom Fan with Light/Heater",
+              "description": "Replace bath fan with combination light and/or heater unit. Includes 1-year labor warranty.",
+              "customer_price": 540.0,
+              "cost": 290.0,
+              "parts_cost": 165.0,
+              "labor_hours": 1.0,
+              "margin_percent": 46.3,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Exhaust Fan Trim Cover",
+              "description": "",
+              "customer_price": 57.0,
+              "cost": 31.25,
+              "parts_cost": 0.0,
+              "labor_hours": 0.25,
+              "margin_percent": 45.18,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": true
+            }
+          ]
+        },
+        {
+          "subcategory": "Kitchen",
+          "items": [
+            {
+              "name": "Range Hood - Standard",
+              "description": "Install or replace standard range hood exhaust. Includes 1-year labor warranty.",
+              "customer_price": 480.0,
+              "cost": 332.5,
+              "parts_cost": 145.0,
+              "labor_hours": 1.5,
+              "margin_percent": 30.73,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Range Hood - Premium/Ductless",
+              "description": "Install premium or ductless range hood. Includes 1-year labor warranty.",
+              "customer_price": 660.0,
+              "cost": 412.5,
+              "parts_cost": 225.0,
+              "labor_hours": 1.5,
+              "margin_percent": 37.5,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Whole House",
+          "items": [
+            {
+              "name": "Whole House Fan",
+              "description": "Install whole house ventilation fan in attic. For evening cooling. Includes 1-year labor warranty.",
+              "customer_price": 1440.0,
+              "cost": 860.0,
+              "parts_cost": 485.0,
+              "labor_hours": 3.0,
+              "margin_percent": 40.28,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Attic",
+          "items": [
+            {
+              "name": "Attic Fan - Solar",
+              "description": "Install solar-powered attic ventilation fan. Includes 1-year labor warranty.",
+              "customer_price": 720.0,
+              "cost": 475.0,
+              "parts_cost": 225.0,
+              "labor_hours": 2.0,
+              "margin_percent": 34.03,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Attic Fan - Electric",
+              "description": "Install electric attic ventilation fan with thermostat. Includes 1-year labor warranty.",
+              "customer_price": 600.0,
+              "cost": 425.0,
+              "parts_cost": 175.0,
+              "labor_hours": 2.0,
+              "margin_percent": 29.17,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Dryer",
+          "items": [
+            {
+              "name": "Dryer Vent Cleaning",
+              "description": "Clean dryer vent from dryer to exterior. Fire prevention service.",
+              "customer_price": 95.0,
+              "cost": 87.5,
+              "parts_cost": 25.0,
+              "labor_hours": 0.5,
+              "margin_percent": 7.89,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": true
+            },
+            {
+              "name": "Dryer Vent Reroute/Replacement",
+              "description": "Replace or reroute dryer vent with rigid metal duct. Up to 15 ft. Includes 1-year labor warranty.",
+              "customer_price": 420.0,
+              "cost": 335.0,
+              "parts_cost": 85.0,
+              "labor_hours": 2.0,
+              "margin_percent": 20.24,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 11
+    },
+    {
+      "category": "Maintenance Plans",
+      "subcategories": [
+        {
+          "subcategory": "Premium",
+          "items": [
+            {
+              "name": "Premium Protection Plan (1 System)",
+              "description": "Premium plan including 2 tune-ups, parts discount, extended labor warranty, priority emergency service. Single system.",
+              "customer_price": 480.0,
+              "cost": 200.0,
+              "parts_cost": 200.0,
+              "labor_hours": 0.0,
+              "margin_percent": 58.33,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Premium Protection Plan (1 System)",
+              "description": "Premium plan including 2 tune-ups, parts discount, extended labor warranty, priority emergency service. Single system.",
+              "customer_price": 480.0,
+              "cost": 200.0,
+              "parts_cost": 200.0,
+              "labor_hours": 0.0,
+              "margin_percent": 58.33,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Annual",
+          "items": [
+            {
+              "name": "Polar Club - Annual (1 System)",
+              "description": "Annual maintenance plan including 2 tune-ups, priority scheduling, 15% repair discount, no diagnostic fees. Single system.",
+              "customer_price": 288.0,
+              "cost": 120.0,
+              "parts_cost": 120.0,
+              "labor_hours": 0.0,
+              "margin_percent": 58.33,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Polar Club - Annual (2 Systems)",
+              "description": "Annual maintenance plan for two HVAC systems. All Polar Club benefits.",
+              "customer_price": 456.0,
+              "cost": 190.0,
+              "parts_cost": 190.0,
+              "labor_hours": 0.0,
+              "margin_percent": 58.33,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Polar Club - Annual (Additional System)",
+              "description": "Add additional system to existing Polar Club membership.",
+              "customer_price": 168.0,
+              "cost": 70.0,
+              "parts_cost": 70.0,
+              "labor_hours": 0.0,
+              "margin_percent": 58.33,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 5
+    },
+    {
+      "category": "Inspections",
+      "subcategories": [
+        {
+          "subcategory": "Real Estate",
+          "items": [
+            {
+              "name": "Pre-Purchase HVAC Inspection",
+              "description": "Comprehensive HVAC inspection for home buyers. Written report with photos and recommendations.",
+              "customer_price": 240.0,
+              "cost": 256.25,
+              "parts_cost": 100.0,
+              "labor_hours": 1.25,
+              "margin_percent": -6.77,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Pre-Sale HVAC Inspection",
+              "description": "HVAC inspection and certification for home sellers. Written report.",
+              "customer_price": 216.0,
+              "cost": 246.25,
+              "parts_cost": 90.0,
+              "labor_hours": 1.25,
+              "margin_percent": -14.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Buyer/Seller HVAC Inspection",
+              "description": "",
+              "customer_price": 225.0,
+              "cost": 246.25,
+              "parts_cost": 90.0,
+              "labor_hours": 1.25,
+              "margin_percent": -9.44,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Specialty",
+          "items": [
+            {
+              "name": "Combustion Safety Test",
+              "description": "Complete combustion analysis including CO levels, gas pressure, and draft. For gas appliances.",
+              "customer_price": 216.0,
+              "cost": 201.25,
+              "parts_cost": 45.0,
+              "labor_hours": 1.25,
+              "margin_percent": 6.83,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Duct Leakage Test",
+              "description": "Duct blaster test to measure duct leakage. Written report with recommendations.",
+              "customer_price": 360.0,
+              "cost": 282.5,
+              "parts_cost": 95.0,
+              "labor_hours": 1.5,
+              "margin_percent": 21.53,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Load Calculation (Manual J)",
+              "description": "Perform Manual J load calculation for proper system sizing. Required for new installations.",
+              "customer_price": 360.0,
+              "cost": 345.0,
+              "parts_cost": 95.0,
+              "labor_hours": 2.0,
+              "margin_percent": 4.17,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Duct Cleaning Inspection",
+              "description": "Ensure your home\u2019s air stays clean and healthy with our Duct Cleaning Inspection. We thoroughly assess your ductwork for dust, debris, and buildup, helping improve air quality, HVAC efficiency, and comfort while identifying potential issues early.",
+              "customer_price": 0.0,
+              "cost": 175.0,
+              "parts_cost": 50.0,
+              "labor_hours": 1.0,
+              "margin_percent": 0.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": true
+            }
+          ]
+        }
+      ],
+      "item_count": 7
+    },
+    {
+      "category": "Miscellaneous",
+      "subcategories": [
+        {
+          "subcategory": "Labor",
+          "items": [
+            {
+              "name": "Standard Labor Rate (per hour)",
+              "description": "Standard labor rate for repairs and installations. Per hour after first hour.",
+              "customer_price": 150.0,
+              "cost": 65.0,
+              "parts_cost": 65.0,
+              "labor_hours": 0.0,
+              "margin_percent": 56.67,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Apprentice/Helper Labor (per hour)",
+              "description": "Helper or apprentice labor rate. Per hour.",
+              "customer_price": 90.0,
+              "cost": 35.0,
+              "parts_cost": 35.0,
+              "labor_hours": 0.0,
+              "margin_percent": 61.11,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Equipment",
+          "items": [
+            {
+              "name": "Equipment Rental - Recovery Machine",
+              "description": "Rental of refrigerant recovery machine for DIY contractors.",
+              "customer_price": 120.0,
+              "cost": 40.0,
+              "parts_cost": 40.0,
+              "labor_hours": 0.0,
+              "margin_percent": 66.67,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Crane Service - Standard",
+              "description": "Standard crane service for rooftop equipment. Up to 2 hours.",
+              "customer_price": 420.0,
+              "cost": 200.0,
+              "parts_cost": 200.0,
+              "labor_hours": 0.0,
+              "margin_percent": 52.38,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Crane Service - Extended",
+              "description": "Extended crane service for difficult access or heavy equipment.",
+              "customer_price": 720.0,
+              "cost": 350.0,
+              "parts_cost": 350.0,
+              "labor_hours": 0.0,
+              "margin_percent": 51.39,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Permits",
+          "items": [
+            {
+              "name": "Permit Fee - Standard",
+              "description": "Pull permit for standard HVAC installation (changeout).",
+              "customer_price": 180.0,
+              "cost": 85.0,
+              "parts_cost": 85.0,
+              "labor_hours": 0.0,
+              "margin_percent": 52.78,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Permit Fee - New Construction",
+              "description": "Pull permit for new construction HVAC installation.",
+              "customer_price": 300.0,
+              "cost": 150.0,
+              "parts_cost": 150.0,
+              "labor_hours": 0.0,
+              "margin_percent": 50.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Disposal",
+          "items": [
+            {
+              "name": "Equipment Disposal Fee",
+              "description": "Disposal of old HVAC equipment (per unit). EPA-compliant refrigerant recovery included.",
+              "customer_price": 120.0,
+              "cost": 107.5,
+              "parts_cost": 45.0,
+              "labor_hours": 0.5,
+              "margin_percent": 10.42,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Travel",
+          "items": [
+            {
+              "name": "Extended Travel Fee (per mile over 25)",
+              "description": "Travel fee for service calls beyond 25-mile radius. Per mile.",
+              "customer_price": 3.0,
+              "cost": 1.5,
+              "parts_cost": 1.5,
+              "labor_hours": 0.0,
+              "margin_percent": 50.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        },
+        {
+          "subcategory": "Drywall",
+          "items": [
+            {
+              "name": "Drywall Repair - Small (up to 12 in)",
+              "description": "Repair small drywall opening after HVAC work. Texture match. Includes 1-year labor warranty.",
+              "customer_price": 180.0,
+              "cost": 160.0,
+              "parts_cost": 35.0,
+              "labor_hours": 1.0,
+              "margin_percent": 11.11,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Drywall Repair - Large (over 12 in)",
+              "description": "Repair larger drywall opening after HVAC work. Texture match. Includes 1-year labor warranty.",
+              "customer_price": 360.0,
+              "cost": 325.0,
+              "parts_cost": 75.0,
+              "labor_hours": 2.0,
+              "margin_percent": 9.72,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 11
+    },
+    {
+      "category": "Estimates",
+      "subcategories": [
+        {
+          "subcategory": "",
+          "items": [
+            {
+              "name": "Free Estimate",
+              "description": "Our Free Estimate service provides a no-obligation, expert assessment of your heating and cooling needs. Get honest recommendations and transparent pricing, so you can make informed decisions for your home\u2019s comfort\u2014at no cost to you!",
+              "customer_price": 0.0,
+              "cost": 0.0,
+              "parts_cost": 0.0,
+              "labor_hours": 0.0,
+              "margin_percent": 0.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": true
+            }
+          ]
+        }
+      ],
+      "item_count": 1
+    },
+    {
+      "category": "Electrical Bundles",
+      "subcategories": [
+        {
+          "subcategory": "",
+          "items": [
+            {
+              "name": "Panel Replacement",
+              "description": "",
+              "customer_price": 5200.0,
+              "cost": 0.0,
+              "parts_cost": 0.0,
+              "labor_hours": 0.0,
+              "margin_percent": 100.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 1
+    },
+    {
+      "category": "Polar Packages",
+      "subcategories": [
+        {
+          "subcategory": "",
+          "items": [
+            {
+              "name": "Polar Peak",
+              "description": "Maintenance package tier",
+              "customer_price": 89.0,
+              "cost": 156.25,
+              "parts_cost": 0.0,
+              "labor_hours": 1.25,
+              "margin_percent": -75.56,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Polar Plus",
+              "description": "Maintenance package tier",
+              "customer_price": 289.0,
+              "cost": 312.5,
+              "parts_cost": 0.0,
+              "labor_hours": 2.5,
+              "margin_percent": -8.13,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Polar Premium",
+              "description": "Maintenance package tier",
+              "customer_price": 469.0,
+              "cost": 468.75,
+              "parts_cost": 0.0,
+              "labor_hours": 3.75,
+              "margin_percent": 0.05,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Polar Platinum",
+              "description": "Maintenance package tier",
+              "customer_price": 879.0,
+              "cost": 687.5,
+              "parts_cost": 0.0,
+              "labor_hours": 5.5,
+              "margin_percent": 21.79,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Polar Pinnacle",
+              "description": "Maintenance package tier",
+              "customer_price": 1289.0,
+              "cost": 875.0,
+              "parts_cost": 0.0,
+              "labor_hours": 7.0,
+              "margin_percent": 32.12,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 5
+    },
+    {
+      "category": "Service Fees",
+      "subcategories": [
+        {
+          "subcategory": "",
+          "items": [
+            {
+              "name": "After-Hours/Emergency Service Fee",
+              "description": "",
+              "customer_price": 195.0,
+              "cost": 95.0,
+              "parts_cost": 95.0,
+              "labor_hours": 0.0,
+              "margin_percent": 51.28,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            },
+            {
+              "name": "Weekend/Holiday Service Surcharge",
+              "description": "",
+              "customer_price": 250.0,
+              "cost": 125.0,
+              "parts_cost": 125.0,
+              "labor_hours": 0.0,
+              "margin_percent": 50.0,
+              "unit": "Each",
+              "taxable": false,
+              "online_booking_enabled": false
+            }
+          ]
+        }
+      ],
+      "item_count": 2
+    }
+  ]
+}

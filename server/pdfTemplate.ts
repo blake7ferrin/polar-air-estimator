@@ -31,7 +31,7 @@ interface EstimateData {
 
 function getInstallLabel(installType: string | null): string {
   if (!installType) return "HVAC System Installation";
-  const found = INSTALL_TYPES.find(t => t.value === installType);
+  const found = INSTALL_TYPES.find(t => t.id === installType);
   return found ? found.label : "HVAC System Installation";
 }
 
@@ -59,17 +59,19 @@ function renderOptionSection(
   // Build component rows
   const rows: string[] = [];
   rows.push(detailRow("System Type", equip.systemType));
-  if (equip.condenserModel) rows.push(detailRow("Outdoor Unit", equip.condenserModel));
+  const condenserModel = equip.condenser || equip.condenserModel;
+  if (condenserModel) rows.push(detailRow("Outdoor Unit", condenserModel));
   if (equip.airHandler) rows.push(detailRow("Indoor Unit", equip.airHandler));
   if (equip.evapCoil) rows.push(detailRow("Evap Coil", equip.evapCoil));
-  if (equip.furnaceModel) rows.push(detailRow("Furnace", equip.furnaceModel));
+  const furnaceModel = equip.furnace || equip.furnaceModel;
+  if (furnaceModel) rows.push(detailRow("Furnace", furnaceModel));
 
   // Capacity row (estimate based on tonnage)
   const btuCooling = equip.tonnage * 12000;
   rows.push(detailRow("Capacity", `${btuCooling.toLocaleString()} BTU Cooling`));
 
   // Efficiency row
-  let effStr = `<strong>${equip.seer2} SEER2</strong>`;
+  let effStr = equip.seer2 ? `<strong>${equip.seer2} SEER2</strong>` : `<strong>${equip.tierClass?.toUpperCase() ?? 'N/A'}</strong>`;
   if (equip.eer2) effStr += ` &nbsp;|&nbsp; ${equip.eer2} EER2`;
   if (equip.hspf2) effStr += ` &nbsp;|&nbsp; ${equip.hspf2} HSPF2`;
   rows.push(detailRow("Efficiency", effStr));

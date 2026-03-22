@@ -14,6 +14,18 @@ export interface EquipmentDescription {
   sellingPoints: string[];
 }
 
+function deriveStaging(item: PricebookItem): string {
+  // Derive staging from tier description
+  const tier = (item.tier || item.tierClass || "").toUpperCase();
+  if (tier.includes("INVERTER") || tier.includes("MODULATING") || tier.includes("VARIABLE SPEED") || tier.includes("Z-SERIES") || tier.includes("X-SERIES")) {
+    return "Variable-Speed Inverter";
+  }
+  if (tier.includes("2 STAGE") || tier.includes("TWO STAGE") || tier.includes("COMMUNICATING") || tier.includes("Y-SERIES")) {
+    return "Two-Stage";
+  }
+  return "Single-Stage";
+}
+
 function getStagingBenefits(staging: string): string {
   const s = staging.toLowerCase();
   if (s.includes("variable") || s.includes("inverter")) {
@@ -26,28 +38,32 @@ function getStagingBenefits(staging: string): string {
 }
 
 function getRefrigerantNote(item: PricebookItem): string {
-  const cat = (item.category || "").toLowerCase();
-  if (cat.includes("454b") || cat.includes("r-454b")) {
-    return "Uses R-454B refrigerant — the next-generation, low-GWP (global warming potential) refrigerant that meets upcoming EPA regulations. This system is future-proof and won't face refrigerant phase-out issues.";
+  const ref = (item.refrigerant || "").toUpperCase();
+  const cat = (item.category || item.originalCategory || "").toLowerCase();
+  if (ref.includes("454B") || cat.includes("454b") || ref.includes("R-454")) {
+    return "Uses R-454B refrigerant — the next-generation, low-GWP (global warming potential) A2L refrigerant that meets upcoming EPA regulations. This system is future-proof and won't face refrigerant phase-out issues.";
   }
-  return "Uses R-410A refrigerant — the current industry standard. Widely available and well-supported by all HVAC suppliers.";
+  if (ref.includes("R-32") || ref.includes("32")) {
+    return "Uses R-32 refrigerant — a low-GWP A2L refrigerant with excellent efficiency characteristics and a minimal environmental footprint.";
+  }
+  return "Uses R-454B refrigerant — the next-generation A2L refrigerant. Future-proof and EPA compliant.";
 }
 
-function getEnergySavings(seer2: number, tonnage: number): string {
-  // Rough annual savings estimate vs a 14 SEER2 baseline
+function getEnergySavings(seer2: number | null, tonnage: number): string {
+  if (!seer2) return "Meets current minimum efficiency standards. Reliable cooling at a competitive price point.";
   const baselineSeer = 14;
   if (seer2 <= baselineSeer) {
     return "Meets current minimum efficiency standards. Reliable cooling at a competitive price point.";
   }
   const savingsPercent = Math.round(((seer2 - baselineSeer) / baselineSeer) * 100);
-  const annualCoolCost = Math.round(1200 * (tonnage / 3)); // rough AZ cooling cost baseline
+  const annualCoolCost = Math.round(1200 * (tonnage / 3));
   const annualSavings = Math.round(annualCoolCost * (savingsPercent / 100));
   return `At ${seer2} SEER2, this system is approximately ${savingsPercent}% more efficient than a baseline 14 SEER2 unit. In Arizona's climate, that could save roughly $${annualSavings}/year on cooling costs for a ${tonnage}-ton system.`;
 }
 
-function getTierSellingPoints(tierClass: string, item: PricebookItem): string[] {
+function getTierSellingPoints(tierClass: string, item: PricebookItem, staging: string): string[] {
   const points: string[] = [];
-  const staging = item.staging.toLowerCase();
+  const s = staging.toLowerCase();
 
   if (tierClass === "entry") {
     points.push("Best value — quality equipment at the most competitive price");
@@ -56,7 +72,7 @@ function getTierSellingPoints(tierClass: string, item: PricebookItem): string[] 
     if (item.is25cEligible) points.push("Qualifies for federal 25C energy efficiency tax credit");
   } else if (tierClass === "mid") {
     points.push("Best balance of performance, efficiency, and value");
-    if (staging.includes("two") || staging.includes("2-stage")) {
+    if (s.includes("two") || s.includes("2-stage")) {
       points.push("Two-stage operation for quieter, more comfortable cooling");
     }
     points.push("Higher SEER2 rating means lower monthly energy bills");
@@ -64,7 +80,7 @@ function getTierSellingPoints(tierClass: string, item: PricebookItem): string[] 
     if (item.is25cEligible) points.push("Qualifies for up to $2,000 federal 25C tax credit");
   } else {
     points.push("Top-of-the-line efficiency and comfort technology");
-    if (staging.includes("variable") || staging.includes("inverter")) {
+    if (s.includes("variable") || s.includes("inverter")) {
       points.push("Variable-speed inverter technology — the quietest, most efficient option available");
       points.push("Precise temperature control within 0.5°F of setpoint");
     }
@@ -77,7 +93,7 @@ function getTierSellingPoints(tierClass: string, item: PricebookItem): string[] 
 }
 
 export function getEquipmentDescription(item: PricebookItem, tierClass: string): EquipmentDescription {
-  const staging = item.staging;
+  const staging = deriveStaging(item);
   const seer2 = item.seer2;
   const tonnage = item.tonnage;
 
@@ -91,16 +107,22 @@ export function getEquipmentDescription(item: PricebookItem, tierClass: string):
   }
 
   const features: string[] = [];
-  features.push(`${seer2} SEER2 efficiency rating`);
+  if (seer2) features.push(`${seer2} SEER2 efficiency rating`);
   if (item.eer2) features.push(`${item.eer2} EER2`);
   if (item.hspf2) features.push(`${item.hspf2} HSPF2 (heating)`);
   features.push(`${staging} operation`);
-  const cat = (item.category || "").toLowerCase();
-  features.push(cat.includes("454b") ? "R-454B refrigerant (next-gen)" : "R-410A refrigerant");
-  if (item.condenserModel) features.push(`Condenser: ${item.condenserModel}`);
-  if (item.airHandler) features.push(`Air Handler: ${item.airHandler}`);
+  // Refrigerant
+  const ref = item.refrigerant || "R-454B";
+  features.push(`${ref} refrigerant (A2L — next-gen)`);
+  // Models
+  const cond = item.condenser || item.condenserModel;
+  if (cond) features.push(`Condenser: ${cond}`);
+  const ah = item.airHandler;
+  if (ah) features.push(`Air Handler: ${ah}`);
   if (item.evapCoil) features.push(`Evap Coil: ${item.evapCoil}`);
-  if (item.furnaceModel) features.push(`Furnace: ${item.furnaceModel}`);
+  const furn = item.furnace || item.furnaceModel;
+  if (furn) features.push(`Furnace: ${furn}`);
+  if (item.modelNumber) features.push(`Model: ${item.modelNumber}`);
 
   return {
     headline,
@@ -108,6 +130,6 @@ export function getEquipmentDescription(item: PricebookItem, tierClass: string):
     comfortBenefits: getStagingBenefits(staging),
     energySavings: getEnergySavings(seer2, tonnage),
     refrigerantNote: getRefrigerantNote(item),
-    sellingPoints: getTierSellingPoints(tierClass, item),
+    sellingPoints: getTierSellingPoints(tierClass, item, staging),
   };
 }

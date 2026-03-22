@@ -81,3 +81,16 @@
 - [x] Integrate AI chat editor on EstimateView page (Edit with AI button)
 - [x] AI chat should accept natural language requests to modify estimate data
 - [x] AI chat should update estimate and show refreshed version after changes
+- [x] Convert Excel equipment catalog to JSON data module (353 items, 7 categories, SKU price resolution)
+- [x] Build install pricebook data module (4 install types, 26 add-ons, material packages)
+- [x] Build repair pricebook data module (267 items, 30 categories)
+- [x] Rewrite pricing engine with exact formula: equipment + 9% tax + labor ($185/hr crew rate) + materials ($202 or $265) + add-ons, divide by 0.60
+- [x] Implement Good/Better/Best auto-selection from real catalog tiers (entry/mid/premium by SEER2)
+- [x] Update equipment selector to use real catalog data (filter by category, system type, tonnage)
+- [x] Update add-ons section with all 26 real add-on items from install pricebook
+- [x] AI auto-suggest add-ons based on photo analysis (tight attic, bad ductwork, etc.)
+- [x] Add repair estimate capability with repair pricebook item selection
+- [x] Update pricing display and PDF generation to use new pricing structure
+- [x] Write tests for new pricing engine with real data
+- [x] Filter equipment catalog to A2L refrigerants only (R-454B and R-32) — exclude all R-410A equipment
+- [x] Exclude all Day & Night equipment — AC Pro brand only
