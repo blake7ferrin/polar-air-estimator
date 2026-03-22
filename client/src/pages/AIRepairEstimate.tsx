@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import {
   ArrowLeft, ArrowRight, Camera, Loader2, Wrench, User,
   CheckCircle2, Plus, Minus, X, Trash2, FileText, Sparkles,
-  AlertCircle, ChevronDown, ChevronUp, Edit3
+  AlertCircle, ChevronDown, ChevronUp, Edit3, ImagePlus
 } from "lucide-react";
 import CustomerInfoScanner, { type ScannedCustomerInfo } from "@/components/CustomerInfoScanner";
 import { LOGO_WHITE } from "../../../shared/logos";
@@ -86,6 +86,7 @@ export default function AIRepairEstimate() {
   // Photos
   const [photos, setPhotos] = useState<string[]>([]); // base64 data URLs
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const photoCameraRef = useRef<HTMLInputElement>(null);
 
   // Tech notes
   const [techNotes, setTechNotes] = useState("");
@@ -324,26 +325,47 @@ export default function AIRepairEstimate() {
                 )}
 
                 {photos.length === 0 && (
-                  <button
-                    onClick={() => photoInputRef.current?.click()}
-                    className="w-full border-2 border-dashed border-[#4472C4]/40 rounded-xl p-6 flex flex-col items-center gap-3 hover:border-[#4472C4] hover:bg-blue-50 transition-colors"
-                  >
+                  <div className="w-full border-2 border-dashed border-[#4472C4]/40 rounded-xl p-6 flex flex-col items-center gap-4">
                     <div className="w-14 h-14 bg-[#2B5797]/10 rounded-full flex items-center justify-center">
                       <Camera className="h-7 w-7 text-[#2B5797]" />
                     </div>
                     <div className="text-center">
                       <p className="font-semibold text-sm text-[#2B5797]">Upload Unit Photos</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">Tap to add photos from camera or gallery</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">Add photos from camera or your photo library</p>
                     </div>
-                  </button>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => photoCameraRef.current?.click()}
+                        className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#4472C4]/40 text-xs font-medium text-[#2B5797] hover:bg-blue-50 transition-colors"
+                      >
+                        <Camera className="h-3.5 w-3.5" /> Camera
+                      </button>
+                      <button
+                        onClick={() => photoInputRef.current?.click()}
+                        className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#4472C4]/40 text-xs font-medium text-[#2B5797] hover:bg-blue-50 transition-colors"
+                      >
+                        <ImagePlus className="h-3.5 w-3.5" /> Gallery
+                      </button>
+                    </div>
+                  </div>
                 )}
 
+                {/* Camera-only input */}
+                <input
+                  ref={photoCameraRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  capture="environment"
+                  className="hidden"
+                  onChange={handleAddPhoto}
+                />
+                {/* Gallery/file input */}
                 <input
                   ref={photoInputRef}
                   type="file"
                   accept="image/*"
                   multiple
-                  capture="environment"
                   className="hidden"
                   onChange={handleAddPhoto}
                 />

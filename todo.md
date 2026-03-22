@@ -144,3 +144,8 @@
 - [x] Route repair path selection to appropriate flow
 - [x] Add duct cleaning status tracking (Mark as Sent/Accepted/Declined) to DuctCleaningView (was already implemented)
 - [x] Build repair estimate PDF template with Good/Better/Best tiers
+- [x] Fix photo upload inputs to accept both camera and library/file uploads (remove capture-only restriction) — all pages: AI repair wizard, install inspection, duct cleaning, document scanner
+- [x] Fix PDF preview modal z-index/overlay so no page content bleeds through
+- [x] Fix PDF preview modal to use solid background (no transparency)
+- [x] Fix PDF display on mobile: use native PDF viewer (Open in new tab) instead of iframe
+- [x] Ensure Download button triggers proper file download
