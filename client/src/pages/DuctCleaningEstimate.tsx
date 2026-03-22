@@ -13,6 +13,7 @@ import {
   Loader2, Check, Wind, AlertTriangle, Star, Shield, Sparkles,
   FileText, Download
 } from "lucide-react";
+import CustomerInfoScanner, { type ScannedCustomerInfo } from "@/components/CustomerInfoScanner";
 import { LOGO_WHITE } from "../../../shared/logos";
 import {
   calculateDuctCleaningPricing,
@@ -55,6 +56,13 @@ export default function DuctCleaningEstimate() {
   const [smokerHousehold, setSmokerHousehold] = useState(false);
   const [neverBeenCleaned, setNeverBeenCleaned] = useState(false);
   const [onsiteInspection, setOnsiteInspection] = useState(false);
+
+  const handleScanned = (info: ScannedCustomerInfo) => {
+    if (info.name) setCustomerName(info.name);
+    if (info.address) setCustomerAddress(info.address);
+    if (info.phone) setCustomerPhone(info.phone);
+    if (info.email) setCustomerEmail(info.email);
+  };
 
   // Selection
   const [selectedTier, setSelectedTier] = useState<string | null>(null);
@@ -185,6 +193,7 @@ export default function DuctCleaningEstimate() {
             <h2 className="text-lg font-bold text-[#2B5797] flex items-center gap-2">
               <User className="h-5 w-5" /> Customer Information
             </h2>
+            <CustomerInfoScanner onScanned={handleScanned} />
             <Card>
               <CardContent className="p-4 space-y-3">
                 <div>

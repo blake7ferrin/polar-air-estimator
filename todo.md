@@ -103,3 +103,13 @@
 - [x] Implement auto-recommend logic (post-mold → Better/Best, never cleaned + pets → Better)
 - [x] Implement conditional price disclaimer (remote vs on-site/photos)
 - [x] Write tests for duct cleaning pricing engine
+- [x] Fix repair pricebook showing no items (should have 267 items across 30 categories)
+- [x] Add AI invoice/photo scanner for customer info to Repair estimate flow
+- [x] Add AI invoice/photo scanner for customer info to Duct Cleaning estimate flow
+- [x] Fix repair pricebook require() bug (ES modules — use static import instead)
+- [x] Build reusable CustomerInfoScanner component (broad AI prompt for any document type)
+- [x] Scanner supports: invoices, work orders, text screenshots, email screenshots, Housecall Pro screenshots, any image with customer info
+- [x] Prominent scanner UI: camera icon button, clear label, helper subtitle, visually stands out
+- [x] Integrate scanner into Repair estimate customer info step
+- [x] Integrate scanner into Duct Cleaning estimate customer info step
+- [x] Update Install estimate scanner to match new prominent UI style

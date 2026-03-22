@@ -8,6 +8,7 @@ import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
 import { ArrowLeft, Search, Plus, Minus, Wrench, User, FileText, Loader2, X, DollarSign } from "lucide-react";
+import CustomerInfoScanner, { type ScannedCustomerInfo } from "@/components/CustomerInfoScanner";
 import { LOGO_WHITE } from "../../../shared/logos";
 
 interface RepairItem {
@@ -38,6 +39,13 @@ export default function RepairEstimate() {
   const [customerAddress, setCustomerAddress] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
+
+  const handleScanned = (info: ScannedCustomerInfo) => {
+    if (info.name) setCustomerName(info.name);
+    if (info.address) setCustomerAddress(info.address);
+    if (info.phone) setCustomerPhone(info.phone);
+    if (info.email) setCustomerEmail(info.email);
+  };
   const [notes, setNotes] = useState("");
 
   // Item selection
@@ -150,6 +158,7 @@ export default function RepairEstimate() {
             <h2 className="font-bold text-sm text-[#2B5797] flex items-center gap-2">
               <User className="h-4 w-4" /> Customer Info
             </h2>
+            <CustomerInfoScanner onScanned={handleScanned} />
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2">
                 <Label className="text-xs">Customer Name</Label>

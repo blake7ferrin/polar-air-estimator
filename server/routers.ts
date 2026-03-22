@@ -11,6 +11,7 @@ import { createEstimate, getEstimateByShareId, getAllEstimates, updateEstimate, 
 import { generateEstimatePdfHtml } from "./pdfTemplate";
 import { generateInspectionPdfHtml } from "./inspectionPdfTemplate";
 import pricebookData from "../shared/pricebook.json";
+import repairPricebookData from "../shared/repair_pricebook.json";
 import {
   calculatePricing,
   calculateMonthlyPayment,
@@ -104,7 +105,7 @@ export const appRouter = router({
             messages: [
               {
                 role: "system",
-                content: `You are an expert at reading HVAC work orders, invoices, service tickets, and customer documents. Extract customer contact information from the provided photo and return it as JSON with these exact fields: name (customer full name), address (full service address), phone (phone number), email (email address). If you cannot determine a field, use null.`,
+                content: `You are an expert at extracting customer contact information from any type of document or screenshot. This includes but is not limited to: HVAC work orders, invoices, service tickets, text message screenshots, email screenshots, Housecall Pro screenshots, CRM screenshots, customer profiles, business cards, handwritten notes, or any image containing customer details. Extract the customer contact information and return it as JSON with these exact fields: name (customer full name), address (full service address including city and state), phone (phone number), email (email address). Look carefully at all text in the image — customer info may appear in headers, sidebars, message threads, or any part of the document. If you cannot determine a field, use null.`,
               },
               {
                 role: "user",
@@ -684,7 +685,7 @@ Rate 5=Excellent, 4=Good, 3=Fair, 2=Poor, 1=Critical. Only rate components you c
   // ============ Repair Estimates ============
   repair: router({
     getItems: publicProcedure.query(() => {
-      const repairPricebook = require("../shared/repair_pricebook.json");
+      const repairPricebook = repairPricebookData as { categories: Array<{ category: string; subcategories: Array<{ subcategory: string; items: Array<{ name: string; description?: string; customer_price: number; unit?: string }> }> }> };
       const items: Array<{ name: string; description: string; customer_price: number; unit: string; category: string; subcategory: string }> = [];
       for (const cat of repairPricebook.categories) {
         for (const sub of cat.subcategories) {

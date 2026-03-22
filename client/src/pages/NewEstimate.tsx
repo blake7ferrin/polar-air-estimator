@@ -21,6 +21,7 @@ import {
 import { getEquipmentDescription, type EquipmentDescription } from "../../../shared/equipmentDescriptions";
 
 import { LOGO_WHITE } from "../../../shared/logos";
+import CustomerInfoScanner from "@/components/CustomerInfoScanner";
 
 /**
  * Compress an image blob to max 1024px on longest side using canvas.
@@ -493,38 +494,13 @@ export default function NewEstimate() {
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-foreground">Customer Information</h2>
 
-            {/* Photo scan option */}
-            <Card className="border-dashed border-2 border-[#4472C4]/30 bg-[#E8EFF7]/30">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="h-10 w-10 rounded-full bg-[#2B5797]/10 flex items-center justify-center">
-                    <Camera className="h-5 w-5 text-[#2B5797]" />
-                  </div>
-                  <div>
-                    <p className="font-semibold text-sm">Scan Work Order / Invoice</p>
-                    <p className="text-xs text-muted-foreground">AI will extract customer info from the photo</p>
-                  </div>
-                </div>
-
-                {customerPhotoPreview && (
-                  <div className="relative mb-3">
-                    <img src={customerPhotoPreview} alt="Document" className="w-full max-h-32 object-cover rounded-lg" />
-                    <button onClick={() => setCustomerPhotoPreview(null)} className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-1"><X className="h-3 w-3" /></button>
-                  </div>
-                )}
-
-                {analyzingCustomer ? (
-                  <div className="flex items-center gap-2 text-sm text-[#2B5797]"><Loader2 className="h-4 w-4 animate-spin" /> Analyzing document...</div>
-                ) : (
-                  <div className="flex gap-2">
-                    <input ref={customerCameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleCustomerPhotoUpload} />
-                    <input ref={customerGalleryRef} type="file" accept="image/*" className="hidden" onChange={handleCustomerPhotoUpload} />
-                    <Button variant="outline" size="sm" className="gap-1.5" onClick={() => customerCameraRef.current?.click()}><Camera className="h-3.5 w-3.5" /> Camera</Button>
-                    <Button variant="outline" size="sm" className="gap-1.5" onClick={() => customerGalleryRef.current?.click()}><ImagePlus className="h-3.5 w-3.5" /> Gallery</Button>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            {/* Photo scan option — reusable scanner */}
+            <CustomerInfoScanner onScanned={(info) => {
+              if (info.name) setCustomerName(info.name);
+              if (info.address) setCustomerAddress(info.address);
+              if (info.phone) setCustomerPhone(info.phone);
+              if (info.email) setCustomerEmail(info.email);
+            }} />
 
             {/* Manual entry fields */}
             <div className="space-y-3">
