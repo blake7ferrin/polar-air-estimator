@@ -725,12 +725,13 @@ Rate 5=Excellent, 4=Good, 3=Fair, 2=Poor, 1=Critical. Only rate components you c
         techNotes: z.string().optional(),
       }))
       .mutation(async ({ input }) => {
-        // Build compact catalog for the AI (exclude $0 replacement items)
+        // Build compact catalog for the AI (exclude $0 replacement items and non-repair categories)
         type RepairPricebookData = { categories: Array<{ category: string; subcategories: Array<{ subcategory: string; items: Array<{ name: string; description?: string; customer_price: number; unit?: string }> }> }> };
         const pb = repairPricebookData as RepairPricebookData;
+        const skipCategories = new Set(["Replacement / Installation", "Maintenance Plans", "Estimates", "Polar Packages", "Commercial Service", "Electrical Bundles"]);
         const catalogLines: string[] = [];
         for (const cat of pb.categories) {
-          if (cat.category === "Replacement / Installation") continue;
+          if (skipCategories.has(cat.category)) continue;
           for (const sub of cat.subcategories) {
             for (const item of sub.items) {
               if (item.customer_price > 0) {
@@ -741,37 +742,46 @@ Rate 5=Excellent, 4=Good, 3=Fair, 2=Poor, 1=Critical. Only rate components you c
         }
         const catalogText = catalogLines.join("\n");
 
-        const systemPrompt = `You are an expert HVAC diagnostic technician. Given photos of a unit and/or tech notes, you must generate three repair estimate tiers (Good, Better, Best) by selecting items ONLY from the provided repair pricebook catalog.
+        const systemPrompt = `You are a senior HVAC field technician building a repair estimate for a customer. You have been given photos of the unit and/or tech notes from the diagnosing technician. Your job is to build three repair tiers (Good, Better, Best) using ONLY items from the pricebook catalog below.
 
-CATALOG FORMAT: ItemName|Price|Category
-Each line is: name|price|category
+## TIER DEFINITIONS (follow these strictly):
 
-RULES:
-- Good = minimum fix to address the immediate symptom (band-aid approach, cheapest)
-- Better = proper repair fixing the root cause (recommended option)
-- Best = full repair + preventive maintenance on related components (premium)
-- ONLY use item names that EXACTLY match names in the catalog
-- Each tier must have 1-6 line items with qty (usually 1)
-- Include a brief diagnosis summary (2-3 sentences)
-- Include equipment info if visible in photos
+**GOOD — Band-Aid Fix:**
+Address ONLY the immediate symptom that was identified. This is the minimum work needed to get the system running today. Do NOT add inspections, cleaning, or unrelated items. Typically 1-3 items. Example: if a capacitor failed, Good = just the capacitor replacement.
 
-CATALOG:
+**BETTER — Proper Root Cause Repair (RECOMMENDED):**
+Fix the actual root cause properly. Include the primary repair plus any directly related components that caused or were caused by the failure (e.g., if a capacitor failed and stressed the motor, include both). Include a diagnostic fee if appropriate. Typically 2-4 items. This should be the option you'd recommend to a homeowner who wants it done right.
+
+**BEST — Full Repair + Targeted Preventive Maintenance:**
+Everything in Better, plus preventive maintenance items that are SPECIFICALLY relevant to the identified problem and the equipment's age/condition. Only add items that make logical sense given what you observed — do NOT pad with random items. For older units (8+ years), consider adding refrigerant check, coil cleaning, or drain maintenance if relevant. Typically 3-6 items.
+
+## CRITICAL RULES:
+- ONLY use item names that EXACTLY match names in the catalog (copy them verbatim)
+- The unitPrice for each item MUST match the catalog price exactly
+- Do NOT invent items not in the catalog
+- Do NOT add "Air Balance" or unrelated services unless the tech notes specifically mention airflow issues
+- Do NOT add the same item to multiple tiers unless qty changes
+- Good tier items should be a SUBSET of Better; Better items should be a SUBSET of Best (build up, don't swap out)
+- If you cannot identify the specific problem from the photos/notes, say so in the diagnosis and build tiers around the most likely cause based on symptoms described
+- The diagnosis should be 2-3 sentences: what the problem is, what caused it, and what the risk is if left unrepaired
+
+## CATALOG (ItemName|Price|Category):
 ${catalogText}`;
 
         const userContent: Array<{ type: string; text?: string; image_url?: { url: string; detail: string } }> = [];
         if (input.images && input.images.length > 0) {
-          userContent.push({ type: "text", text: "Here are the photos of the unit/problem area:" });
-          for (const img of input.images.slice(0, 4)) {
-            userContent.push({ type: "image_url", image_url: { url: img, detail: "auto" } });
+          userContent.push({ type: "text", text: `Here are ${input.images.length} photo(s) of the unit and/or problem area. Look carefully at the data plate, visible components, and any obvious damage or wear:` });
+          for (const img of input.images.slice(0, 8)) {
+            userContent.push({ type: "image_url", image_url: { url: img, detail: "high" } });
           }
         }
         if (input.techNotes) {
-          userContent.push({ type: "text", text: `Tech notes: ${input.techNotes}` });
+          userContent.push({ type: "text", text: `Technician's diagnostic notes:\n${input.techNotes}` });
         }
-        if (userContent.length === 0) {
-          userContent.push({ type: "text", text: "No photos or notes provided. Generate a generic diagnostic estimate for a common AC issue." });
+        if (!input.images?.length && !input.techNotes) {
+          userContent.push({ type: "text", text: "No photos or notes provided. Build a generic estimate for a common residential AC issue (capacitor failure on a mid-age unit)." });
         }
-        userContent.push({ type: "text", text: "Generate the Good/Better/Best repair estimate tiers using only items from the catalog." });
+        userContent.push({ type: "text", text: "Based on the photos and/or tech notes above, generate the Good/Better/Best repair estimate tiers. Use ONLY items from the catalog, match prices exactly, and follow the tier definitions strictly." });
 
         const result = await invokeVisionLLM({
           messages: [
@@ -874,7 +884,7 @@ ${catalogText}`;
               },
             },
           },
-          max_tokens: 2048,
+          max_tokens: 3000,
         });
 
         const content = result.choices[0]?.message?.content;

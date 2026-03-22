@@ -110,8 +110,8 @@ export default function AIRepairEstimate() {
 
   const handleAddPhoto = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    if (photos.length + files.length > 6) {
-      toast.error("Maximum 6 photos allowed");
+    if (photos.length + files.length > 20) {
+      toast.error("Maximum 20 photos allowed");
       return;
     }
     for (const file of files) {
@@ -133,14 +133,18 @@ export default function AIRepairEstimate() {
     setStep("analyzing");
     try {
       const result = await analyzeMutation.mutateAsync({
-        images: photos,
+        images: photos.slice(0, 8), // send up to 8 photos to AI
         techNotes: techNotes || undefined,
       });
-      setAiResult(result as AIRepairResult);
+      const parsed = result as AIRepairResult;
+      // Defensive: ensure items arrays are always arrays
+      const safeItems = (tier: { items?: RepairLineItem[] } | null | undefined): RepairLineItem[] =>
+        Array.isArray(tier?.items) ? tier!.items : [];
+      setAiResult(parsed);
       setEditedTiers({
-        good: (result as AIRepairResult).good.items,
-        better: (result as AIRepairResult).better.items,
-        best: (result as AIRepairResult).best.items,
+        good: safeItems(parsed?.good),
+        better: safeItems(parsed?.better),
+        best: safeItems(parsed?.best),
       });
       setStep("review");
     } catch (err) {
@@ -178,7 +182,7 @@ export default function AIRepairEstimate() {
 
   const handleSave = useCallback(async () => {
     if (!editedTiers || !aiResult) return;
-    const items = editedTiers[selectedTier];
+    const items = editedTiers[selectedTier] ?? [];
     if (items.length === 0) {
       toast.error("Add at least one item to the estimate");
       return;
@@ -186,13 +190,13 @@ export default function AIRepairEstimate() {
     setSaving(true);
     try {
       const total = tierTotal(items);
-      const mapItems = (arr: RepairLineItem[]) => arr.map(i => ({ name: i.name, qty: i.qty, unitPrice: i.unitPrice, total: i.unitPrice * i.qty, category: i.category }));
+      const mapItems = (arr: RepairLineItem[] | undefined) => (arr ?? []).map(i => ({ name: i.name || "Item", qty: i.qty || 1, unitPrice: i.unitPrice || 0, total: (i.unitPrice || 0) * (i.qty || 1), category: i.category || "Miscellaneous" }));
       const estimate = await createMutation.mutateAsync({
         customerName: customerName || undefined,
         customerAddress: customerAddress || undefined,
         customerPhone: customerPhone || undefined,
         customerEmail: customerEmail || undefined,
-        diagnosis: aiResult.diagnosis,
+        diagnosis: aiResult.diagnosis || undefined,
         selectedTier,
         goodItems: mapItems(editedTiers.good),
         betterItems: mapItems(editedTiers.better),
@@ -312,7 +316,7 @@ export default function AIRepairEstimate() {
                         </button>
                       </div>
                     ))}
-                    {photos.length < 6 && (
+                    {photos.length < 20 && (
                       <button
                         onClick={() => photoInputRef.current?.click()}
                         className="aspect-square rounded-lg border-2 border-dashed border-gray-300 flex flex-col items-center justify-center gap-1 hover:border-[#4472C4] hover:bg-blue-50 transition-colors"
@@ -372,7 +376,7 @@ export default function AIRepairEstimate() {
 
                 {photos.length > 0 && (
                   <p className="text-xs text-center text-muted-foreground">
-                    {photos.length}/6 photos added
+                    {photos.length}/20 photos added
                   </p>
                 )}
               </CardContent>
@@ -456,7 +460,19 @@ export default function AIRepairEstimate() {
         )}
 
         {/* ─── STEP: REVIEW ─── */}
-        {step === "review" && aiResult && editedTiers && (
+        {step === "review" && (!aiResult || !editedTiers || !aiResult.good || !aiResult.better || !aiResult.best) && (
+          <Card className="border-red-200 bg-red-50">
+            <CardContent className="p-4 flex flex-col items-center gap-3 py-8">
+              <AlertCircle className="h-8 w-8 text-red-400" />
+              <p className="text-sm text-red-700 font-semibold">AI returned an incomplete response</p>
+              <p className="text-xs text-red-600 text-center">The AI couldn't generate all three repair tiers. Please go back and try again with more specific tech notes or additional photos.</p>
+              <Button variant="outline" onClick={() => setStep("notes")} className="text-xs">
+                <ArrowLeft className="h-3.5 w-3.5 mr-1" /> Back to Notes
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+        {step === "review" && aiResult && editedTiers && aiResult.good && aiResult.better && aiResult.best && (
           <>
             {/* Diagnosis summary */}
             <Card className="border-[#2B5797]/20 bg-[#2B5797]/5">
@@ -586,9 +602,9 @@ export default function AIRepairEstimate() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="font-bold text-sm text-[#2B5797]">
-                      {aiResult[selectedTier].label} — ${tierTotal(editedTiers[selectedTier]).toLocaleString()}
+                      {aiResult[selectedTier]?.label ?? selectedTier.charAt(0).toUpperCase() + selectedTier.slice(1)} — ${tierTotal(editedTiers[selectedTier] ?? []).toLocaleString()}
                     </p>
-                    <p className="text-xs text-muted-foreground">{editedTiers[selectedTier].length} item{editedTiers[selectedTier].length !== 1 ? "s" : ""} selected</p>
+                    <p className="text-xs text-muted-foreground">{(editedTiers[selectedTier] ?? []).length} item{(editedTiers[selectedTier] ?? []).length !== 1 ? "s" : ""} selected</p>
                   </div>
                   <Badge className="bg-[#2B5797] text-white text-xs">{selectedTier.toUpperCase()}</Badge>
                 </div>

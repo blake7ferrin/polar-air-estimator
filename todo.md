@@ -149,3 +149,14 @@
 - [x] Fix PDF preview modal to use solid background (no transparency)
 - [x] Fix PDF display on mobile: use native PDF viewer (Open in new tab) instead of iframe
 - [x] Ensure Download button triggers proper file download
+
+## Repair Estimate Fixes (Session 3)
+
+- [x] Create RepairEstimateView page (/repair/:shareId) with proper repair data rendering
+- [x] Add /repair/:shareId route to App.tsx
+- [x] Increase AI repair photo limit from 6 to 20
+- [x] Improve AI repair prompt: smarter Good/Better/Best differentiation, use tech notes + photos to identify actual problem
+- [x] Add defensive null checks on all .map() calls in repair flow (AIRepairEstimate.tsx)
+- [x] Fix AI repair: Good = band-aid fix only, Better = proper root cause fix, Best = full repair + preventive maintenance
+- [x] Pass up to 8 photos (not 4) to AI for analysis
+- [x] Update Home dashboard to navigate to /repair/:shareId for repair estimates

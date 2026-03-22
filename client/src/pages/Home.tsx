@@ -323,14 +323,21 @@ export default function Home() {
                   {(estimates as Estimate[]).map((est) => {
                     const statusKey = est.status || "draft";
                     const statusInfo = STATUS_CONFIG[statusKey] || STATUS_CONFIG.draft;
+                    const isRepair = est.installType === "repair" || est.systemType === "Repair";
+                    const viewPath = isRepair ? `/repair/${est.shareId}` : `/estimate/${est.shareId}`;
 
                     return (
                       <Card key={est.id} className="hover:shadow-md transition-shadow">
                         <CardContent className="p-3">
                           <div className="flex items-center gap-3">
+                            {isRepair && (
+                              <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-amber-100 cursor-pointer" onClick={() => navigate(viewPath)}>
+                                <Wrench className="h-3.5 w-3.5 text-amber-600" />
+                              </div>
+                            )}
                             <div
                               className="flex-1 min-w-0 cursor-pointer"
-                              onClick={() => navigate(`/estimate/${est.shareId}`)}
+                              onClick={() => navigate(viewPath)}
                             >
                               <div className="flex items-center gap-2 mb-0.5">
                                 <h4 className="text-sm font-semibold truncate">{est.customerName || "Unnamed"}</h4>
