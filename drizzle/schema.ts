@@ -166,3 +166,26 @@ export const ductCleaningEstimates = mysqlTable("ductCleaningEstimates", {
 
 export type DuctCleaningEstimate = typeof ductCleaningEstimates.$inferSelect;
 export type InsertDuctCleaningEstimate = typeof ductCleaningEstimates.$inferInsert;
+
+// ============ Generated Documents (PDF tracking) ============
+export const documents = mysqlTable("documents", {
+  id: int("id").autoincrement().primaryKey(),
+
+  // Which estimate this document belongs to
+  estimateId: varchar("estimateId", { length: 32 }).notNull(), // shareId of the estimate
+  estimateType: mysqlEnum("estimateType", ["install", "repair", "duct_cleaning", "inspection"]).notNull(),
+
+  // Customer name for display (denormalized for quick listing)
+  customerName: varchar("customerName", { length: 255 }),
+
+  // The PDF URL (S3/CDN)
+  pdfUrl: text("pdfUrl").notNull(),
+
+  // Human-readable label (e.g. "Good Option", "Better Option", "Full Report")
+  label: varchar("label", { length: 128 }),
+
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Document = typeof documents.$inferSelect;
+export type InsertDocument = typeof documents.$inferInsert;

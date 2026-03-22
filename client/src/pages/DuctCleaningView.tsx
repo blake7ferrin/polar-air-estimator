@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { LOGO_WHITE } from "../../../shared/logos";
 import type { DuctCleaningTier } from "../../../shared/pricing";
+import PdfDocumentsSection from "@/components/PdfPreviewModal";
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; icon: React.ReactNode }> = {
   draft: { label: "Draft", color: "text-gray-600", bg: "bg-gray-100", icon: <FileText className="h-3 w-3" /> },
@@ -53,12 +54,10 @@ export default function DuctCleaningView() {
   });
 
   const generatePdf = trpc.ductCleaning.generatePdf.useMutation({
-    onSuccess: (data) => {
-      window.open(data.url, "_blank");
+    onSuccess: () => {
       utils.ductCleaning.get.invalidate({ shareId: params.shareId });
-      toast.success("Estimate generated");
     },
-    onError: (err) => toast.error(err.message),
+    onError: () => toast.error("Failed to generate PDF"),
   });
 
   const deleteMutation = trpc.ductCleaning.delete.useMutation({
@@ -236,24 +235,16 @@ export default function DuctCleaningView() {
           </Card>
         )}
 
-        {/* Generate PDF */}
-        <Button
-          className="w-full bg-[#2B5797] hover:bg-[#1e3f6e] text-white h-12 text-base font-bold"
-          onClick={() => generatePdf.mutate({ shareId: estimate.shareId })}
-          disabled={generatePdf.isPending}
-        >
-          {generatePdf.isPending ? (
-            <><Loader2 className="h-5 w-5 animate-spin mr-2" /> Generating...</>
-          ) : (
-            <><Download className="h-5 w-5 mr-2" /> Generate & Download Estimate</>
-          )}
-        </Button>
-
-        {estimate.pdfUrl && (
-          <Button variant="outline" className="w-full" onClick={() => window.open(estimate.pdfUrl!, "_blank")}>
-            <FileText className="h-4 w-4 mr-2" /> View Last Generated Estimate
-          </Button>
-        )}
+        {/* PDF Documents Section */}
+        <PdfDocumentsSection
+          estimateId={estimate.shareId}
+          onGenerate={async () => {
+            const result = await generatePdf.mutateAsync({ shareId: estimate.shareId });
+            return { url: result.url };
+          }}
+          generateLabel="Generate Duct Cleaning PDF"
+          isGenerating={generatePdf.isPending}
+        />
       </main>
 
       <footer className="py-3 text-center text-xs text-muted-foreground border-t bg-white">

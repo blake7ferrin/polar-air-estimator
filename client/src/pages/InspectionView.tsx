@@ -9,6 +9,7 @@ import {
 import { toast } from "sonner";
 
 import { LOGO_WHITE } from "../../../shared/logos";
+import PdfDocumentsSection from "@/components/PdfPreviewModal";
 
 const RATING_LABELS = ["", "Critical", "Poor", "Fair", "Good", "Excellent"];
 const RATING_COLORS = ["", "text-red-600 bg-red-50", "text-orange-600 bg-orange-50", "text-amber-600 bg-amber-50", "text-blue-600 bg-blue-50", "text-green-600 bg-green-50"];
@@ -25,22 +26,10 @@ export default function InspectionView() {
 
   const generatePdfMut = trpc.inspection.generatePdf.useMutation();
 
-  const handleDownloadPdf = async () => {
-    if (!report) return;
-    try {
-      const result = await generatePdfMut.mutateAsync({ shareId });
-      // Download the PDF
-      const link = document.createElement("a");
-      link.href = result.url;
-      link.download = `Polar_Air_Inspection_${report.customerName?.replace(/\s+/g, "_") || "Report"}.pdf`;
-      link.target = "_blank";
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      toast.success("PDF downloaded!");
-    } catch (err: any) {
-      toast.error(err.message || "Failed to generate PDF");
-    }
+  const handleGeneratePdf = async () => {
+    if (!report) throw new Error("No report");
+    const result = await generatePdfMut.mutateAsync({ shareId });
+    return { url: result.url };
   };
 
   const handleShare = () => {
@@ -108,14 +97,18 @@ export default function InspectionView() {
       <main className="max-w-lg mx-auto px-4 py-6 space-y-4">
         {/* Actions */}
         <div className="flex gap-2">
-          <Button className="flex-1 bg-[#2B5797] hover:bg-[#1e3f6e]" onClick={handleDownloadPdf} disabled={generatePdfMut.isPending}>
-            {generatePdfMut.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Download className="h-4 w-4 mr-2" />}
-            Download PDF
-          </Button>
           <Button variant="outline" className="flex-1" onClick={handleShare}>
             <Share2 className="h-4 w-4 mr-2" /> Share Link
           </Button>
         </div>
+
+        {/* PDF Documents Section */}
+        <PdfDocumentsSection
+          estimateId={shareId}
+          onGenerate={handleGeneratePdf}
+          generateLabel="Generate Inspection PDF"
+          isGenerating={generatePdfMut.isPending}
+        />
 
         {/* Generate Estimate CTA */}
         <Card className="bg-gradient-to-r from-[#2B5797] to-[#4472C4] text-white border-0">

@@ -16,7 +16,7 @@ import { useLocation } from "wouter";
 import {
   Plus, FileText, Clock, DollarSign, Loader2, ClipboardCheck,
   Trash2, ArrowRight, CheckCircle2, AlertTriangle, XCircle, Star,
-  Send, ThumbsUp, ThumbsDown, Wrench, Wind
+  Send, ThumbsUp, ThumbsDown, Wrench, Wind, FolderOpen
 } from "lucide-react";
 import type { Estimate, InspectionReport, DuctCleaningEstimate } from "../../../drizzle/schema";
 import { LOGO_WHITE } from "../../../shared/logos";
@@ -73,6 +73,13 @@ export default function Home() {
               <span className="text-[10px] opacity-70">Field Tools</span>
             </div>
           </div>
+          <button
+            onClick={() => navigate("/documents")}
+            className="flex items-center gap-1.5 text-xs bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg transition-colors"
+          >
+            <FolderOpen className="h-3.5 w-3.5" />
+            Docs
+          </button>
         </div>
       </header>
 

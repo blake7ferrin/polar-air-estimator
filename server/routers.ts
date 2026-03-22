@@ -5,9 +5,9 @@ import { publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { nanoid } from "nanoid";
 import { invokeLLM } from "./_core/llm";
-import { invokeVisionLLM } from "./visionLLM";
+import { invokeVisionLLM, type VisionMessage } from "./visionLLM";
 import { storagePut } from "./storage";
-import { createEstimate, getEstimateByShareId, getAllEstimates, updateEstimate, deleteEstimate, createInspectionReport, getInspectionReportByShareId, getAllInspectionReports, updateInspectionReport, deleteInspectionReport, createDuctCleaningEstimate, getDuctCleaningEstimateByShareId, getAllDuctCleaningEstimates, updateDuctCleaningEstimate, deleteDuctCleaningEstimate } from "./db";
+import { createEstimate, getEstimateByShareId, getAllEstimates, updateEstimate, deleteEstimate, createInspectionReport, getInspectionReportByShareId, getAllInspectionReports, updateInspectionReport, deleteInspectionReport, createDuctCleaningEstimate, getDuctCleaningEstimateByShareId, getAllDuctCleaningEstimates, updateDuctCleaningEstimate, deleteDuctCleaningEstimate, createDocument, getDocumentsByEstimateId, getAllDocuments, deleteDocument } from "./db";
 import { generateEstimatePdfHtml } from "./pdfTemplate";
 import { generateInspectionPdfHtml } from "./inspectionPdfTemplate";
 import pricebookData from "../shared/pricebook.json";
@@ -414,6 +414,13 @@ Be observant and specific about what you see in the photos. If you see a tight a
         const { url } = await storagePut(fileKey, html, "text/html");
 
         await updateEstimate(estimate.id, { pdfUrl: url, status: "sent" });
+        await createDocument({
+          estimateId: estimate.shareId,
+          estimateType: "install",
+          customerName: estimate.customerName || undefined,
+          pdfUrl: url,
+          label: `Install Estimate — ${estimate.selectedOption ? estimate.selectedOption.charAt(0).toUpperCase() + estimate.selectedOption.slice(1) : "Full"} Option`,
+        });
 
         return { url };
       }),
@@ -677,6 +684,13 @@ Rate 5=Excellent, 4=Good, 3=Fair, 2=Poor, 1=Critical. Only rate components you c
         const { url } = await storagePut(fileKey, html, "text/html");
 
         await updateInspectionReport(report.id, { pdfUrl: url });
+        await createDocument({
+          estimateId: report.shareId,
+          estimateType: "inspection",
+          customerName: report.customerName || undefined,
+          pdfUrl: url,
+          label: "Inspection Report",
+        });
 
         return { url };
       }),
@@ -703,6 +717,176 @@ Rate 5=Excellent, 4=Good, 3=Fair, 2=Poor, 1=Critical. Only rate components you c
       }
       return items;
     }),
+
+    // AI-powered repair analysis: photos + tech notes → Good/Better/Best tiers
+    analyzeRepair: publicProcedure
+      .input(z.object({
+        images: z.array(z.string()).optional(),
+        techNotes: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        // Build compact catalog for the AI (exclude $0 replacement items)
+        type RepairPricebookData = { categories: Array<{ category: string; subcategories: Array<{ subcategory: string; items: Array<{ name: string; description?: string; customer_price: number; unit?: string }> }> }> };
+        const pb = repairPricebookData as RepairPricebookData;
+        const catalogLines: string[] = [];
+        for (const cat of pb.categories) {
+          if (cat.category === "Replacement / Installation") continue;
+          for (const sub of cat.subcategories) {
+            for (const item of sub.items) {
+              if (item.customer_price > 0) {
+                catalogLines.push(`${item.name}|$${item.customer_price}|${cat.category}`);
+              }
+            }
+          }
+        }
+        const catalogText = catalogLines.join("\n");
+
+        const systemPrompt = `You are an expert HVAC diagnostic technician. Given photos of a unit and/or tech notes, you must generate three repair estimate tiers (Good, Better, Best) by selecting items ONLY from the provided repair pricebook catalog.
+
+CATALOG FORMAT: ItemName|Price|Category
+Each line is: name|price|category
+
+RULES:
+- Good = minimum fix to address the immediate symptom (band-aid approach, cheapest)
+- Better = proper repair fixing the root cause (recommended option)
+- Best = full repair + preventive maintenance on related components (premium)
+- ONLY use item names that EXACTLY match names in the catalog
+- Each tier must have 1-6 line items with qty (usually 1)
+- Include a brief diagnosis summary (2-3 sentences)
+- Include equipment info if visible in photos
+
+CATALOG:
+${catalogText}`;
+
+        const userContent: Array<{ type: string; text?: string; image_url?: { url: string; detail: string } }> = [];
+        if (input.images && input.images.length > 0) {
+          userContent.push({ type: "text", text: "Here are the photos of the unit/problem area:" });
+          for (const img of input.images.slice(0, 4)) {
+            userContent.push({ type: "image_url", image_url: { url: img, detail: "auto" } });
+          }
+        }
+        if (input.techNotes) {
+          userContent.push({ type: "text", text: `Tech notes: ${input.techNotes}` });
+        }
+        if (userContent.length === 0) {
+          userContent.push({ type: "text", text: "No photos or notes provided. Generate a generic diagnostic estimate for a common AC issue." });
+        }
+        userContent.push({ type: "text", text: "Generate the Good/Better/Best repair estimate tiers using only items from the catalog." });
+
+        const result = await invokeVisionLLM({
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userContent as VisionMessage["content"] },
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: "repair_estimate",
+              strict: true,
+              schema: {
+                type: "object",
+                properties: {
+                  diagnosis: { type: "string", description: "Brief 2-3 sentence diagnosis summary" },
+                  equipmentInfo: {
+                    type: "object",
+                    properties: {
+                      brand: { type: ["string", "null"] },
+                      model: { type: ["string", "null"] },
+                      serial: { type: ["string", "null"] },
+                      age: { type: ["string", "null"] },
+                      issues: { type: ["string", "null"] },
+                    },
+                    required: ["brand", "model", "serial", "age", "issues"],
+                    additionalProperties: false,
+                  },
+                  good: {
+                    type: "object",
+                    properties: {
+                      label: { type: "string" },
+                      description: { type: "string" },
+                      items: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          properties: {
+                            name: { type: "string" },
+                            qty: { type: "number" },
+                            unitPrice: { type: "number" },
+                            category: { type: "string" },
+                          },
+                          required: ["name", "qty", "unitPrice", "category"],
+                          additionalProperties: false,
+                        },
+                      },
+                    },
+                    required: ["label", "description", "items"],
+                    additionalProperties: false,
+                  },
+                  better: {
+                    type: "object",
+                    properties: {
+                      label: { type: "string" },
+                      description: { type: "string" },
+                      items: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          properties: {
+                            name: { type: "string" },
+                            qty: { type: "number" },
+                            unitPrice: { type: "number" },
+                            category: { type: "string" },
+                          },
+                          required: ["name", "qty", "unitPrice", "category"],
+                          additionalProperties: false,
+                        },
+                      },
+                    },
+                    required: ["label", "description", "items"],
+                    additionalProperties: false,
+                  },
+                  best: {
+                    type: "object",
+                    properties: {
+                      label: { type: "string" },
+                      description: { type: "string" },
+                      items: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          properties: {
+                            name: { type: "string" },
+                            qty: { type: "number" },
+                            unitPrice: { type: "number" },
+                            category: { type: "string" },
+                          },
+                          required: ["name", "qty", "unitPrice", "category"],
+                          additionalProperties: false,
+                        },
+                      },
+                    },
+                    required: ["label", "description", "items"],
+                    additionalProperties: false,
+                  },
+                },
+                required: ["diagnosis", "equipmentInfo", "good", "better", "best"],
+                additionalProperties: false,
+              },
+            },
+          },
+          max_tokens: 2048,
+        });
+
+        const content = result.choices[0]?.message?.content;
+        if (typeof content === "string") {
+          try {
+            return JSON.parse(content);
+          } catch {
+            throw new Error("AI returned invalid JSON");
+          }
+        }
+        throw new Error("AI analysis failed");
+      }),
 
     createEstimate: publicProcedure
       .input(z.object({
@@ -878,7 +1062,37 @@ Rate 5=Excellent, 4=Good, 3=Fair, 2=Poor, 1=Critical. Only rate components you c
         const key = `duct-cleaning-estimates/${estimate.shareId}-${Date.now()}.html`;
         const { url } = await storagePut(key, html, "text/html");
         await updateDuctCleaningEstimate(estimate.id, { pdfUrl: url });
+        await createDocument({
+          estimateId: estimate.shareId,
+          estimateType: "duct_cleaning",
+          customerName: estimate.customerName || undefined,
+          pdfUrl: url,
+          label: `Duct Cleaning — ${estimate.selectedTier ? estimate.selectedTier.charAt(0).toUpperCase() + estimate.selectedTier.slice(1) : "All Options"}`,
+        });
         return { url };
+      }),
+  }),
+
+  // ============ Documents ============
+  documents: router({
+    // List all documents (for the central Documents page)
+    list: publicProcedure.query(async () => {
+      return getAllDocuments();
+    }),
+
+    // List documents for a specific estimate
+    listByEstimate: publicProcedure
+      .input(z.object({ estimateId: z.string() }))
+      .query(async ({ input }) => {
+        return getDocumentsByEstimateId(input.estimateId);
+      }),
+
+    // Delete a document record
+    delete: publicProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deleteDocument(input.id);
+        return { success: true };
       }),
   }),
 });

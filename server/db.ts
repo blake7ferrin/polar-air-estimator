@@ -1,6 +1,6 @@
 import { eq, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, estimates, type InsertEstimate, inspectionReports, type InsertInspectionReport, ductCleaningEstimates, type InsertDuctCleaningEstimate } from "../drizzle/schema";
+import { InsertUser, users, estimates, type InsertEstimate, inspectionReports, type InsertInspectionReport, ductCleaningEstimates, type InsertDuctCleaningEstimate, documents, type InsertDocument } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -203,4 +203,37 @@ export async function deleteDuctCleaningEstimate(id: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   await db.delete(ductCleaningEstimates).where(eq(ductCleaningEstimates.id, id));
+}
+
+// ============ Document Helpers ============
+
+export async function createDocument(data: InsertDocument) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.insert(documents).values(data);
+  const result = await db.select().from(documents)
+    .where(eq(documents.estimateId, data.estimateId))
+    .orderBy(desc(documents.createdAt))
+    .limit(1);
+  return result[0];
+}
+
+export async function getDocumentsByEstimateId(estimateId: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(documents)
+    .where(eq(documents.estimateId, estimateId))
+    .orderBy(desc(documents.createdAt));
+}
+
+export async function getAllDocuments() {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(documents).orderBy(desc(documents.createdAt));
+}
+
+export async function deleteDocument(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.delete(documents).where(eq(documents.id, id));
 }

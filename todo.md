@@ -113,3 +113,24 @@
 - [x] Integrate scanner into Repair estimate customer info step
 - [x] Integrate scanner into Duct Cleaning estimate customer info step
 - [x] Update Install estimate scanner to match new prominent UI style
+- [ ] Build AI repair analysis backend endpoint (photos + tech notes → Good/Better/Best tiers from repair pricebook)
+- [ ] AI identifies equipment type, visible issues, component condition from photos
+- [ ] Good tier = minimum fix (band-aid), Better = proper root cause fix, Best = full repair + preventive maintenance
+- [ ] Build AI-powered repair wizard frontend (customer → photos → notes → AI tiers → review)
+- [ ] Photo upload step with AI analysis of unit/problem area
+- [ ] Tech notes field for symptoms, diagnostics, customer complaints
+- [ ] Review step: see all 3 tiers with itemized pricing, add/remove items, adjust quantities, add notes
+- [ ] Build repair estimate PDF template with Good/Better/Best options
+- [ ] Add path selection: AI-Assisted Repair vs Manual Repair on dashboard
+- [ ] Keep existing manual repair flow as alternative option
+- [x] Generate PWA icon sizes (192x192, 512x512, 180x180 Apple touch) from Polar Air logo
+- [x] Generate favicon.ico from logo
+- [x] Upload icons to CDN and update manifest.json with icon references
+- [x] Update index.html with favicon and Apple touch icon links
+- [x] Add documents table to schema (estimateId, estimateType, customerName, pdfUrl, createdAt)
+- [x] Migrate documents table and add DB helpers
+- [x] Update all PDF generation endpoints (install, duct cleaning) to save document records
+- [x] Build PDF preview modal component (in-app viewer with download/share buttons)
+- [x] Show Documents section on each estimate view page (PDF history with timestamps)
+- [x] Build central Documents page accessible from dashboard
+- [x] Clear feedback toast when PDF is generated with link to view it

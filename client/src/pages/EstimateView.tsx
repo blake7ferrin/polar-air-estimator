@@ -12,6 +12,7 @@ import {
 import { calculatePaymentRange, type EstimateOption } from "../../../shared/pricing";
 import { getEquipmentDescription } from "../../../shared/equipmentDescriptions";
 import { LOGO_WHITE } from "../../../shared/logos";
+import PdfDocumentsSection from "@/components/PdfPreviewModal";
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
   draft: { label: "Draft", color: "text-gray-600", bg: "bg-gray-100" },
@@ -46,16 +47,9 @@ export default function EstimateView() {
   const aiEditMutation = trpc.estimates.aiEdit.useMutation();
 
   const handleGeneratePdf = async () => {
-    if (!shareId) return;
-    setGeneratingPdf(true);
-    try {
-      const result = await generatePdfMutation.mutateAsync({ shareId });
-      window.open(result.url, "_blank");
-      toast.success("Estimate PDF generated!");
-    } catch {
-      toast.error("Failed to generate PDF");
-    }
-    setGeneratingPdf(false);
+    if (!shareId) throw new Error("No shareId");
+    const result = await generatePdfMutation.mutateAsync({ shareId });
+    return { url: result.url };
   };
 
   const handleCopyLink = () => {
@@ -238,15 +232,17 @@ export default function EstimateView() {
         )}
 
         {/* Actions */}
+        {/* PDF Documents Section */}
+        {shareId && (
+          <PdfDocumentsSection
+            estimateId={shareId}
+            onGenerate={handleGeneratePdf}
+            generateLabel="Generate Estimate PDF"
+            isGenerating={generatingPdf}
+          />
+        )}
+
         <div className="grid grid-cols-2 gap-3">
-          <Button
-            className="bg-[#2B5797] hover:bg-[#1e3f6e] gap-2 h-12"
-            onClick={handleGeneratePdf}
-            disabled={generatingPdf}
-          >
-            {generatingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
-            Download PDF
-          </Button>
           <Button
             variant="outline"
             className="gap-2 h-12 border-[#2B5797] text-[#2B5797]"
@@ -255,22 +251,20 @@ export default function EstimateView() {
             <Share2 className="h-4 w-4" />
             Share with Customer
           </Button>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <Button variant="outline" className="gap-2" onClick={handleCopyLink}>
+          <Button variant="outline" className="gap-2 h-12" onClick={handleCopyLink}>
             <Copy className="h-4 w-4" />
             Copy Link
           </Button>
-          <Button
-            variant="outline"
-            className="gap-2 border-[#4472C4] text-[#4472C4]"
-            onClick={() => setShowChat(!showChat)}
-          >
-            <MessageSquare className="h-4 w-4" />
-            {showChat ? "Close Chat" : "Edit with AI"}
-          </Button>
         </div>
+
+        <Button
+          variant="outline"
+          className="w-full gap-2 border-[#4472C4] text-[#4472C4]"
+          onClick={() => setShowChat(!showChat)}
+        >
+          <MessageSquare className="h-4 w-4" />
+          {showChat ? "Close Chat" : "Edit with AI"}
+        </Button>
 
         {/* AI Chat Editor */}
         {showChat && (
