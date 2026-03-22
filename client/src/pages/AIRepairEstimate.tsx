@@ -185,13 +185,18 @@ export default function AIRepairEstimate() {
     setSaving(true);
     try {
       const total = tierTotal(items);
+      const mapItems = (arr: RepairLineItem[]) => arr.map(i => ({ name: i.name, qty: i.qty, unitPrice: i.unitPrice, total: i.unitPrice * i.qty, category: i.category }));
       const estimate = await createMutation.mutateAsync({
         customerName: customerName || undefined,
         customerAddress: customerAddress || undefined,
         customerPhone: customerPhone || undefined,
         customerEmail: customerEmail || undefined,
-        notes: `${aiResult.diagnosis}\n\nTier: ${aiResult[selectedTier].label}\n${aiResult[selectedTier].description}`,
-        items: items.map(i => ({ name: i.name, qty: i.qty, unitPrice: i.unitPrice, total: i.unitPrice * i.qty, category: i.category })),
+        diagnosis: aiResult.diagnosis,
+        selectedTier,
+        goodItems: mapItems(editedTiers.good),
+        betterItems: mapItems(editedTiers.better),
+        bestItems: mapItems(editedTiers.best),
+        items: mapItems(items),
         totalPrice: total,
       });
       toast.success("Repair estimate saved!");

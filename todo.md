@@ -113,16 +113,16 @@
 - [x] Integrate scanner into Repair estimate customer info step
 - [x] Integrate scanner into Duct Cleaning estimate customer info step
 - [x] Update Install estimate scanner to match new prominent UI style
-- [ ] Build AI repair analysis backend endpoint (photos + tech notes → Good/Better/Best tiers from repair pricebook)
-- [ ] AI identifies equipment type, visible issues, component condition from photos
-- [ ] Good tier = minimum fix (band-aid), Better = proper root cause fix, Best = full repair + preventive maintenance
-- [ ] Build AI-powered repair wizard frontend (customer → photos → notes → AI tiers → review)
-- [ ] Photo upload step with AI analysis of unit/problem area
-- [ ] Tech notes field for symptoms, diagnostics, customer complaints
-- [ ] Review step: see all 3 tiers with itemized pricing, add/remove items, adjust quantities, add notes
-- [ ] Build repair estimate PDF template with Good/Better/Best options
-- [ ] Add path selection: AI-Assisted Repair vs Manual Repair on dashboard
-- [ ] Keep existing manual repair flow as alternative option
+- [x] Build AI repair analysis backend endpoint (photos + tech notes → Good/Better/Best tiers from repair pricebook)
+- [x] AI identifies equipment type, visible issues, component condition from photos
+- [x] Good tier = minimum fix (band-aid), Better = proper root cause fix, Best = full repair + preventive maintenance
+- [x] Build AI-powered repair wizard frontend (customer → photos → notes → AI tiers → review)
+- [x] Photo upload step with AI analysis of unit/problem area
+- [x] Tech notes field for symptoms, diagnostics, customer complaints
+- [x] Review step: see all 3 tiers with itemized pricing, add/remove items, adjust quantities, add notes
+- [x] Build repair estimate PDF template with Good/Better/Best options
+- [x] Add path selection: AI-Assisted Repair vs Manual Repair on dashboard
+- [x] Keep existing manual repair flow as alternative option
 - [x] Generate PWA icon sizes (192x192, 512x512, 180x180 Apple touch) from Polar Air logo
 - [x] Generate favicon.ico from logo
 - [x] Upload icons to CDN and update manifest.json with icon references
@@ -134,3 +134,13 @@
 - [x] Show Documents section on each estimate view page (PDF history with timestamps)
 - [x] Build central Documents page accessible from dashboard
 - [x] Clear feedback toast when PDF is generated with link to view it
+- [x] Build full AI repair wizard frontend (customer → photos → notes → AI tiers → review/edit)
+- [x] AI repair wizard Step 1: Customer info with document scanner
+- [x] AI repair wizard Step 2: Photo upload for unit/problem photos
+- [x] AI repair wizard Step 3: Tech notes free text field
+- [x] AI repair wizard Step 4: AI generates Good/Better/Best tiers with itemized line items
+- [x] AI repair wizard Step 5: Review/edit — add/remove items, adjust quantities, add notes
+- [x] Build repair path selection screen (AI-Assisted vs Manual)
+- [x] Route repair path selection to appropriate flow
+- [x] Add duct cleaning status tracking (Mark as Sent/Accepted/Declined) to DuctCleaningView (was already implemented)
+- [x] Build repair estimate PDF template with Good/Better/Best tiers

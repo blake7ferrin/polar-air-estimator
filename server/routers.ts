@@ -895,6 +895,29 @@ ${catalogText}`;
         customerPhone: z.string().optional(),
         customerEmail: z.string().optional(),
         notes: z.string().optional(),
+        diagnosis: z.string().optional(),
+        selectedTier: z.enum(["good", "better", "best"]).optional(),
+        goodItems: z.array(z.object({
+          name: z.string(),
+          qty: z.number(),
+          unitPrice: z.number(),
+          total: z.number(),
+          category: z.string(),
+        })).optional(),
+        betterItems: z.array(z.object({
+          name: z.string(),
+          qty: z.number(),
+          unitPrice: z.number(),
+          total: z.number(),
+          category: z.string(),
+        })).optional(),
+        bestItems: z.array(z.object({
+          name: z.string(),
+          qty: z.number(),
+          unitPrice: z.number(),
+          total: z.number(),
+          category: z.string(),
+        })).optional(),
         items: z.array(z.object({
           name: z.string(),
           qty: z.number(),
@@ -906,7 +929,9 @@ ${catalogText}`;
       }))
       .mutation(async ({ input }) => {
         const shareId = nanoid(12);
-        // Store as a regular estimate with repair flag
+        const goodTotal = (input.goodItems || []).reduce((s, i) => s + i.total, 0);
+        const betterTotal = (input.betterItems || []).reduce((s, i) => s + i.total, 0);
+        const bestTotal = (input.bestItems || []).reduce((s, i) => s + i.total, 0);
         const estimate = await createEstimate({
           shareId,
           customerName: input.customerName || null,
@@ -925,10 +950,10 @@ ${catalogText}`;
           addOns: [],
           additionalLaborHours: 0,
           weekendInstall: "none",
-          selectedOption: "good",
-          goodOption: { items: input.items, notes: input.notes || "" },
-          betterOption: null,
-          bestOption: null,
+          selectedOption: input.selectedTier || "good",
+          goodOption: input.goodItems ? { items: input.goodItems, notes: input.diagnosis || "", total: goodTotal } : { items: input.items, notes: input.notes || "" },
+          betterOption: input.betterItems ? { items: input.betterItems, notes: input.diagnosis || "", total: betterTotal } : null,
+          bestOption: input.bestItems ? { items: input.bestItems, notes: input.diagnosis || "", total: bestTotal } : null,
           equipmentCost: 0,
           taxAmount: 0,
           laborCost: 0,
@@ -939,6 +964,25 @@ ${catalogText}`;
           status: "draft",
         });
         return estimate;
+      }),
+
+    generatePdf: publicProcedure
+      .input(z.object({ shareId: z.string() }))
+      .mutation(async ({ input }) => {
+        const estimate = await getEstimateByShareId(input.shareId);
+        if (!estimate) throw new Error("Repair estimate not found");
+        const { generateRepairPdfHtml } = await import("./repairPdfTemplate");
+        const html = generateRepairPdfHtml(estimate);
+        const key = `repair-estimates/${estimate.shareId}-${Date.now()}.html`;
+        const { url } = await storagePut(key, html, "text/html");
+        await updateEstimate(estimate.id, { pdfUrl: url });
+        await createDocument({
+          estimateId: estimate.shareId,
+          estimateType: "repair",
+          customerName: estimate.customerName || "Unnamed",
+          pdfUrl: url,
+        });
+        return { url };
       }),
   }),
 

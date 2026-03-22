@@ -114,7 +114,7 @@ export default function Home() {
 
           <Card
             className="cursor-pointer hover:shadow-lg transition-all border-2 border-transparent hover:border-[#4472C4] group"
-            onClick={() => navigate("/repair")}
+            onClick={() => navigate("/repair-select")}
           >
             <CardContent className="p-3 text-center">
               <div className="w-9 h-9 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center mx-auto mb-1.5 group-hover:scale-110 transition-transform">
