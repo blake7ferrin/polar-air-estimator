@@ -1,0 +1,282 @@
+import { useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { trpc } from "@/lib/trpc";
+import { useLocation, useParams } from "wouter";
+import { toast } from "sonner";
+import {
+  ArrowLeft, Loader2, Check, Star, Shield, Download,
+  Send, ThumbsUp, ThumbsDown, FileText, AlertTriangle,
+  Sparkles, Wind, Trash2
+} from "lucide-react";
+import { LOGO_WHITE } from "../../../shared/logos";
+import type { DuctCleaningTier } from "../../../shared/pricing";
+
+const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; icon: React.ReactNode }> = {
+  draft: { label: "Draft", color: "text-gray-600", bg: "bg-gray-100", icon: <FileText className="h-3 w-3" /> },
+  sent: { label: "Sent", color: "text-blue-700", bg: "bg-blue-100", icon: <Send className="h-3 w-3" /> },
+  accepted: { label: "Accepted", color: "text-green-700", bg: "bg-green-100", icon: <ThumbsUp className="h-3 w-3" /> },
+  declined: { label: "Declined", color: "text-red-700", bg: "bg-red-100", icon: <ThumbsDown className="h-3 w-3" /> },
+};
+
+const TIER_COLORS = {
+  good: { bg: "bg-emerald-50", border: "border-emerald-200", accent: "text-emerald-700", badge: "bg-emerald-100 text-emerald-800", icon: <Check className="h-4 w-4" /> },
+  better: { bg: "bg-blue-50", border: "border-blue-200", accent: "text-blue-700", badge: "bg-blue-100 text-blue-800", icon: <Star className="h-4 w-4" /> },
+  best: { bg: "bg-amber-50", border: "border-amber-200", accent: "text-amber-700", badge: "bg-amber-100 text-amber-800", icon: <Shield className="h-4 w-4" /> },
+};
+
+export default function DuctCleaningView() {
+  const [, navigate] = useLocation();
+  const params = useParams<{ shareId: string }>();
+  const utils = trpc.useUtils();
+
+  const { data: estimate, isLoading } = trpc.ductCleaning.get.useQuery(
+    { shareId: params.shareId || "" },
+    { enabled: !!params.shareId }
+  );
+
+  const updateStatus = trpc.ductCleaning.updateStatus.useMutation({
+    onSuccess: () => {
+      utils.ductCleaning.get.invalidate({ shareId: params.shareId });
+      toast.success("Status updated");
+    },
+  });
+
+  const generatePdf = trpc.ductCleaning.generatePdf.useMutation({
+    onSuccess: (data) => {
+      window.open(data.url, "_blank");
+      utils.ductCleaning.get.invalidate({ shareId: params.shareId });
+      toast.success("Estimate generated");
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const deleteMutation = trpc.ductCleaning.delete.useMutation({
+    onSuccess: () => {
+      toast.success("Estimate deleted");
+      navigate("/");
+    },
+  });
+
+  const [showDelete, setShowDelete] = useState(false);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-[#E8EFF7] to-white">
+        <Loader2 className="h-8 w-8 animate-spin text-[#2B5797]" />
+      </div>
+    );
+  }
+
+  if (!estimate) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-[#E8EFF7] to-white">
+        <p className="text-muted-foreground mb-4">Estimate not found</p>
+        <Button onClick={() => navigate("/")}>Go Home</Button>
+      </div>
+    );
+  }
+
+  const statusKey = estimate.status || "draft";
+  const statusInfo = STATUS_CONFIG[statusKey] || STATUS_CONFIG.draft;
+
+  const goodTier = estimate.goodTier as DuctCleaningTier | null;
+  const betterTier = estimate.betterTier as DuctCleaningTier | null;
+  const bestTier = estimate.bestTier as DuctCleaningTier | null;
+  const tiers = [goodTier, betterTier, bestTier].filter(Boolean) as DuctCleaningTier[];
+
+  const showDisclaimer = !estimate.onsiteInspection && !estimate.hasPhotos;
+
+  const conditions: string[] = [];
+  if (estimate.postMoldRemediation) conditions.push("Post-mold remediation");
+  if (estimate.pets) conditions.push("Pets");
+  if (estimate.recentRenovation) conditions.push("Recent renovation");
+  if (estimate.smokerHousehold) conditions.push("Smoker household");
+  if (estimate.neverBeenCleaned) conditions.push("Never cleaned");
+
+  return (
+    <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#E8EFF7] to-white">
+      {/* Header */}
+      <header className="bg-[#2B5797] text-white sticky top-0 z-50 shadow-md">
+        <div className="container flex items-center justify-between py-3">
+          <button onClick={() => navigate("/")} className="flex items-center gap-1 text-sm opacity-80 hover:opacity-100">
+            <ArrowLeft className="h-4 w-4" /> Dashboard
+          </button>
+          <div className="flex items-center gap-2">
+            <img src={LOGO_WHITE} alt="Polar Air" className="h-6 w-auto" />
+            <span className="font-bold text-sm">Duct Cleaning</span>
+          </div>
+          <div className="w-16" />
+        </div>
+      </header>
+
+      <main className="container py-4 flex-1 max-w-lg mx-auto space-y-4">
+        {/* Customer Info + Status */}
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-start justify-between mb-3">
+              <div>
+                <h2 className="text-lg font-bold">{estimate.customerName || "Unnamed"}</h2>
+                <p className="text-xs text-muted-foreground">{estimate.customerAddress || "No address"}</p>
+                {estimate.customerPhone && <p className="text-xs text-muted-foreground">{estimate.customerPhone}</p>}
+              </div>
+              <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full ${statusInfo.bg} ${statusInfo.color}`}>
+                {statusInfo.icon} {statusInfo.label}
+              </span>
+            </div>
+
+            {/* Property Details */}
+            <div className="bg-gray-50 rounded-lg p-3 mb-3">
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div><span className="text-muted-foreground">Sq Ft:</span> <strong>{(estimate.squareFootage || 0).toLocaleString()}</strong></div>
+                <div><span className="text-muted-foreground">Systems:</span> <strong>{estimate.numSystems}</strong></div>
+                <div><span className="text-muted-foreground">Stories:</span> <strong>{estimate.numStories}</strong></div>
+                <div><span className="text-muted-foreground">Bedrooms:</span> <strong>{estimate.numBedrooms}</strong></div>
+              </div>
+              {conditions.length > 0 && (
+                <div className="mt-2 pt-2 border-t">
+                  <p className="text-[10px] font-medium text-muted-foreground">Conditions: {conditions.join(", ")}</p>
+                </div>
+              )}
+            </div>
+
+            {/* Status Actions */}
+            <div className="flex gap-2 flex-wrap">
+              {statusKey !== "sent" && (
+                <Button size="sm" variant="outline" className="text-xs" onClick={() => updateStatus.mutate({ id: estimate.id, status: "sent" })}>
+                  <Send className="h-3 w-3 mr-1" /> Mark Sent
+                </Button>
+              )}
+              {statusKey !== "accepted" && (
+                <Button size="sm" variant="outline" className="text-xs text-green-700 border-green-200 hover:bg-green-50" onClick={() => updateStatus.mutate({ id: estimate.id, status: "accepted" })}>
+                  <ThumbsUp className="h-3 w-3 mr-1" /> Accepted
+                </Button>
+              )}
+              {statusKey !== "declined" && (
+                <Button size="sm" variant="outline" className="text-xs text-red-700 border-red-200 hover:bg-red-50" onClick={() => updateStatus.mutate({ id: estimate.id, status: "declined" })}>
+                  <ThumbsDown className="h-3 w-3 mr-1" /> Declined
+                </Button>
+              )}
+              <Button size="sm" variant="outline" className="text-xs text-red-600 border-red-200 hover:bg-red-50 ml-auto" onClick={() => setShowDelete(true)}>
+                <Trash2 className="h-3 w-3 mr-1" /> Delete
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Tier Cards */}
+        {tiers.map((tier) => {
+          const colors = TIER_COLORS[tier.tier as keyof typeof TIER_COLORS] || TIER_COLORS.good;
+          const isSelected = estimate.selectedTier === tier.tier;
+          return (
+            <Card key={tier.tier} className={`${colors.bg} ${colors.border} ${isSelected ? "ring-2 ring-[#2B5797]" : ""}`}>
+              <CardContent className="p-4">
+                <div className="flex items-start justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold ${colors.badge}`}>
+                      {colors.icon}
+                      {tier.tier === "good" ? "Good" : tier.tier === "better" ? "Better" : "Best"}
+                    </span>
+                    <span className="text-sm font-semibold text-gray-700">{tier.label}</span>
+                    {tier.recommended && (
+                      <span className="inline-flex items-center gap-0.5 bg-[#2B5797] text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">
+                        <Sparkles className="h-2.5 w-2.5" /> REC
+                      </span>
+                    )}
+                    {isSelected && (
+                      <span className="inline-flex items-center gap-0.5 bg-green-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">
+                        <Check className="h-2.5 w-2.5" /> SELECTED
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-xl font-black text-[#2B5797]">${tier.price.toLocaleString()}</span>
+                </div>
+
+                {tier.modifiers.length > 0 && (
+                  <div className="bg-white/60 rounded-md p-2 mb-2">
+                    {tier.modifiers.map((mod, i) => (
+                      <div key={i} className="flex justify-between text-[10px] text-gray-600">
+                        <span>{mod.label}</span>
+                        <span className="font-medium">+${mod.amount}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="space-y-1">
+                  {tier.includes.map((item, i) => (
+                    <div key={i} className="flex items-start gap-1.5 text-[10px] text-gray-600">
+                      <Check className="h-3 w-3 text-green-500 flex-shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+
+        {/* Disclaimer */}
+        {showDisclaimer && (
+          <Card className="border-amber-200 bg-amber-50">
+            <CardContent className="p-3 flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 text-amber-500 flex-shrink-0 mt-0.5" />
+              <p className="text-xs text-amber-800 italic">*Final pricing is subject to on-site inspection to verify vent count and system layout.</p>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Generate PDF */}
+        <Button
+          className="w-full bg-[#2B5797] hover:bg-[#1e3f6e] text-white h-12 text-base font-bold"
+          onClick={() => generatePdf.mutate({ shareId: estimate.shareId })}
+          disabled={generatePdf.isPending}
+        >
+          {generatePdf.isPending ? (
+            <><Loader2 className="h-5 w-5 animate-spin mr-2" /> Generating...</>
+          ) : (
+            <><Download className="h-5 w-5 mr-2" /> Generate & Download Estimate</>
+          )}
+        </Button>
+
+        {estimate.pdfUrl && (
+          <Button variant="outline" className="w-full" onClick={() => window.open(estimate.pdfUrl!, "_blank")}>
+            <FileText className="h-4 w-4 mr-2" /> View Last Generated Estimate
+          </Button>
+        )}
+      </main>
+
+      <footer className="py-3 text-center text-xs text-muted-foreground border-t bg-white">
+        Polar Air &middot; ROC# 359982 &middot; (480) 788-1624
+      </footer>
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={showDelete} onOpenChange={setShowDelete}>
+        <AlertDialogContent className="max-w-[90vw] sm:max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Duct Cleaning Estimate?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete the estimate for <strong>{estimate.customerName}</strong>? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => deleteMutation.mutate({ id: estimate.id })} className="bg-red-600 hover:bg-red-700 text-white">
+              <Trash2 className="h-4 w-4 mr-1" /> Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

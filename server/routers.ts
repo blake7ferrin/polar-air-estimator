@@ -7,17 +7,20 @@ import { nanoid } from "nanoid";
 import { invokeLLM } from "./_core/llm";
 import { invokeVisionLLM } from "./visionLLM";
 import { storagePut } from "./storage";
-import { createEstimate, getEstimateByShareId, getAllEstimates, updateEstimate, deleteEstimate, createInspectionReport, getInspectionReportByShareId, getAllInspectionReports, updateInspectionReport, deleteInspectionReport } from "./db";
+import { createEstimate, getEstimateByShareId, getAllEstimates, updateEstimate, deleteEstimate, createInspectionReport, getInspectionReportByShareId, getAllInspectionReports, updateInspectionReport, deleteInspectionReport, createDuctCleaningEstimate, getDuctCleaningEstimateByShareId, getAllDuctCleaningEstimates, updateDuctCleaningEstimate, deleteDuctCleaningEstimate } from "./db";
 import { generateEstimatePdfHtml } from "./pdfTemplate";
 import { generateInspectionPdfHtml } from "./inspectionPdfTemplate";
 import pricebookData from "../shared/pricebook.json";
 import {
   calculatePricing,
   calculateMonthlyPayment,
+  calculateDuctCleaningPricing,
   type PricebookItem,
+  type DuctCleaningPropertyDetails,
   SYSTEM_TYPES,
   INSTALL_TYPES,
   ADD_ONS,
+  COMPANY_INFO,
 } from "../shared/pricing";
 import { getEquipmentDescription } from "../shared/equipmentDescriptions";
 
@@ -751,6 +754,130 @@ Rate 5=Excellent, 4=Good, 3=Fair, 2=Poor, 1=Critical. Only rate components you c
           status: "draft",
         });
         return estimate;
+      }),
+  }),
+
+  // ============ Duct Cleaning Estimates ============
+  ductCleaning: router({
+    calculate: publicProcedure
+      .input(z.object({
+        squareFootage: z.number(),
+        numSystems: z.number().min(1).max(3),
+        numStories: z.number().min(1),
+        numBedrooms: z.number().min(1),
+        postMoldRemediation: z.boolean(),
+        pets: z.boolean(),
+        recentRenovation: z.boolean(),
+        smokerHousehold: z.boolean(),
+        neverBeenCleaned: z.boolean(),
+        onsiteInspection: z.boolean(),
+        hasPhotos: z.boolean(),
+      }))
+      .query(({ input }) => {
+        const property: DuctCleaningPropertyDetails = {
+          squareFootage: input.squareFootage,
+          numSystems: input.numSystems,
+          numStories: input.numStories,
+          numBedrooms: input.numBedrooms,
+          postMoldRemediation: input.postMoldRemediation,
+          pets: input.pets,
+          recentRenovation: input.recentRenovation,
+          smokerHousehold: input.smokerHousehold,
+          neverBeenCleaned: input.neverBeenCleaned,
+        };
+        return calculateDuctCleaningPricing(property, input.onsiteInspection, input.hasPhotos);
+      }),
+
+    save: publicProcedure
+      .input(z.object({
+        customerName: z.string().optional(),
+        customerAddress: z.string().optional(),
+        customerPhone: z.string().optional(),
+        customerEmail: z.string().optional(),
+        squareFootage: z.number(),
+        numSystems: z.number(),
+        numStories: z.number(),
+        numBedrooms: z.number(),
+        postMoldRemediation: z.boolean(),
+        pets: z.boolean(),
+        recentRenovation: z.boolean(),
+        smokerHousehold: z.boolean(),
+        neverBeenCleaned: z.boolean(),
+        onsiteInspection: z.boolean(),
+        hasPhotos: z.boolean(),
+        goodTier: z.any(),
+        betterTier: z.any(),
+        bestTier: z.any(),
+        selectedTier: z.string().optional(),
+        customerPrice: z.number(),
+        referralSource: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const shareId = nanoid(12);
+        const estimate = await createDuctCleaningEstimate({
+          shareId,
+          customerName: input.customerName || null,
+          customerAddress: input.customerAddress || null,
+          customerPhone: input.customerPhone || null,
+          customerEmail: input.customerEmail || null,
+          squareFootage: input.squareFootage,
+          numSystems: input.numSystems,
+          numStories: input.numStories,
+          numBedrooms: input.numBedrooms,
+          postMoldRemediation: input.postMoldRemediation,
+          pets: input.pets,
+          recentRenovation: input.recentRenovation,
+          smokerHousehold: input.smokerHousehold,
+          neverBeenCleaned: input.neverBeenCleaned,
+          onsiteInspection: input.onsiteInspection,
+          hasPhotos: input.hasPhotos,
+          goodTier: input.goodTier,
+          betterTier: input.betterTier,
+          bestTier: input.bestTier,
+          selectedTier: input.selectedTier || null,
+          customerPrice: input.customerPrice,
+          referralSource: input.referralSource || null,
+          status: "draft",
+        });
+        return estimate;
+      }),
+
+    get: publicProcedure
+      .input(z.object({ shareId: z.string() }))
+      .query(async ({ input }) => {
+        return getDuctCleaningEstimateByShareId(input.shareId);
+      }),
+
+    list: publicProcedure.query(async () => {
+      return getAllDuctCleaningEstimates();
+    }),
+
+    delete: publicProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deleteDuctCleaningEstimate(input.id);
+        return { success: true };
+      }),
+
+    updateStatus: publicProcedure
+      .input(z.object({ id: z.number(), status: z.string() }))
+      .mutation(async ({ input }) => {
+        return updateDuctCleaningEstimate(input.id, { status: input.status });
+      }),
+
+    generatePdf: publicProcedure
+      .input(z.object({ shareId: z.string() }))
+      .mutation(async ({ input }) => {
+        const estimate = await getDuctCleaningEstimateByShareId(input.shareId);
+        if (!estimate) throw new Error("Duct cleaning estimate not found");
+
+        const { generateDuctCleaningPdfHtml } = await import("./ductCleaningPdfTemplate");
+        const html = generateDuctCleaningPdfHtml(estimate);
+
+        const key = `duct-cleaning-estimates/${estimate.shareId}-${Date.now()}.html`;
+        const { url } = await storagePut(key, html, "text/html");
+        await updateDuctCleaningEstimate(estimate.id, { pdfUrl: url });
+        return { url };
       }),
   }),
 });

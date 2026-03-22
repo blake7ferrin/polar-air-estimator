@@ -1,6 +1,6 @@
 import { eq, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, estimates, type InsertEstimate, inspectionReports, type InsertInspectionReport } from "../drizzle/schema";
+import { InsertUser, users, estimates, type InsertEstimate, inspectionReports, type InsertInspectionReport, ductCleaningEstimates, type InsertDuctCleaningEstimate } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -166,4 +166,41 @@ export async function updateInspectionReport(id: number, data: Partial<InsertIns
   await db.update(inspectionReports).set(data).where(eq(inspectionReports.id, id));
   const result = await db.select().from(inspectionReports).where(eq(inspectionReports.id, id)).limit(1);
   return result[0];
+}
+
+// ============ Duct Cleaning Estimate Helpers ============
+
+export async function createDuctCleaningEstimate(data: InsertDuctCleaningEstimate) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.insert(ductCleaningEstimates).values(data);
+  const result = await db.select().from(ductCleaningEstimates).where(eq(ductCleaningEstimates.shareId, data.shareId!)).limit(1);
+  return result[0];
+}
+
+export async function getDuctCleaningEstimateByShareId(shareId: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.select().from(ductCleaningEstimates).where(eq(ductCleaningEstimates.shareId, shareId)).limit(1);
+  return result[0] || null;
+}
+
+export async function getAllDuctCleaningEstimates() {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(ductCleaningEstimates).orderBy(desc(ductCleaningEstimates.createdAt));
+}
+
+export async function updateDuctCleaningEstimate(id: number, data: Partial<InsertDuctCleaningEstimate>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(ductCleaningEstimates).set(data).where(eq(ductCleaningEstimates.id, id));
+  const result = await db.select().from(ductCleaningEstimates).where(eq(ductCleaningEstimates.id, id)).limit(1);
+  return result[0];
+}
+
+export async function deleteDuctCleaningEstimate(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.delete(ductCleaningEstimates).where(eq(ductCleaningEstimates.id, id));
 }

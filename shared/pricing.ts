@@ -325,3 +325,157 @@ export function getDefaultInstallType(systemType: string): string {
 export const SURCHARGES: Record<string, { label: string; cost: number }> = {};
 export const LABOR_RATES: Record<string, number> = {};
 export const ADDITIONAL_LABOR_RATE = 185;
+
+// ============================================================
+// Duct Cleaning Pricing Engine
+// ============================================================
+
+export interface DuctCleaningPropertyDetails {
+  squareFootage: number;
+  numSystems: number; // 1, 2, or 3
+  numStories: number;
+  numBedrooms: number;
+  postMoldRemediation: boolean;
+  pets: boolean;
+  recentRenovation: boolean;
+  smokerHousehold: boolean;
+  neverBeenCleaned: boolean;
+}
+
+export interface DuctCleaningTier {
+  tier: "good" | "better" | "best";
+  label: string;
+  price: number;
+  basePrice: number;
+  modifiers: Array<{ label: string; amount: number }>;
+  includes: string[];
+  recommended: boolean;
+  recommendReason?: string;
+}
+
+export interface DuctCleaningPricingResult {
+  tiers: DuctCleaningTier[];
+  showDisclaimer: boolean;
+  disclaimerText: string;
+}
+
+// Base prices per system count
+const DUCT_CLEANING_BASE_PRICES: Record<number, { good: number; better: number; best: number }> = {
+  1: { good: 475, better: 700, best: 950 },
+  2: { good: 950, better: 1400, best: 1900 },
+  3: { good: 1400, better: 2050, best: 2800 },
+};
+
+// Tier descriptions
+const DUCT_CLEANING_GOOD_INCLUDES = [
+  "Standard duct cleaning for all systems",
+  "All supply and return vents cleaned",
+  "Basic sanitization",
+  "Filter replacement",
+];
+
+const DUCT_CLEANING_BETTER_INCLUDES = [
+  ...DUCT_CLEANING_GOOD_INCLUDES,
+  "Deep cleaning with high-powered vacuum & agitation",
+  "Full sanitization treatment",
+  "Dryer vent cleaning",
+  "Before and after photos provided",
+];
+
+const DUCT_CLEANING_BEST_INCLUDES = [
+  ...DUCT_CLEANING_BETTER_INCLUDES,
+  "EPA-registered antimicrobial treatment for mold prevention",
+  "UV light sanitization pass",
+  "Vent cover removal, cleaning, and reinstallation",
+  "Full system inspection and airflow check",
+  "1-year mold-free guarantee on ductwork",
+  "Detailed written report with photos",
+];
+
+export function calculateDuctCleaningPricing(
+  property: DuctCleaningPropertyDetails,
+  onsiteInspection: boolean,
+  hasPhotos: boolean,
+): DuctCleaningPricingResult {
+  const systemCount = Math.min(Math.max(property.numSystems, 1), 3);
+  const basePrices = DUCT_CLEANING_BASE_PRICES[systemCount] ?? DUCT_CLEANING_BASE_PRICES[1];
+
+  // Calculate modifiers
+  const modifiers: Array<{ label: string; amount: number }> = [];
+
+  if (property.postMoldRemediation) {
+    const amount = 150 * systemCount;
+    modifiers.push({ label: `Post-mold remediation (+$150/system × ${systemCount})`, amount });
+  }
+
+  if (property.numStories >= 3) {
+    modifiers.push({ label: "3+ stories", amount: 100 });
+  }
+
+  const largeSqFtSurcharge =
+    (systemCount === 1 && property.squareFootage > 4000) ||
+    (systemCount === 2 && property.squareFootage > 5000);
+  if (largeSqFtSurcharge) {
+    modifiers.push({ label: "Large square footage surcharge", amount: 150 });
+  }
+
+  if (property.neverBeenCleaned) {
+    modifiers.push({ label: "Never been cleaned", amount: 100 });
+  }
+
+  const totalModifiers = modifiers.reduce((sum, m) => sum + m.amount, 0);
+
+  // Auto-recommend logic
+  let recommendTier: string | null = null;
+  let recommendReason: string | undefined;
+
+  if (property.postMoldRemediation) {
+    recommendTier = "better";
+    recommendReason = "Recommended for post-mold remediation — consider Best for maximum protection";
+  } else if (property.neverBeenCleaned && property.pets) {
+    recommendTier = "better";
+    recommendReason = "Recommended for first-time cleaning with pets in the home";
+  }
+
+  // Build tiers
+  const tiers: DuctCleaningTier[] = [
+    {
+      tier: "good",
+      label: "Basic Clean",
+      basePrice: basePrices.good,
+      price: basePrices.good + totalModifiers,
+      modifiers,
+      includes: DUCT_CLEANING_GOOD_INCLUDES,
+      recommended: recommendTier === "good",
+      recommendReason: recommendTier === "good" ? recommendReason : undefined,
+    },
+    {
+      tier: "better",
+      label: "Deep Clean",
+      basePrice: basePrices.better,
+      price: basePrices.better + totalModifiers,
+      modifiers,
+      includes: DUCT_CLEANING_BETTER_INCLUDES,
+      recommended: recommendTier === "better",
+      recommendReason: recommendTier === "better" ? recommendReason : undefined,
+    },
+    {
+      tier: "best",
+      label: "Premium Restoration",
+      basePrice: basePrices.best,
+      price: basePrices.best + totalModifiers,
+      modifiers,
+      includes: DUCT_CLEANING_BEST_INCLUDES,
+      recommended: recommendTier === "best",
+      recommendReason: recommendTier === "best" ? recommendReason : undefined,
+    },
+  ];
+
+  // Disclaimer logic
+  const showDisclaimer = !onsiteInspection && !hasPhotos;
+  const disclaimerText = "*Final pricing is subject to on-site inspection to verify vent count and system layout.";
+
+  return { tiers, showDisclaimer, disclaimerText };
+}
+
+export { DUCT_CLEANING_GOOD_INCLUDES, DUCT_CLEANING_BETTER_INCLUDES, DUCT_CLEANING_BEST_INCLUDES };

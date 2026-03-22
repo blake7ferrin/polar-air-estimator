@@ -11,6 +11,8 @@ import CustomerEstimate from "./pages/CustomerEstimate";
 import NewInspection from "./pages/NewInspection";
 import InspectionView from "./pages/InspectionView";
 import RepairEstimate from "./pages/RepairEstimate";
+import DuctCleaningEstimate from "./pages/DuctCleaningEstimate";
+import DuctCleaningView from "./pages/DuctCleaningView";
 
 function Router() {
   return (
@@ -22,6 +24,8 @@ function Router() {
       <Route path="/inspection/:shareId" component={InspectionView} />
       <Route path="/e/:shareId" component={CustomerEstimate} />
       <Route path="/repair" component={RepairEstimate} />
+      <Route path="/duct-cleaning" component={DuctCleaningEstimate} />
+      <Route path="/duct-cleaning/:shareId" component={DuctCleaningView} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

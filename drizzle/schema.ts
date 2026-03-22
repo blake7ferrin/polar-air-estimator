@@ -119,3 +119,50 @@ export const inspectionReports = mysqlTable("inspectionReports", {
 
 export type InspectionReport = typeof inspectionReports.$inferSelect;
 export type InsertInspectionReport = typeof inspectionReports.$inferInsert;
+
+// ============ Duct Cleaning Estimates ============
+export const ductCleaningEstimates = mysqlTable("ductCleaningEstimates", {
+  id: int("id").autoincrement().primaryKey(),
+  shareId: varchar("shareId", { length: 32 }).notNull().unique(),
+
+  // Customer info
+  customerName: varchar("customerName", { length: 255 }),
+  customerAddress: text("customerAddress"),
+  customerPhone: varchar("customerPhone", { length: 32 }),
+  customerEmail: varchar("customerEmail", { length: 320 }),
+
+  // Property details
+  squareFootage: int("squareFootage").default(0),
+  numSystems: int("numSystems").default(1),
+  numStories: int("numStories").default(1),
+  numBedrooms: int("numBedrooms").default(3),
+  postMoldRemediation: boolean("postMoldRemediation").default(false),
+  pets: boolean("pets").default(false),
+  recentRenovation: boolean("recentRenovation").default(false),
+  smokerHousehold: boolean("smokerHousehold").default(false),
+  neverBeenCleaned: boolean("neverBeenCleaned").default(false),
+
+  // Inspection status
+  onsiteInspection: boolean("onsiteInspection").default(false),
+  hasPhotos: boolean("hasPhotos").default(false),
+
+  // Pricing (Good/Better/Best stored as JSON)
+  goodTier: json("goodTier"),
+  betterTier: json("betterTier"),
+  bestTier: json("bestTier"),
+  selectedTier: varchar("selectedTier", { length: 16 }),
+  customerPrice: int("customerPrice").default(0),
+
+  // Referral source
+  referralSource: varchar("referralSource", { length: 255 }),
+
+  // Status
+  status: varchar("status", { length: 32 }).default("draft"),
+  pdfUrl: text("pdfUrl"),
+
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type DuctCleaningEstimate = typeof ductCleaningEstimates.$inferSelect;
+export type InsertDuctCleaningEstimate = typeof ductCleaningEstimates.$inferInsert;

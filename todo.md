@@ -94,3 +94,12 @@
 - [x] Write tests for new pricing engine with real data
 - [x] Filter equipment catalog to A2L refrigerants only (R-454B and R-32) — exclude all R-410A equipment
 - [x] Exclude all Day & Night equipment — AC Pro brand only
+- [x] Build duct cleaning pricing engine with base prices per system count and modifiers
+- [x] Create duct cleaning database table and schema migration
+- [x] Build duct cleaning backend endpoints (create, list, get, delete, PDF generation)
+- [x] Build duct cleaning wizard frontend (customer info, property details, pricing review)
+- [x] Build duct cleaning PDF template with Polar Air branding and conditional disclaimer
+- [x] Add Duct Cleaning option to home dashboard alongside Install and Repair
+- [x] Implement auto-recommend logic (post-mold → Better/Best, never cleaned + pets → Better)
+- [x] Implement conditional price disclaimer (remote vs on-site/photos)
+- [x] Write tests for duct cleaning pricing engine
