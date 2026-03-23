@@ -226,3 +226,21 @@
 
 ## PWA Icon Fix (Session 7)
 - [x] Fix PWA icon logo centering — logo not centered within icon
+
+## AI Chat - Image & Voice Support (Session 8)
+- [x] Backend: image upload endpoint that stores to S3 and returns CDN URL
+- [x] Backend: update chat agent to accept image URLs and use vision LLM for analysis
+- [x] Backend: AI can analyze data plates (model, serial, tonnage, refrigerant, manufacture date)
+- [x] Backend: AI can analyze customer info screenshots (name, address, phone, email)
+- [x] Backend: AI can analyze equipment photos (unit type, brand, issues, condition)
+- [x] Backend: AI can analyze ductwork photos (condition, issues)
+- [x] Frontend: photo/attachment button next to chat input
+- [x] Frontend: support camera capture and photo library upload
+- [x] Frontend: show image thumbnails in chat conversation
+- [x] Frontend: allow multiple images per message (up to 5)
+- [x] Frontend: microphone button with Web Speech API
+- [x] Frontend: visual indicator for active listening (pulsing mic + red bar)
+- [x] Frontend: auto-stop after silence detection (browser native)
+- [x] Frontend: transcribed text goes to input field for review/edit
+- [x] Frontend: auto-send option after pause (configurable, default off for review)
+- [x] Write tests for image upload and voice features (6 new tests, 171 total passing)

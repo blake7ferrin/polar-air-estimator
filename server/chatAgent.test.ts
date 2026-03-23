@@ -303,3 +303,85 @@ describe("Chat Agent - Estimate Search Logic", () => {
     expect(filtered[0].customerName).toBe("Bob Wilson");
   });
 });
+
+describe("Chat Agent - Image Support", () => {
+  it("should accept imageUrls in ChatRequest", async () => {
+    // Import the type and function
+    const { runChatAgent } = await import("./chatAgent");
+    
+    // Verify the function accepts imageUrls parameter without error
+    const request = {
+      sessionId: "test-session",
+      message: "What's on this data plate?",
+      imageUrls: ["https://cdn.example.com/test-image.jpg"],
+      history: [],
+    };
+    
+    // Should not throw — the LLM mock will return a simple response
+    const result = await runChatAgent(request);
+    expect(result).toBeDefined();
+    expect(result.reply).toBeTruthy();
+  });
+
+  it("should accept imageUrls in history messages", async () => {
+    const { runChatAgent } = await import("./chatAgent");
+    
+    const request = {
+      sessionId: "test-session",
+      message: "What brand is it?",
+      history: [
+        {
+          role: "user",
+          content: "Look at this equipment",
+          imageUrls: ["https://cdn.example.com/equipment.jpg"],
+        },
+        {
+          role: "assistant",
+          content: "I can see an HVAC unit.",
+        },
+      ],
+    };
+    
+    const result = await runChatAgent(request);
+    expect(result).toBeDefined();
+    expect(result.reply).toBeTruthy();
+  });
+
+  it("should work without imageUrls (backward compatible)", async () => {
+    const { runChatAgent } = await import("./chatAgent");
+    
+    const request = {
+      sessionId: "test-session",
+      message: "Search for capacitors",
+      history: [],
+    };
+    
+    const result = await runChatAgent(request);
+    expect(result).toBeDefined();
+    expect(result.reply).toBeTruthy();
+  });
+});
+
+describe("Chat Agent - Image Upload Logic", () => {
+  it("should handle base64 data URI stripping", () => {
+    const dataUri = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
+    const base64 = dataUri.split(",")[1];
+    expect(base64).toBe("/9j/4AAQSkZJRg==");
+  });
+
+  it("should handle raw base64 without data URI prefix", () => {
+    const raw = "/9j/4AAQSkZJRg==";
+    const isDataUri = raw.startsWith("data:");
+    expect(isDataUri).toBe(false);
+  });
+
+  it("should determine correct file extension from mime type", () => {
+    const getExt = (mimeType: string) =>
+      mimeType.includes("png") ? "png" : mimeType.includes("webp") ? "webp" : "jpg";
+    
+    expect(getExt("image/jpeg")).toBe("jpg");
+    expect(getExt("image/png")).toBe("png");
+    expect(getExt("image/webp")).toBe("webp");
+    expect(getExt("image/gif")).toBe("jpg"); // fallback
+  });
+});

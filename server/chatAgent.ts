@@ -674,6 +674,13 @@ YOUR CAPABILITIES:
 
 5. **Custom PDF Generator**: You can create professional, branded PDF documents for ANY purpose — custom estimates, proposals, one-off quotes, scope-of-work documents, etc. These get uploaded to the cloud and you'll provide a link.
 
+6. **Image Analysis**: When the tech sends photos, you can analyze:
+   - **Data plates**: Extract model number, serial number, tonnage, refrigerant type, manufacture date, brand
+   - **Customer info**: Extract name, address, phone, email from screenshots of texts, emails, HCP screens, invoices
+   - **Equipment photos**: Identify unit type, brand, visible issues, condition assessment
+   - **Ductwork photos**: Assess condition, identify damage, insulation issues, sizing problems
+   When you see images, analyze them thoroughly and provide actionable info. If you see a data plate, extract all readable info. If you see equipment, assess its condition and suggest next steps.
+
 INSTALL TYPES:
 ${INSTALL_TYPES.map(t => `- ${t.label}: ${t.laborHours}hrs labor ($${t.laborCost}), $${t.materialsCost} materials`).join('\n')}
 
@@ -706,7 +713,8 @@ STYLE GUIDELINES:
 export interface ChatRequest {
   sessionId: string;
   message: string;
-  history: Array<{ role: string; content: string }>;
+  imageUrls?: string[];
+  history: Array<{ role: string; content: string; imageUrls?: string[] }>;
 }
 
 export interface ChatResponse {
@@ -723,14 +731,37 @@ export async function runChatAgent(request: ChatRequest): Promise<ChatResponse> 
 
   // Add conversation history
   for (const msg of request.history) {
-    messages.push({
-      role: msg.role as "user" | "assistant",
-      content: msg.content,
-    });
+    if (msg.imageUrls && msg.imageUrls.length > 0 && msg.role === "user") {
+      const parts: Array<{ type: "text"; text: string } | { type: "image_url"; image_url: { url: string; detail: "low" | "high" | "auto" } }> = [
+        { type: "text", text: msg.content },
+      ];
+      for (const url of msg.imageUrls) {
+        parts.push({ type: "image_url", image_url: { url, detail: "low" } });
+      }
+      messages.push({ role: "user", content: parts as any });
+    } else {
+      messages.push({
+        role: msg.role as "user" | "assistant",
+        content: msg.content,
+      });
+    }
   }
 
-  // Add current message
-  messages.push({ role: "user", content: request.message });
+  // Add current message — if images are attached, build multimodal content
+  if (request.imageUrls && request.imageUrls.length > 0) {
+    const contentParts: Array<{ type: "text"; text: string } | { type: "image_url"; image_url: { url: string; detail: "low" | "high" | "auto" } }> = [
+      { type: "text", text: request.message },
+    ];
+    for (const url of request.imageUrls) {
+      contentParts.push({
+        type: "image_url",
+        image_url: { url, detail: "high" },
+      });
+    }
+    messages.push({ role: "user", content: contentParts as any });
+  } else {
+    messages.push({ role: "user", content: request.message });
+  }
 
   let pdfUrl: string | undefined;
   const toolsUsed: string[] = [];

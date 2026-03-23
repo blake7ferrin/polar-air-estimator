@@ -1383,23 +1383,29 @@ ${catalogText}`;
       .input(z.object({
         sessionId: z.string(),
         message: z.string().min(1),
+        imageUrls: z.array(z.string()).optional(),
         history: z.array(z.object({
           role: z.string(),
           content: z.string(),
+          imageUrls: z.array(z.string()).optional(),
         })).default([]),
       }))
       .mutation(async ({ input }) => {
-        // Save user message
+        // Save user message (include image URLs in content for history)
+        const savedContent = input.imageUrls && input.imageUrls.length > 0
+          ? `${input.message}\n\n[Images: ${input.imageUrls.length} attached]`
+          : input.message;
         await createChatMessage({
           sessionId: input.sessionId,
           role: "user",
-          content: input.message,
+          content: savedContent,
         }).catch(err => console.warn("[Chat] Failed to save user message:", err.message));
 
         // Run the AI agent
         const result = await runChatAgent({
           sessionId: input.sessionId,
           message: input.message,
+          imageUrls: input.imageUrls,
           history: input.history,
         });
 
@@ -1427,6 +1433,24 @@ ${catalogText}`;
         } catch {
           return [];
         }
+      }),
+
+    uploadImage: publicProcedure
+      .input(z.object({
+        imageData: z.string(), // base64 data URI or raw base64
+        mimeType: z.string().default("image/jpeg"),
+      }))
+      .mutation(async ({ input }) => {
+        // Convert base64 to buffer and upload to S3
+        let base64 = input.imageData;
+        if (base64.startsWith("data:")) {
+          base64 = base64.split(",")[1] || base64;
+        }
+        const buffer = Buffer.from(base64, "base64");
+        const ext = input.mimeType.includes("png") ? "png" : input.mimeType.includes("webp") ? "webp" : "jpg";
+        const key = `chat-images/${nanoid(12)}-${Date.now()}.${ext}`;
+        const { url } = await storagePut(key, buffer, input.mimeType);
+        return { url };
       }),
 
     clearHistory: publicProcedure
