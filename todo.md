@@ -211,3 +211,15 @@
 ## Quick Updates (Session 6)
 - [x] Include estimate link in HCP notes when pushing estimate to HCP
 - [x] Swap PWA icon and favicon to new Polar Air black-on-white logo
+
+## AI Chat Assistant (Session 7)
+- [x] Create chat_messages database table for conversation persistence
+- [x] Build AI chat agent backend with tool-calling (search pricebook, search estimates, search HCP, calculate pricing, generate custom PDF)
+- [x] Build chat UI page with floating access button on dashboard
+- [x] Pricebook search tool: query install catalog (159 items) and repair pricebook (267 items)
+- [x] Estimate search tool: find estimates by customer name, status, type
+- [x] HCP customer search tool: look up customers in Housecall Pro
+- [x] Pricing calculator tool: run exact pricing formula for equipment + add-ons
+- [x] Custom PDF generation tool: build professional one-off documents with Polar Air branding
+- [x] Chat suggested prompts for common questions
+- [x] Write vitest tests for chat agent tools

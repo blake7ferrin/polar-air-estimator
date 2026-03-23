@@ -245,3 +245,25 @@ export async function deleteDocument(id: number) {
   if (!db) throw new Error("Database not available");
   await db.delete(documents).where(eq(documents.id, id));
 }
+
+// ============ Chat Message Helpers ============
+
+import { chatMessages, type InsertChatMessage } from "../drizzle/schema";
+
+export async function createChatMessage(data: InsertChatMessage) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.insert(chatMessages).values(data);
+}
+
+export async function getChatMessagesBySession(sessionId: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(chatMessages).where(eq(chatMessages.sessionId, sessionId)).orderBy(chatMessages.createdAt);
+}
+
+export async function deleteChatSession(sessionId: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.delete(chatMessages).where(eq(chatMessages.sessionId, sessionId));
+}

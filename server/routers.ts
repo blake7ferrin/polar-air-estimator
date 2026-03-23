@@ -25,6 +25,8 @@ import {
 } from "../shared/pricing";
 import { getEquipmentDescription } from "../shared/equipmentDescriptions";
 import * as hcp from "./housecallpro";
+import { runChatAgent } from "./chatAgent";
+import { createChatMessage, getChatMessagesBySession, deleteChatSession } from "./db";
 
 const catalog = pricebookData as PricebookItem[];
 
@@ -1372,6 +1374,66 @@ ${catalogText}`;
           status: result.work_status,
           optionCount: result.options?.length || 0,
         };
+      }),
+  }),
+
+  // ============ AI Chat Assistant ============
+  chat: router({
+    send: publicProcedure
+      .input(z.object({
+        sessionId: z.string(),
+        message: z.string().min(1),
+        history: z.array(z.object({
+          role: z.string(),
+          content: z.string(),
+        })).default([]),
+      }))
+      .mutation(async ({ input }) => {
+        // Save user message
+        await createChatMessage({
+          sessionId: input.sessionId,
+          role: "user",
+          content: input.message,
+        }).catch(err => console.warn("[Chat] Failed to save user message:", err.message));
+
+        // Run the AI agent
+        const result = await runChatAgent({
+          sessionId: input.sessionId,
+          message: input.message,
+          history: input.history,
+        });
+
+        // Save assistant reply
+        await createChatMessage({
+          sessionId: input.sessionId,
+          role: "assistant",
+          content: result.reply,
+          toolCalls: result.toolsUsed && result.toolsUsed.length > 0 ? result.toolsUsed : undefined,
+        }).catch(err => console.warn("[Chat] Failed to save assistant message:", err.message));
+
+        return result;
+      }),
+
+    getHistory: publicProcedure
+      .input(z.object({ sessionId: z.string() }))
+      .query(async ({ input }) => {
+        try {
+          const messages = await getChatMessagesBySession(input.sessionId);
+          return messages.map(m => ({
+            role: m.role,
+            content: m.content,
+            createdAt: m.createdAt,
+          }));
+        } catch {
+          return [];
+        }
+      }),
+
+    clearHistory: publicProcedure
+      .input(z.object({ sessionId: z.string() }))
+      .mutation(async ({ input }) => {
+        await deleteChatSession(input.sessionId).catch(() => {});
+        return { success: true };
       }),
   }),
 });

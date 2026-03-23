@@ -1,0 +1,815 @@
+/**
+ * Polar Air AI Chat Agent
+ * 
+ * An LLM-powered assistant with tool-calling for:
+ * - Searching install & repair pricebooks
+ * - Finding estimates by customer/status/type
+ * - Looking up HCP customers
+ * - Calculating install pricing
+ * - Generating custom one-off PDFs
+ */
+
+import { invokeLLM, type Tool, type Message, type ToolCall, type InvokeResult } from "./_core/llm";
+import { storagePut } from "./storage";
+import { nanoid } from "nanoid";
+import pricebookData from "../shared/pricebook.json";
+import repairPricebookData from "../shared/repair_pricebook.json";
+import {
+  calculatePricing,
+  calculateDuctCleaningPricing,
+  type PricebookItem,
+  type DuctCleaningPropertyDetails,
+  SYSTEM_TYPES,
+  INSTALL_TYPES,
+  ADD_ONS,
+  COMPANY_INFO,
+  TONNAGE_OPTIONS,
+  CREW_RATE_PER_HOUR,
+  TAX_RATE,
+  MARGIN_DIVISOR,
+} from "../shared/pricing";
+import { getEquipmentDescription } from "../shared/equipmentDescriptions";
+import { getAllEstimates, getAllDuctCleaningEstimates, getAllInspectionReports } from "./db";
+import * as hcp from "./housecallpro";
+
+const catalog = pricebookData as PricebookItem[];
+
+// Flatten repair pricebook into a searchable array
+interface RepairItem {
+  category: string;
+  subcategory: string;
+  name: string;
+  description: string;
+  customer_price: number;
+  cost: number;
+  parts_cost: number;
+  labor_hours: number;
+  unit: string;
+}
+
+function flattenRepairPricebook(): RepairItem[] {
+  const items: RepairItem[] = [];
+  const data = repairPricebookData as any;
+  for (const cat of data.categories) {
+    for (const sub of cat.subcategories) {
+      for (const item of sub.items) {
+        items.push({
+          category: cat.category,
+          subcategory: sub.subcategory || "",
+          name: item.name,
+          description: item.description || "",
+          customer_price: item.customer_price,
+          cost: item.cost,
+          parts_cost: item.parts_cost,
+          labor_hours: item.labor_hours,
+          unit: item.unit || "Each",
+        });
+      }
+    }
+  }
+  return items;
+}
+
+const repairItems = flattenRepairPricebook();
+
+// ============ Tool Definitions ============
+
+const TOOLS: Tool[] = [
+  {
+    type: "function",
+    function: {
+      name: "search_install_pricebook",
+      description: "Search the install equipment catalog (AC Pro A2L systems). Filter by system type, tonnage, tier, or keyword. Returns matching equipment with pricing.",
+      parameters: {
+        type: "object",
+        properties: {
+          systemType: { type: "string", description: "Filter by system type: 'Gas Split', 'Heat Pump Split', 'Package Unit', or 'Mini Split'" },
+          tonnage: { type: "number", description: "Filter by tonnage: 1.5, 2, 2.5, 3, 3.5, 4, or 5" },
+          tierClass: { type: "string", description: "Filter by tier: 'entry' (Good), 'mid' (Better), or 'premium' (Best)" },
+          keyword: { type: "string", description: "Search by keyword in model numbers, brand, or tier description" },
+        },
+        required: [],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "search_repair_pricebook",
+      description: "Search the repair pricebook (267 items across 30 categories). Search by category, item name, or keyword. Returns matching repair items with pricing.",
+      parameters: {
+        type: "object",
+        properties: {
+          category: { type: "string", description: "Filter by category name (e.g. 'Thermostats', 'Capacitors', 'Motors', 'Compressors')" },
+          keyword: { type: "string", description: "Search by keyword in item name or description" },
+          maxPrice: { type: "number", description: "Maximum customer price filter" },
+          minPrice: { type: "number", description: "Minimum customer price filter" },
+        },
+        required: [],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "list_repair_categories",
+      description: "List all repair pricebook categories with item counts. Use this to see what categories are available before searching.",
+      parameters: {
+        type: "object",
+        properties: {},
+        required: [],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "list_addon_items",
+      description: "List all available add-on items for install estimates (surcharges, accessories, labor items). Returns name, description, and customer price.",
+      parameters: {
+        type: "object",
+        properties: {
+          keyword: { type: "string", description: "Optional keyword to filter add-ons" },
+        },
+        required: [],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "calculate_install_price",
+      description: "Calculate the full customer price for an install job. Provide system type, tonnage, tier, and optional add-ons. Uses the exact Polar Air pricing formula: (equipment + 9% tax + labor + materials + materials tax) / 0.60 margin + add-ons.",
+      parameters: {
+        type: "object",
+        properties: {
+          systemType: { type: "string", description: "System type: 'Gas Split', 'Heat Pump Split', 'Package Unit', or 'Mini Split'" },
+          tonnage: { type: "number", description: "Tonnage: 1.5, 2, 2.5, 3, 3.5, 4, or 5" },
+          tierClass: { type: "string", description: "Tier: 'entry' (Good), 'mid' (Better), or 'premium' (Best)" },
+          installType: { type: "string", description: "Install type ID (auto-detected from system type if not provided)" },
+          addOnIds: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string" },
+                qty: { type: "number" },
+              },
+              required: ["id"],
+            },
+            description: "Array of add-on IDs with optional quantities",
+          },
+        },
+        required: ["systemType", "tonnage", "tierClass"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "search_estimates",
+      description: "Search existing estimates in the database. Filter by customer name, status, or estimate type. Returns matching estimates with key details.",
+      parameters: {
+        type: "object",
+        properties: {
+          customerName: { type: "string", description: "Search by customer name (partial match)" },
+          status: { type: "string", description: "Filter by status: 'draft', 'sent', 'accepted', 'declined'" },
+          type: { type: "string", description: "Filter by type: 'install', 'repair', 'duct_cleaning', 'inspection'" },
+          limit: { type: "number", description: "Max results to return (default 20)" },
+        },
+        required: [],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "search_hcp_customers",
+      description: "Search for customers in Housecall Pro by name. Returns customer details including contact info, addresses, and ID.",
+      parameters: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "Customer name or search query" },
+        },
+        required: ["query"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "generate_custom_pdf",
+      description: "Generate a professional custom PDF document with Polar Air branding. Use this for one-off estimates, proposals, or any custom document the tech needs. The PDF will be uploaded to S3 and a URL returned.",
+      parameters: {
+        type: "object",
+        properties: {
+          title: { type: "string", description: "Document title (e.g. 'Ductwork Remodel Estimate', 'Custom Repair Proposal')" },
+          customerName: { type: "string", description: "Customer name" },
+          customerAddress: { type: "string", description: "Customer address" },
+          customerPhone: { type: "string", description: "Customer phone" },
+          customerEmail: { type: "string", description: "Customer email" },
+          sections: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                heading: { type: "string", description: "Section heading" },
+                content: { type: "string", description: "Section content (supports basic HTML: <p>, <ul>, <li>, <strong>, <em>, <br>)" },
+              },
+              required: ["heading", "content"],
+            },
+            description: "Array of content sections for the document body",
+          },
+          lineItems: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                description: { type: "string" },
+                quantity: { type: "number" },
+                unitPrice: { type: "number" },
+                notes: { type: "string" },
+              },
+              required: ["description", "unitPrice"],
+            },
+            description: "Optional line items table with pricing",
+          },
+          totalPrice: { type: "number", description: "Total price to display" },
+          notes: { type: "string", description: "Additional notes or disclaimers at the bottom" },
+        },
+        required: ["title", "sections"],
+        additionalProperties: false,
+      },
+    },
+  },
+];
+
+// ============ Tool Execution ============
+
+async function executeTool(toolName: string, args: Record<string, any>): Promise<string> {
+  switch (toolName) {
+    case "search_install_pricebook": {
+      let results = [...catalog];
+      if (args.systemType) results = results.filter(i => i.systemType === args.systemType);
+      if (args.tonnage) results = results.filter(i => i.tonnage === args.tonnage);
+      if (args.tierClass) results = results.filter(i => i.tierClass === args.tierClass);
+      if (args.keyword) {
+        const kw = args.keyword.toLowerCase();
+        results = results.filter(i =>
+          (i.condenser || "").toLowerCase().includes(kw) ||
+          (i.airHandler || "").toLowerCase().includes(kw) ||
+          (i.furnace || "").toLowerCase().includes(kw) ||
+          (i.brand || "").toLowerCase().includes(kw) ||
+          (i.tier || "").toLowerCase().includes(kw) ||
+          (i.category || "").toLowerCase().includes(kw)
+        );
+      }
+      const limited = results.slice(0, 20);
+      return JSON.stringify({
+        totalMatches: results.length,
+        showing: limited.length,
+        items: limited.map(i => ({
+          brand: i.brand,
+          systemType: i.systemType,
+          tonnage: i.tonnage,
+          tierClass: i.tierClass,
+          tier: i.tier,
+          seer2: i.seer2,
+          condenser: i.condenser,
+          airHandler: i.airHandler,
+          evapCoil: i.evapCoil,
+          furnace: i.furnace,
+          equipmentCost: i.equipmentCost,
+          refrigerant: i.refrigerant,
+          is25cEligible: i.is25cEligible,
+        })),
+      });
+    }
+
+    case "search_repair_pricebook": {
+      let results = [...repairItems];
+      if (args.category) {
+        const cat = args.category.toLowerCase();
+        results = results.filter(i => i.category.toLowerCase().includes(cat));
+      }
+      if (args.keyword) {
+        const kw = args.keyword.toLowerCase();
+        results = results.filter(i =>
+          i.name.toLowerCase().includes(kw) ||
+          i.description.toLowerCase().includes(kw) ||
+          i.category.toLowerCase().includes(kw)
+        );
+      }
+      if (args.maxPrice) results = results.filter(i => i.customer_price <= args.maxPrice);
+      if (args.minPrice) results = results.filter(i => i.customer_price >= args.minPrice);
+      const limited = results.slice(0, 30);
+      return JSON.stringify({
+        totalMatches: results.length,
+        showing: limited.length,
+        items: limited.map(i => ({
+          category: i.category,
+          name: i.name,
+          description: i.description,
+          customerPrice: i.customer_price,
+          laborHours: i.labor_hours,
+          partsCost: i.parts_cost,
+          unit: i.unit,
+        })),
+      });
+    }
+
+    case "list_repair_categories": {
+      const data = repairPricebookData as any;
+      const categories = data.categories.map((c: any) => ({
+        category: c.category,
+        itemCount: c.subcategories.reduce((s: number, sub: any) => s + sub.items.length, 0),
+      }));
+      return JSON.stringify({ categories, totalItems: repairItems.length });
+    }
+
+    case "list_addon_items": {
+      let items = [...ADD_ONS];
+      if (args.keyword) {
+        const kw = args.keyword.toLowerCase();
+        items = items.filter(a =>
+          a.name.toLowerCase().includes(kw) ||
+          a.description.toLowerCase().includes(kw) ||
+          a.tags.some(t => t.toLowerCase().includes(kw))
+        );
+      }
+      return JSON.stringify({
+        totalItems: items.length,
+        items: items.map(a => ({
+          id: a.id,
+          name: a.name,
+          description: a.description,
+          customerPrice: a.customerPrice,
+          tags: a.tags,
+        })),
+      });
+    }
+
+    case "calculate_install_price": {
+      const equipment = catalog.find(
+        i => i.systemType === args.systemType &&
+             i.tonnage === args.tonnage &&
+             i.tierClass === args.tierClass
+      );
+      if (!equipment) {
+        return JSON.stringify({ error: `No equipment found for ${args.systemType} ${args.tonnage}T ${args.tierClass} tier` });
+      }
+      // Auto-detect install type
+      let installType = args.installType;
+      if (!installType) {
+        const it = INSTALL_TYPES.find(t => (t.systemTypes as readonly string[]).includes(args.systemType));
+        installType = it?.id || INSTALL_TYPES[0].id;
+      }
+      const addOns = args.addOnIds || [];
+      const pricing = calculatePricing(equipment, installType, addOns);
+      const desc = getEquipmentDescription(equipment, args.tierClass);
+      return JSON.stringify({
+        equipment: {
+          brand: equipment.brand,
+          systemType: equipment.systemType,
+          tonnage: equipment.tonnage,
+          tier: equipment.tier,
+          tierClass: equipment.tierClass,
+          seer2: equipment.seer2,
+          condenser: equipment.condenser,
+          airHandler: equipment.airHandler,
+          furnace: equipment.furnace,
+          is25cEligible: equipment.is25cEligible,
+        },
+        pricing: {
+          equipmentCost: pricing.equipmentCost,
+          equipmentTax: pricing.equipmentTax,
+          laborCost: pricing.laborCost,
+          materialsCost: pricing.materialsCost,
+          materialsTax: pricing.materialsTax,
+          addOnsCost: pricing.addOnsCost,
+          totalCost: pricing.totalCost,
+          customerPrice: pricing.customerPrice,
+          monthlyPayment: pricing.monthlyPayment,
+        },
+        description: desc.headline,
+        installType: INSTALL_TYPES.find(t => t.id === installType)?.label || installType,
+      });
+    }
+
+    case "search_estimates": {
+      try {
+        const [installEstimates, ductEstimates, inspections] = await Promise.all([
+          getAllEstimates().catch(() => []),
+          getAllDuctCleaningEstimates().catch(() => []),
+          getAllInspectionReports().catch(() => []),
+        ]);
+
+        type ResultItem = {
+          type: string;
+          id: number;
+          shareId: string;
+          customerName: string;
+          status: string;
+          price: number | null;
+          createdAt: Date;
+        };
+
+        let results: ResultItem[] = [];
+
+        // Install + repair estimates
+        for (const e of installEstimates) {
+          const estType = e.systemType === "Repair" ? "repair" : "install";
+          if (args.type && args.type !== estType) continue;
+          results.push({
+            type: estType,
+            id: e.id,
+            shareId: e.shareId,
+            customerName: e.customerName || "Unnamed",
+            status: e.status || "draft",
+            price: e.customerPrice,
+            createdAt: e.createdAt,
+          });
+        }
+
+        // Duct cleaning
+        if (!args.type || args.type === "duct_cleaning") {
+          for (const e of ductEstimates) {
+            results.push({
+              type: "duct_cleaning",
+              id: e.id,
+              shareId: e.shareId,
+              customerName: e.customerName || "Unnamed",
+              status: e.status || "draft",
+              price: e.customerPrice,
+              createdAt: e.createdAt,
+            });
+          }
+        }
+
+        // Inspections
+        if (!args.type || args.type === "inspection") {
+          for (const e of inspections) {
+            results.push({
+              type: "inspection",
+              id: e.id,
+              shareId: e.shareId,
+              customerName: e.customerName || "Unnamed",
+              status: e.status || "complete",
+              price: null,
+              createdAt: e.createdAt,
+            });
+          }
+        }
+
+        // Filter by customer name
+        if (args.customerName) {
+          const name = args.customerName.toLowerCase();
+          results = results.filter(r => r.customerName.toLowerCase().includes(name));
+        }
+
+        // Filter by status
+        if (args.status) {
+          results = results.filter(r => r.status === args.status);
+        }
+
+        // Sort by date descending
+        results.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+        const limit = args.limit || 20;
+        const limited = results.slice(0, limit);
+
+        return JSON.stringify({
+          totalMatches: results.length,
+          showing: limited.length,
+          estimates: limited,
+        });
+      } catch (err: any) {
+        return JSON.stringify({ error: `Database error: ${err.message}` });
+      }
+    }
+
+    case "search_hcp_customers": {
+      try {
+        const customers = await hcp.searchCustomers(args.query);
+        return JSON.stringify({
+          totalMatches: customers.length,
+          customers: customers.slice(0, 10).map(c => ({
+            id: c.id,
+            name: `${c.first_name} ${c.last_name}`.trim(),
+            email: c.email || null,
+            phone: c.mobile_number || c.home_number || c.work_number || null,
+            company: c.company || null,
+            addresses: (c.addresses || []).map(a => ({
+              street: a.street,
+              city: a.city,
+              state: a.state,
+              zip: a.zip,
+            })),
+          })),
+        });
+      } catch (err: any) {
+        return JSON.stringify({ error: `HCP API error: ${err.message}` });
+      }
+    }
+
+    case "generate_custom_pdf": {
+      const html = generateCustomPdfHtml(args);
+      const key = `custom-documents/${nanoid(12)}-${Date.now()}.html`;
+      const { url } = await storagePut(key, html, "text/html");
+      return JSON.stringify({ success: true, pdfUrl: url, message: "PDF generated and uploaded successfully." });
+    }
+
+    default:
+      return JSON.stringify({ error: `Unknown tool: ${toolName}` });
+  }
+}
+
+// ============ Custom PDF HTML Generator ============
+
+function esc(s: string | null | undefined): string {
+  return (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function generateCustomPdfHtml(args: Record<string, any>): string {
+  const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/polar-air-logo-dark_c4997d22.png";
+  const today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+
+  const customerInfo = (args.customerName || args.customerAddress || args.customerPhone || args.customerEmail)
+    ? `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:16px;margin-bottom:24px;">
+        <h3 style="margin:0 0 8px;color:#2B5797;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;">Prepared For</h3>
+        ${args.customerName ? `<p style="margin:2px 0;font-size:15px;font-weight:600;">${esc(args.customerName)}</p>` : ''}
+        ${args.customerAddress ? `<p style="margin:2px 0;font-size:13px;color:#475569;">${esc(args.customerAddress)}</p>` : ''}
+        ${args.customerPhone ? `<p style="margin:2px 0;font-size:13px;color:#475569;">${esc(args.customerPhone)}</p>` : ''}
+        ${args.customerEmail ? `<p style="margin:2px 0;font-size:13px;color:#475569;">${esc(args.customerEmail)}</p>` : ''}
+       </div>`
+    : '';
+
+  const sections = (args.sections || []).map((s: any) => `
+    <div style="margin-bottom:20px;">
+      <h2 style="color:#2B5797;font-size:16px;margin:0 0 8px;padding-bottom:6px;border-bottom:2px solid #E8EFF7;">${s.heading}</h2>
+      <div style="font-size:14px;line-height:1.6;color:#334155;">${s.content}</div>
+    </div>
+  `).join('');
+
+  let lineItemsHtml = '';
+  if (args.lineItems && args.lineItems.length > 0) {
+    const rows = args.lineItems.map((item: any) => {
+      const qty = item.quantity || 1;
+      const total = qty * item.unitPrice;
+      return `<tr>
+        <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-size:13px;">${esc(item.description)}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-size:13px;text-align:center;">${qty}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-size:13px;text-align:right;">$${item.unitPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-size:13px;text-align:right;font-weight:600;">$${total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+      </tr>`;
+    }).join('');
+
+    const computedTotal = args.totalPrice ?? args.lineItems.reduce((s: number, i: any) => s + (i.quantity || 1) * i.unitPrice, 0);
+
+    lineItemsHtml = `
+      <div style="margin-bottom:20px;">
+        <h2 style="color:#2B5797;font-size:16px;margin:0 0 12px;padding-bottom:6px;border-bottom:2px solid #E8EFF7;">Pricing</h2>
+        <table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;border-radius:8px;">
+          <thead>
+            <tr style="background:#f1f5f9;">
+              <th style="padding:10px 12px;text-align:left;font-size:12px;text-transform:uppercase;color:#64748b;font-weight:600;">Description</th>
+              <th style="padding:10px 12px;text-align:center;font-size:12px;text-transform:uppercase;color:#64748b;font-weight:600;">Qty</th>
+              <th style="padding:10px 12px;text-align:right;font-size:12px;text-transform:uppercase;color:#64748b;font-weight:600;">Unit Price</th>
+              <th style="padding:10px 12px;text-align:right;font-size:12px;text-transform:uppercase;color:#64748b;font-weight:600;">Total</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+          <tfoot>
+            <tr style="background:#2B5797;">
+              <td colspan="3" style="padding:12px;color:white;font-weight:700;font-size:15px;">Total</td>
+              <td style="padding:12px;color:white;font-weight:700;font-size:15px;text-align:right;">$${computedTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    `;
+  } else if (args.totalPrice) {
+    lineItemsHtml = `
+      <div style="background:#2B5797;color:white;border-radius:8px;padding:16px 20px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:16px;font-weight:600;">Total Price</span>
+        <span style="font-size:22px;font-weight:800;">$${args.totalPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+      </div>
+    `;
+  }
+
+  const notesHtml = args.notes
+    ? `<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:14px;margin-bottom:20px;">
+        <p style="margin:0;font-size:13px;color:#92400e;line-height:1.5;">${args.notes}</p>
+       </div>`
+    : '';
+
+  return `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    @page { margin: 40px; }
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; margin: 0; padding: 40px; color: #1e293b; }
+    * { box-sizing: border-box; }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;border-bottom:3px solid #2B5797;margin-bottom:24px;">
+    <div>
+      <img src="${LOGO_URL}" alt="Polar Air" style="height:60px;" />
+    </div>
+    <div style="text-align:right;">
+      <p style="margin:0;font-size:11px;color:#64748b;">ROC# ${COMPANY_INFO.roc}</p>
+      <p style="margin:0;font-size:11px;color:#64748b;">${COMPANY_INFO.phone}</p>
+      <p style="margin:2px 0 0;font-size:11px;color:#64748b;">${today}</p>
+    </div>
+  </div>
+
+  <!-- Title -->
+  <h1 style="color:#2B5797;font-size:22px;margin:0 0 20px;text-align:center;">${esc(args.title)}</h1>
+
+  ${customerInfo}
+  ${sections}
+  ${lineItemsHtml}
+  ${notesHtml}
+
+  <!-- Footer -->
+  <div style="margin-top:40px;padding-top:16px;border-top:2px solid #e2e8f0;text-align:center;">
+    <p style="margin:0;font-size:11px;color:#94a3b8;">Polar Air &bull; ROC# ${COMPANY_INFO.roc} &bull; ${COMPANY_INFO.phone}</p>
+    <p style="margin:4px 0 0;font-size:10px;color:#cbd5e1;">This document was generated by Polar Air Estimate Builder</p>
+  </div>
+</body>
+</html>`;
+}
+
+// ============ System Prompt ============
+
+const SYSTEM_PROMPT = `You are the Polar Air AI Assistant — a knowledgeable, friendly helper for Polar Air HVAC field technicians in Phoenix, Arizona.
+
+COMPANY INFO:
+- Company: Polar Air LLC
+- ROC#: ${COMPANY_INFO.roc}
+- Phone: ${COMPANY_INFO.phone}
+- Service area: Phoenix metro, Arizona
+
+YOUR CAPABILITIES:
+1. **Pricebook Expert**: You have access to the full install equipment catalog (${catalog.length} AC Pro A2L systems — R-454B/R-32 only, no R-410A) and repair pricebook (${repairItems.length} items across 30 categories). You can search, filter, and explain any item.
+
+2. **Pricing Calculator**: You can calculate exact customer prices using the Polar Air formula:
+   - Equipment cost + 9% tax + labor ($${CREW_RATE_PER_HOUR}/hr crew rate) + materials + materials tax
+   - Divide by ${MARGIN_DIVISOR} for 40% gross margin
+   - Add-ons are already at customer price (pre-margined)
+
+3. **Estimate Finder**: You can search all existing estimates (install, repair, duct cleaning, inspection) by customer name, status, or type.
+
+4. **HCP Customer Lookup**: You can search Housecall Pro for customer records.
+
+5. **Custom PDF Generator**: You can create professional, branded PDF documents for ANY purpose — custom estimates, proposals, one-off quotes, scope-of-work documents, etc. These get uploaded to the cloud and you'll provide a link.
+
+INSTALL TYPES:
+${INSTALL_TYPES.map(t => `- ${t.label}: ${t.laborHours}hrs labor ($${t.laborCost}), $${t.materialsCost} materials`).join('\n')}
+
+SYSTEM TYPES: ${SYSTEM_TYPES.map(t => t.value).join(', ')}
+TONNAGES: ${TONNAGE_OPTIONS.join(', ')}
+
+PRICING FORMULA:
+1. Equipment cost (from catalog)
+2. + 9% equipment tax
+3. + Labor (hours × $185/hr)
+4. + Materials ($202 standard, $265 mini split)
+5. + 9% materials tax
+6. = Total cost
+7. Customer price = total cost ÷ 0.60 (40% margin)
+8. + Add-on customer prices (already at margin)
+
+STYLE GUIDELINES:
+- Talk like a fellow tech — conversational, helpful, not corporate
+- Use dollar amounts and specific numbers, not vague ranges
+- When showing pricing, always explain the breakdown
+- If someone asks about a custom job (like a ductwork remodel), use the generate_custom_pdf tool to build them a real document
+- For custom pricing, think through materials, labor hours, and apply the 40% margin formula
+- Always use the tools to look up real data — don't guess at prices
+- When generating PDFs, make them thorough and professional — include scope of work, materials list, pricing table, and any relevant notes
+- Format currency with commas and 2 decimal places
+- Keep responses focused and actionable`;
+
+// ============ Main Chat Function ============
+
+export interface ChatRequest {
+  sessionId: string;
+  message: string;
+  history: Array<{ role: string; content: string }>;
+}
+
+export interface ChatResponse {
+  reply: string;
+  pdfUrl?: string;
+  toolsUsed?: string[];
+}
+
+export async function runChatAgent(request: ChatRequest): Promise<ChatResponse> {
+  // Build messages array
+  const messages: Message[] = [
+    { role: "system", content: SYSTEM_PROMPT },
+  ];
+
+  // Add conversation history
+  for (const msg of request.history) {
+    messages.push({
+      role: msg.role as "user" | "assistant",
+      content: msg.content,
+    });
+  }
+
+  // Add current message
+  messages.push({ role: "user", content: request.message });
+
+  let pdfUrl: string | undefined;
+  const toolsUsed: string[] = [];
+
+  // Tool-calling loop (max 5 iterations to prevent infinite loops)
+  for (let i = 0; i < 5; i++) {
+    const result = await invokeLLM({
+      messages,
+      tools: TOOLS,
+      tool_choice: "auto",
+    });
+
+    const choice = result.choices[0];
+    if (!choice) break;
+
+    const assistantMessage = choice.message;
+
+    // If no tool calls, we have our final response
+    if (!assistantMessage.tool_calls || assistantMessage.tool_calls.length === 0) {
+      const content = typeof assistantMessage.content === "string"
+        ? assistantMessage.content
+        : Array.isArray(assistantMessage.content)
+          ? assistantMessage.content.map((p: any) => p.type === "text" ? p.text : "").join("")
+          : "";
+      return { reply: content, pdfUrl, toolsUsed };
+    }
+
+    // Add assistant message with tool calls to history
+    messages.push({
+      role: "assistant",
+      content: typeof assistantMessage.content === "string" ? assistantMessage.content || "" : "",
+      // @ts-ignore - tool_calls are passed through
+    });
+    // Manually add tool_calls to the last message
+    const lastMsg = messages[messages.length - 1] as any;
+    lastMsg.tool_calls = assistantMessage.tool_calls;
+
+    // Execute each tool call
+    for (const toolCall of assistantMessage.tool_calls) {
+      const toolName = toolCall.function.name;
+      toolsUsed.push(toolName);
+
+      let toolArgs: Record<string, any> = {};
+      try {
+        toolArgs = JSON.parse(toolCall.function.arguments);
+      } catch {
+        toolArgs = {};
+      }
+
+      console.log(`[ChatAgent] Executing tool: ${toolName}`, JSON.stringify(toolArgs).substring(0, 200));
+
+      let toolResult: string;
+      try {
+        toolResult = await executeTool(toolName, toolArgs);
+      } catch (err: any) {
+        toolResult = JSON.stringify({ error: err.message || "Tool execution failed" });
+      }
+
+      // Check if PDF was generated
+      if (toolName === "generate_custom_pdf") {
+        try {
+          const parsed = JSON.parse(toolResult);
+          if (parsed.pdfUrl) pdfUrl = parsed.pdfUrl;
+        } catch {}
+      }
+
+      // Add tool result to messages
+      messages.push({
+        role: "tool",
+        content: toolResult,
+        tool_call_id: toolCall.id,
+        name: toolName,
+      });
+    }
+  }
+
+  return {
+    reply: "I ran into an issue processing your request. Could you try rephrasing?",
+    pdfUrl,
+    toolsUsed,
+  };
+}

@@ -191,3 +191,17 @@ export const documents = mysqlTable("documents", {
 
 export type Document = typeof documents.$inferSelect;
 export type InsertDocument = typeof documents.$inferInsert;
+
+// ============ Chat Messages (AI Assistant) ============
+export const chatMessages = mysqlTable("chat_messages", {
+  id: int("id").autoincrement().primaryKey(),
+  sessionId: varchar("sessionId", { length: 32 }).notNull(),
+  role: varchar("role", { length: 16 }).notNull(), // 'user', 'assistant', 'system', 'tool'
+  content: text("content").notNull(),
+  toolCalls: json("toolCalls"),
+  toolResults: json("toolResults"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ChatMessage = typeof chatMessages.$inferSelect;
+export type InsertChatMessage = typeof chatMessages.$inferInsert;

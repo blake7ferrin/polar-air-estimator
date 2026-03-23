@@ -1,0 +1,9 @@
+{
+  "query": "CREATE TABLE IF NOT EXISTS chat_messages (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  sessionId VARCHAR(32) NOT NULL,\n  role VARCHAR(16) NOT NULL,\n  content TEXT NOT NULL,\n  toolCalls JSON,\n  toolResults JSON,\n  createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  INDEX idx_session (sessionId),\n  INDEX idx_created (createdAt)\n);",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 3SD9BVFUB78siCC.5a5be016aa90 --database WSU5bBXxu8vE4M4CTxS7TM --execute CREATE TABLE IF NOT EXISTS chat_messages (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  sessionId VARCHAR(32) NOT NULL,\n  role VARCHAR(16) NOT NULL,\n  content TEXT NOT NULL,\n  toolCalls JSON,\n  toolResults JSON,\n  createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  INDEX idx_session (sessionId),\n  INDEX idx_created (createdAt)\n);",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 266
+}

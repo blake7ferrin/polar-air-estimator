@@ -25,7 +25,7 @@ import {
   Plus, FileText, Clock, DollarSign, Loader2, ClipboardCheck,
   Trash2, CheckCircle2, AlertTriangle, XCircle, Star,
   Send, ThumbsUp, ThumbsDown, Wrench, Wind, FolderOpen,
-  Search, Filter, X, Settings
+  Search, Filter, X, Settings, Sparkles, MessageCircle
 } from "lucide-react";
 import type { Estimate, InspectionReport, DuctCleaningEstimate } from "../../../drizzle/schema";
 import { LOGO_WHITE } from "../../../shared/logos";
@@ -280,6 +280,23 @@ export default function Home() {
             </CardContent>
           </Card>
         </div>
+
+        {/* AI Assistant Banner */}
+        <Card
+          className="cursor-pointer mb-4 bg-gradient-to-r from-[#2B5797] to-[#4472C4] border-0 hover:shadow-lg transition-all group"
+          onClick={() => navigate("/ai-chat")}
+        >
+          <CardContent className="p-3 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+              <Sparkles className="h-5 w-5 text-white" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h3 className="font-bold text-sm text-white">AI Assistant</h3>
+              <p className="text-[11px] text-blue-200 leading-tight">Search pricebook, find estimates, calculate pricing, build custom PDFs</p>
+            </div>
+            <MessageCircle className="h-5 w-5 text-white/60 shrink-0" />
+          </CardContent>
+        </Card>
 
         {/* Search & Filters */}
         <div className="mb-4 space-y-2">
