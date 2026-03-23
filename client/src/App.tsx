@@ -20,6 +20,7 @@ import RepairEstimateView from "./pages/RepairEstimateView";
 import HCPSettings from "./pages/HCPSettings";
 import AIChat from "./pages/AIChat";
 import EstimateList from "./pages/EstimateList";
+import BlueprintAnalyzer from "./pages/BlueprintAnalyzer";
 
 function Router() {
   return (
@@ -40,6 +41,8 @@ function Router() {
       <Route path="/settings/integrations" component={HCPSettings} />
       <Route path="/ai-chat" component={AIChat} />
       <Route path="/list/:type" component={EstimateList} />
+      <Route path="/blueprint" component={BlueprintAnalyzer} />
+      <Route path="/blueprint/:shareId" component={BlueprintAnalyzer} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

@@ -258,3 +258,22 @@
 - [x] Backend: analytics tRPC endpoint for dashboard stats
 - [x] Write tests for analytics (5 new tests, 176 total passing)
 - [x] Created EstimateList page with search, status filter, and delete support
+
+## Blueprint/Plan Analyzer (Session 10)
+- [x] Database: blueprint_analyses table (id, userId, filename, status, pages, report JSON, createdAt)
+- [x] Database: blueprint_tiles table (id, analysisId, pageNum, tileRow, tileCol, imageUrl, analysisText, status)
+- [x] Backend: PDF upload endpoint — upload PDF to S3, create analysis record
+- [x] Backend: PDF-to-image conversion — render each page at 200 DPI using sharp/libvips
+- [x] Backend: Auto-tiling — slice each page image into 768px grid tiles
+- [x] Backend: AI vision analysis — send each tile to vision LLM with HVAC context (4 parallel)
+- [x] Backend: Report assembly — combine tile analyses into structured JSON report
+- [x] Backend: Progress tracking — real-time status updates (2s polling) as tiles are processed
+- [x] Backend: Store tile images in S3, analysis results in DB
+- [x] Frontend: Blueprint Analyzer page with PDF upload (drag & drop + file picker)
+- [x] Frontend: Multi-page PDF support with tiles grouped by page
+- [x] Frontend: Progress indicator with step tracker + tile progress bar
+- [x] Frontend: Structured report display (equipment, ductwork, electrical, registers, thermostats, building info, flagged items)
+- [x] Frontend: Individual tile viewer with image + analysis text
+- [x] Frontend: "Create Estimate from Blueprint" button to pre-fill new estimate
+- [x] Dashboard: Add Blueprint Analyzer card (purple gradient) on home screen
+- [x] Write vitest tests for tiling logic and report assembly (10 new tests, 186 total passing)

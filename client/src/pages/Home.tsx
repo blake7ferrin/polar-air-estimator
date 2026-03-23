@@ -8,7 +8,7 @@ import {
   Wrench, Wind, FolderOpen,
   Settings, Sparkles, MessageCircle,
   TrendingUp, TrendingDown, BarChart3,
-  ChevronRight, ArrowUpRight,
+  ChevronRight, ArrowUpRight, FileText,
 } from "lucide-react";
 import { LOGO_WHITE } from "../../../shared/logos";
 
@@ -84,6 +84,25 @@ export default function Home() {
               </p>
             </div>
             <MessageCircle className="h-5 w-5 text-white/60 shrink-0 group-hover:text-white transition-colors" />
+          </CardContent>
+        </Card>
+
+        {/* Blueprint Analyzer Card */}
+        <Card
+          className="cursor-pointer bg-gradient-to-r from-indigo-600 to-purple-600 border-0 hover:shadow-lg transition-all group"
+          onClick={() => navigate("/blueprint")}
+        >
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+              <FileText className="h-5 w-5 text-white" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h3 className="font-bold text-sm text-white">Blueprint Analyzer</h3>
+              <p className="text-[11px] text-purple-200 leading-tight mt-0.5">
+                Upload plans, AI reads every detail, auto-generates HVAC report
+              </p>
+            </div>
+            <ChevronRight className="h-5 w-5 text-white/60 shrink-0 group-hover:text-white transition-colors" />
           </CardContent>
         </Card>
 

@@ -267,3 +267,68 @@ export async function deleteChatSession(sessionId: string) {
   if (!db) throw new Error("Database not available");
   await db.delete(chatMessages).where(eq(chatMessages.sessionId, sessionId));
 }
+
+// ============ Blueprint Analysis Helpers ============
+
+import { blueprintAnalyses, blueprintTiles, type InsertBlueprintAnalysis, type InsertBlueprintTile } from "../drizzle/schema";
+
+export async function createBlueprintAnalysis(data: InsertBlueprintAnalysis) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.insert(blueprintAnalyses).values(data);
+  const result = await db.select().from(blueprintAnalyses).where(eq(blueprintAnalyses.shareId, data.shareId!)).limit(1);
+  return result[0];
+}
+
+export async function getBlueprintAnalysisByShareId(shareId: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.select().from(blueprintAnalyses).where(eq(blueprintAnalyses.shareId, shareId)).limit(1);
+  return result[0] || null;
+}
+
+export async function getAllBlueprintAnalyses() {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(blueprintAnalyses).orderBy(desc(blueprintAnalyses.createdAt));
+}
+
+export async function updateBlueprintAnalysis(id: number, data: Partial<InsertBlueprintAnalysis>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(blueprintAnalyses).set(data).where(eq(blueprintAnalyses.id, id));
+  const result = await db.select().from(blueprintAnalyses).where(eq(blueprintAnalyses.id, id)).limit(1);
+  return result[0];
+}
+
+export async function deleteBlueprintAnalysis(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.delete(blueprintTiles).where(eq(blueprintTiles.analysisId, id));
+  await db.delete(blueprintAnalyses).where(eq(blueprintAnalyses.id, id));
+}
+
+export async function createBlueprintTile(data: InsertBlueprintTile) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.insert(blueprintTiles).values(data);
+}
+
+export async function createBlueprintTiles(dataArray: InsertBlueprintTile[]) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  if (dataArray.length === 0) return;
+  await db.insert(blueprintTiles).values(dataArray);
+}
+
+export async function getBlueprintTilesByAnalysisId(analysisId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(blueprintTiles).where(eq(blueprintTiles.analysisId, analysisId)).orderBy(blueprintTiles.pageNum, blueprintTiles.tileRow, blueprintTiles.tileCol);
+}
+
+export async function updateBlueprintTile(id: number, data: Partial<InsertBlueprintTile>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(blueprintTiles).set(data).where(eq(blueprintTiles.id, id));
+}

@@ -27,6 +27,8 @@ import { getEquipmentDescription } from "../shared/equipmentDescriptions";
 import * as hcp from "./housecallpro";
 import { runChatAgent } from "./chatAgent";
 import { createChatMessage, getChatMessagesBySession, deleteChatSession } from "./db";
+import { runBlueprintAnalysis } from "./blueprintAnalyzer";
+import { createBlueprintAnalysis, getBlueprintAnalysisByShareId, getAllBlueprintAnalyses, deleteBlueprintAnalysis, getBlueprintTilesByAnalysisId } from "./db";
 
 const catalog = pricebookData as PricebookItem[];
 
@@ -1494,6 +1496,92 @@ ${catalogText}`;
   }),
 
   // ============ AI Chat Assistant ============
+  blueprint: router({
+    upload: publicProcedure
+      .input(z.object({
+        pdfData: z.string(), // base64 encoded PDF
+        filename: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        const shareId = nanoid(12);
+        const buffer = Buffer.from(input.pdfData, "base64");
+        const pdfKey = `blueprints/${shareId}/${input.filename.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+        const { url: pdfUrl } = await storagePut(pdfKey, buffer, "application/pdf");
+
+        const analysis = await createBlueprintAnalysis({
+          shareId,
+          filename: input.filename,
+          pdfUrl,
+          status: "uploading",
+        });
+
+        // Start the analysis pipeline asynchronously
+        runBlueprintAnalysis(analysis.id, buffer, input.filename).catch((err) => {
+          console.error("[Blueprint] Analysis pipeline failed:", err);
+        });
+
+        return { shareId, id: analysis.id };
+      }),
+
+    status: publicProcedure
+      .input(z.object({ shareId: z.string() }))
+      .query(async ({ input }) => {
+        const analysis = await getBlueprintAnalysisByShareId(input.shareId);
+        if (!analysis) throw new Error("Analysis not found");
+        return {
+          id: analysis.id,
+          shareId: analysis.shareId,
+          filename: analysis.filename,
+          pdfUrl: analysis.pdfUrl,
+          status: analysis.status,
+          totalPages: analysis.totalPages,
+          totalTiles: analysis.totalTiles,
+          processedTiles: analysis.processedTiles,
+          report: analysis.report,
+          errorMessage: analysis.errorMessage,
+          createdAt: analysis.createdAt,
+        };
+      }),
+
+    tiles: publicProcedure
+      .input(z.object({ shareId: z.string() }))
+      .query(async ({ input }) => {
+        const analysis = await getBlueprintAnalysisByShareId(input.shareId);
+        if (!analysis) throw new Error("Analysis not found");
+        const tiles = await getBlueprintTilesByAnalysisId(analysis.id);
+        return tiles.map(t => ({
+          id: t.id,
+          pageNum: t.pageNum,
+          tileRow: t.tileRow,
+          tileCol: t.tileCol,
+          imageUrl: t.imageUrl,
+          analysisText: t.analysisText,
+          status: t.status,
+        }));
+      }),
+
+    list: publicProcedure.query(async () => {
+      const analyses = await getAllBlueprintAnalyses();
+      return analyses.map(a => ({
+        id: a.id,
+        shareId: a.shareId,
+        filename: a.filename,
+        status: a.status,
+        totalPages: a.totalPages,
+        totalTiles: a.totalTiles,
+        processedTiles: a.processedTiles,
+        createdAt: a.createdAt,
+      }));
+    }),
+
+    delete: publicProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deleteBlueprintAnalysis(input.id);
+        return { success: true };
+      }),
+  }),
+
   chat: router({
     send: publicProcedure
       .input(z.object({

@@ -205,3 +205,39 @@ export const chatMessages = mysqlTable("chat_messages", {
 
 export type ChatMessage = typeof chatMessages.$inferSelect;
 export type InsertChatMessage = typeof chatMessages.$inferInsert;
+
+// ============ Blueprint Analyses ============
+export const blueprintAnalyses = mysqlTable("blueprint_analyses", {
+  id: int("id").autoincrement().primaryKey(),
+  shareId: varchar("shareId", { length: 32 }).notNull().unique(),
+  userId: int("userId"),
+  filename: varchar("filename", { length: 512 }).notNull(),
+  pdfUrl: text("pdfUrl").notNull(),
+  status: varchar("status", { length: 32 }).default("uploading"),
+  totalPages: int("totalPages").default(0),
+  totalTiles: int("totalTiles").default(0),
+  processedTiles: int("processedTiles").default(0),
+  report: json("report"),
+  errorMessage: text("errorMessage"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type BlueprintAnalysis = typeof blueprintAnalyses.$inferSelect;
+export type InsertBlueprintAnalysis = typeof blueprintAnalyses.$inferInsert;
+
+// ============ Blueprint Tiles ============
+export const blueprintTiles = mysqlTable("blueprint_tiles", {
+  id: int("id").autoincrement().primaryKey(),
+  analysisId: int("analysisId").notNull(),
+  pageNum: int("pageNum").notNull(),
+  tileRow: int("tileRow").notNull(),
+  tileCol: int("tileCol").notNull(),
+  imageUrl: text("imageUrl").notNull(),
+  analysisText: text("analysisText"),
+  status: varchar("status", { length: 32 }).default("pending"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type BlueprintTile = typeof blueprintTiles.$inferSelect;
+export type InsertBlueprintTile = typeof blueprintTiles.$inferInsert;
