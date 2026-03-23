@@ -54,9 +54,9 @@ type UnifiedItem = {
 export default function Home() {
   const [, navigate] = useLocation();
   const utils = trpc.useUtils();
-  const { data: estimates, isLoading: estimatesLoading } = trpc.estimates.list.useQuery();
-  const { data: inspections, isLoading: inspectionsLoading } = trpc.inspection.list.useQuery();
-  const { data: ductCleaningEstimates, isLoading: ductCleaningLoading } = trpc.ductCleaning.list.useQuery();
+  const { data: estimates, isLoading: estimatesLoading, error: estimatesError } = trpc.estimates.list.useQuery(undefined, { retry: 1, retryDelay: 2000 });
+  const { data: inspections, isLoading: inspectionsLoading, error: inspectionsError } = trpc.inspection.list.useQuery(undefined, { retry: 1, retryDelay: 2000 });
+  const { data: ductCleaningEstimates, isLoading: ductCleaningLoading, error: ductCleaningError } = trpc.ductCleaning.list.useQuery(undefined, { retry: 1, retryDelay: 2000 });
 
   const deleteEstimate = trpc.estimates.delete.useMutation({
     onSuccess: () => utils.estimates.list.invalidate(),
@@ -86,6 +86,7 @@ export default function Home() {
   };
 
   const isLoading = estimatesLoading || inspectionsLoading || ductCleaningLoading;
+  const hasError = !isLoading && (estimatesError || inspectionsError || ductCleaningError);
 
   // Build unified list of all items
   const allItems: UnifiedItem[] = useMemo(() => {
@@ -340,9 +341,32 @@ export default function Home() {
         </div>
 
         {isLoading ? (
-          <div className="flex justify-center py-12">
+          <div className="flex flex-col items-center py-12 gap-3">
             <Loader2 className="h-6 w-6 animate-spin text-[#2B5797]" />
+            <p className="text-xs text-muted-foreground">Loading estimates...</p>
           </div>
+        ) : hasError ? (
+          <Card className="border-amber-200 bg-amber-50">
+            <CardContent className="flex flex-col items-center py-8 text-center gap-3">
+              <AlertTriangle className="h-8 w-8 text-amber-500" />
+              <div>
+                <p className="text-sm font-medium text-amber-800">Unable to load estimates</p>
+                <p className="text-xs text-amber-600 mt-1">The database is temporarily unavailable. Your data is safe — please try again in a moment.</p>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-xs border-amber-300 text-amber-700 hover:bg-amber-100"
+                onClick={() => {
+                  utils.estimates.list.invalidate();
+                  utils.inspection.list.invalidate();
+                  utils.ductCleaning.list.invalidate();
+                }}
+              >
+                Try Again
+              </Button>
+            </CardContent>
+          </Card>
         ) : (
           <>
             {/* Results Count */}

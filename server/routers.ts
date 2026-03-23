@@ -408,13 +408,14 @@ Be observant and specific about what you see in the photos. If you see a tight a
       .input(z.object({
         shareId: z.string(),
         status: z.enum(["accepted", "declined"]),
-        declineReason: z.string().optional(),
+        declineReason: z.string().optional(), // accepted but not yet stored (pending DB migration)
       }))
       .mutation(async ({ input }) => {
         const estimate = await getEstimateByShareId(input.shareId);
         if (!estimate) throw new Error("Estimate not found");
         const updateData: Record<string, unknown> = { status: input.status };
-        if (input.declineReason) updateData.declineReason = input.declineReason;
+        // declineReason column pending DB migration — skip for now
+        // if (input.declineReason) updateData.declineReason = input.declineReason;
         await updateEstimate(estimate.id, updateData);
         return { success: true, status: input.status };
       }),
@@ -1165,13 +1166,14 @@ ${catalogText}`;
       .input(z.object({
         shareId: z.string(),
         status: z.enum(["accepted", "declined"]),
-        declineReason: z.string().optional(),
+        declineReason: z.string().optional(), // accepted but not yet stored (pending DB migration)
       }))
       .mutation(async ({ input }) => {
         const estimate = await getDuctCleaningEstimateByShareId(input.shareId);
         if (!estimate) throw new Error("Duct cleaning estimate not found");
         const updateData: Record<string, unknown> = { status: input.status };
-        if (input.declineReason) updateData.declineReason = input.declineReason;
+        // declineReason column pending DB migration — skip for now
+        // if (input.declineReason) updateData.declineReason = input.declineReason;
         await updateDuctCleaningEstimate(estimate.id, updateData);
         return { success: true, status: input.status };
       }),
