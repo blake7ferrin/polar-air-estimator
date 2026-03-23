@@ -14,6 +14,7 @@ import {
   FileText, Download
 } from "lucide-react";
 import CustomerInfoScanner, { type ScannedCustomerInfo } from "@/components/CustomerInfoScanner";
+import HCPCustomerLookup from "@/components/HCPCustomerLookup";
 import { LOGO_WHITE } from "../../../shared/logos";
 import {
   calculateDuctCleaningPricing,
@@ -193,6 +194,33 @@ export default function DuctCleaningEstimate() {
             <h2 className="text-lg font-bold text-[#2B5797] flex items-center gap-2">
               <User className="h-5 w-5" /> Customer Information
             </h2>
+            {/* HCP Search — primary method */}
+            <Card className="border-orange-200 bg-orange-50/50">
+              <CardContent className="p-4 space-y-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-5 h-5 rounded bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center flex-shrink-0">
+                    <span className="text-white font-bold text-[8px]">H</span>
+                  </div>
+                  <p className="text-sm font-semibold text-foreground">Search Housecall Pro</p>
+                  <span className="text-[10px] bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded font-medium">Recommended</span>
+                </div>
+                <p className="text-xs text-muted-foreground">Type a name to search HCP and auto-fill all fields.</p>
+                <Input
+                  value={customerName}
+                  onChange={e => setCustomerName(e.target.value)}
+                  placeholder="Start typing customer name..."
+                />
+                <HCPCustomerLookup
+                  customerName={customerName}
+                  onSelect={(c) => {
+                    setCustomerName(c.name);
+                    setCustomerAddress(c.address);
+                    setCustomerPhone(c.phone);
+                    setCustomerEmail(c.email);
+                  }}
+                />
+              </CardContent>
+            </Card>
             <CustomerInfoScanner onScanned={handleScanned} />
             <Card>
               <CardContent className="p-4 space-y-3">

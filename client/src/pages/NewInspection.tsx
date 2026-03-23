@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { LOGO_WHITE } from "../../../shared/logos";
+import HCPCustomerLookup from "@/components/HCPCustomerLookup";
 
 const STEPS = ["Customer", "Photos & AI", "System Info", "Condition", "Review"];
 
@@ -302,6 +303,34 @@ export default function NewInspection() {
               <h2 className="text-lg font-bold text-[#2B5797]">Customer Information</h2>
               <p className="text-sm text-muted-foreground">Scan a work order or enter manually</p>
             </div>
+
+            {/* HCP Search — primary method */}
+            <Card className="border-orange-200 bg-orange-50/50">
+              <CardContent className="p-4 space-y-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-5 h-5 rounded bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center flex-shrink-0">
+                    <span className="text-white font-bold text-[8px]">H</span>
+                  </div>
+                  <p className="text-sm font-semibold text-foreground">Search Housecall Pro</p>
+                  <span className="text-[10px] bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded font-medium">Recommended</span>
+                </div>
+                <p className="text-xs text-muted-foreground">Type a name to search HCP and auto-fill all fields.</p>
+                <Input
+                  value={customerName}
+                  onChange={e => setCustomerName(e.target.value)}
+                  placeholder="Start typing customer name..."
+                />
+                <HCPCustomerLookup
+                  customerName={customerName}
+                  onSelect={(c) => {
+                    setCustomerName(c.name);
+                    setCustomerAddress(c.address);
+                    setCustomerPhone(c.phone);
+                    setCustomerEmail(c.email);
+                  }}
+                />
+              </CardContent>
+            </Card>
 
             {/* Photo scan */}
             <Card className="border-dashed border-2 border-[#4472C4]/30 bg-[#E8EFF7]/30">

@@ -22,6 +22,7 @@ import { getEquipmentDescription, type EquipmentDescription } from "../../../sha
 
 import { LOGO_WHITE } from "../../../shared/logos";
 import CustomerInfoScanner from "@/components/CustomerInfoScanner";
+import HCPCustomerLookup from "@/components/HCPCustomerLookup";
 
 /**
  * Compress an image blob to max 1024px on longest side using canvas.
@@ -497,7 +498,36 @@ export default function NewEstimate() {
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-foreground">Customer Information</h2>
 
-            {/* Photo scan option — reusable scanner */}
+            {/* HCP Customer Search — primary method */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 mb-1">
+                <div className="w-5 h-5 rounded bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center flex-shrink-0">
+                  <span className="text-white font-bold text-[8px]">H</span>
+                </div>
+                <p className="text-sm font-semibold text-foreground">Search Housecall Pro</p>
+                <span className="text-[10px] bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded font-medium">Recommended</span>
+              </div>
+              <p className="text-xs text-muted-foreground">Type a customer name to search HCP and auto-fill all fields instantly.</p>
+              <div className="flex gap-2">
+                <Input
+                  value={customerName}
+                  onChange={e => setCustomerName(e.target.value)}
+                  placeholder="Start typing customer name..."
+                  className="flex-1"
+                />
+              </div>
+              <HCPCustomerLookup
+                customerName={customerName}
+                onSelect={(c) => {
+                  setCustomerName(c.name);
+                  setCustomerAddress(c.address);
+                  setCustomerPhone(c.phone);
+                  setCustomerEmail(c.email);
+                }}
+              />
+            </div>
+
+            {/* Photo scan option */}
             <CustomerInfoScanner onScanned={(info) => {
               if (info.name) setCustomerName(info.name);
               if (info.address) setCustomerAddress(info.address);

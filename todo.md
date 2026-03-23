@@ -288,3 +288,13 @@
 - [x] Add new FLAT RATE BUNDLES section to pricebook (20 bundles across 7 subcategories)
 - [x] Verify all places pricebook is consumed — chatAgent.ts, routers.ts, pricing.test.ts all updated
 - [x] Updated chatAgent.ts tool descriptions and system prompt counts; updated all tests (195 passing)
+
+## HCP Customer Search Auto-fill (Session 13)
+- [x] Audit HCPCustomerLookup component and all customer input forms
+- [x] Wire HCP lookup into New Install Estimate form (primary with orange Recommended badge)
+- [x] Wire HCP lookup into AI Repair Estimate form (primary with orange Recommended badge)
+- [x] Wire HCP lookup into Manual Repair Estimate form (primary with orange Recommended badge)
+- [x] Wire HCP lookup into Duct Cleaning Estimate form (primary with orange Recommended badge)
+- [x] Wire HCP lookup into New Inspection form (primary with orange Recommended badge)
+- [x] Blueprint Analyzer: no customer input fields — not applicable
+- [x] HCP search shown as primary input, photo scan + manual entry as fallbacks — 195 tests passing
