@@ -7,8 +7,9 @@ import {
   ArrowLeft, Upload, FileText, Loader2, CheckCircle2,
   AlertTriangle, ChevronDown, ChevronRight, Zap, Eye,
   X, MapPin, Thermometer, Cable, Wind, Building2,
-  Flag, Package, Grid3X3, RefreshCw,
+  Flag, Package, Grid3X3, RefreshCw, Pencil, Save as SaveIcon,
 } from "lucide-react";
+import { toast } from "sonner";
 import { LOGO_WHITE } from "../../../shared/logos";
 
 type AnalysisStatus = "uploading" | "converting" | "tiling" | "analyzing" | "assembling" | "complete" | "error";
@@ -329,11 +330,34 @@ function ProgressView({ shareId, onComplete }: { shareId: string; onComplete: ()
 
 function ReportView({ shareId }: { shareId: string }) {
   const [, navigate] = useLocation();
+  const utils = trpc.useUtils();
   const { data: status } = trpc.blueprint.status.useQuery({ shareId });
   const { data: tiles } = trpc.blueprint.tiles.useQuery({ shareId });
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(["equipment", "ductwork"]));
   const [selectedTile, setSelectedTile] = useState<number | null>(null);
   const [showTileGrid, setShowTileGrid] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editReport, setEditReport] = useState<any>(null);
+
+  const updateMutation = trpc.blueprint.updateReport.useMutation({
+    onSuccess: () => {
+      utils.blueprint.status.invalidate({ shareId });
+      setIsEditing(false);
+      toast.success("Blueprint report updated!");
+    },
+    onError: () => toast.error("Failed to save changes"),
+  });
+
+  const handleStartEdit = () => {
+    if (!status?.report) return;
+    setEditReport(JSON.parse(JSON.stringify(status.report)));
+    setIsEditing(true);
+  };
+
+  const handleSaveEdit = () => {
+    if (!editReport) return;
+    updateMutation.mutate({ shareId, report: JSON.stringify(editReport) });
+  };
 
   if (!status || !status.report) {
     return (
@@ -373,6 +397,24 @@ function ReportView({ shareId }: { shareId: string }) {
 
   return (
     <div className="space-y-3">
+      {/* Edit Controls */}
+      <div className="flex gap-2 justify-end">
+        {!isEditing ? (
+          <Button size="sm" variant="outline" className="text-xs gap-1" onClick={handleStartEdit}>
+            <Pencil className="h-3 w-3" /> Edit Report
+          </Button>
+        ) : (
+          <>
+            <Button size="sm" className="text-xs gap-1 bg-green-600 hover:bg-green-700" onClick={handleSaveEdit} disabled={updateMutation.isPending}>
+              {updateMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <SaveIcon className="h-3 w-3" />} Save
+            </Button>
+            <Button size="sm" variant="outline" className="text-xs gap-1" onClick={() => setIsEditing(false)}>
+              <X className="h-3 w-3" /> Cancel
+            </Button>
+          </>
+        )}
+      </div>
+
       {/* Summary Card */}
       <Card className="bg-gradient-to-r from-[#2B5797] to-[#4472C4] border-0">
         <CardContent className="p-4">
@@ -381,7 +423,17 @@ function ReportView({ shareId }: { shareId: string }) {
             <span className="text-xs font-bold text-white/80 uppercase tracking-wider">Analysis Complete</span>
           </div>
           <h3 className="text-sm font-bold text-white mb-1">{status.filename}</h3>
-          <p className="text-xs text-blue-200 leading-relaxed">{report.summary}</p>
+          {isEditing && editReport ? (
+            <textarea
+              className="w-full bg-white/20 text-white placeholder-blue-200 rounded-lg px-3 py-2 text-xs mt-1"
+              rows={3}
+              value={editReport.summary || ""}
+              onChange={e => setEditReport({...editReport, summary: e.target.value})}
+              placeholder="Summary"
+            />
+          ) : (
+            <p className="text-xs text-blue-200 leading-relaxed">{report.summary}</p>
+          )}
           <div className="flex gap-3 mt-3 text-[10px] text-blue-200">
             <span>{report.pagesAnalyzed || status.totalPages} pages</span>
             <span>·</span>
@@ -412,27 +464,65 @@ function ReportView({ shareId }: { shareId: string }) {
       )}
 
       {/* Equipment Section */}
-      <Card className="bg-white overflow-hidden">
-        <SectionHeader id="equipment" icon={Package} title="Equipment" count={report.equipment?.length} />
+      <Card className={`bg-white overflow-hidden ${isEditing ? "border-[#2B5797] border-2" : ""}`}>
+        <SectionHeader id="equipment" icon={Package} title="Equipment" count={(isEditing ? editReport : report).equipment?.length} />
         {expandedSections.has("equipment") && (
           <CardContent className="p-3 pt-0 space-y-2">
-            {report.equipment && report.equipment.length > 0 ? (
-              report.equipment.map((equip: any, idx: number) => (
-                <div key={idx} className="p-2.5 bg-slate-50 rounded-lg">
-                  <p className="text-xs font-bold text-slate-800">{equip.type || "Unknown Equipment"}</p>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 mt-1.5">
-                    {equip.brand && <Detail label="Brand" value={equip.brand} />}
-                    {equip.model && <Detail label="Model" value={equip.model} />}
-                    {equip.tonnage && <Detail label="Tonnage" value={equip.tonnage} />}
-                    {equip.seer && <Detail label="SEER" value={equip.seer} />}
-                    {equip.refrigerant && <Detail label="Refrigerant" value={equip.refrigerant} />}
-                    {equip.location && <Detail label="Location" value={equip.location} />}
+            {isEditing && editReport ? (
+              <>
+                {(editReport.equipment || []).map((equip: any, idx: number) => (
+                  <div key={idx} className="p-2.5 bg-blue-50 rounded-lg space-y-1.5">
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {["type","brand","model","tonnage","seer","refrigerant","location"].map(field => (
+                        <div key={field}>
+                          <label className="text-[10px] text-muted-foreground capitalize">{field}</label>
+                          <input className="w-full border rounded px-2 py-1 text-xs" value={equip[field] || ""}
+                            onChange={e => {
+                              const updated = [...editReport.equipment];
+                              updated[idx] = {...updated[idx], [field]: e.target.value};
+                              setEditReport({...editReport, equipment: updated});
+                            }} />
+                        </div>
+                      ))}
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-muted-foreground">Notes</label>
+                      <input className="w-full border rounded px-2 py-1 text-xs" value={equip.notes || ""}
+                        onChange={e => {
+                          const updated = [...editReport.equipment];
+                          updated[idx] = {...updated[idx], notes: e.target.value};
+                          setEditReport({...editReport, equipment: updated});
+                        }} />
+                    </div>
+                    <Button size="sm" variant="ghost" className="text-xs text-red-600 h-6 px-2" onClick={() => {
+                      const updated = editReport.equipment.filter((_: any, i: number) => i !== idx);
+                      setEditReport({...editReport, equipment: updated});
+                    }}>Remove</Button>
                   </div>
-                  {equip.notes && <p className="text-[10px] text-muted-foreground mt-1.5 italic">{equip.notes}</p>}
-                </div>
-              ))
+                ))}
+                <Button size="sm" variant="outline" className="text-xs w-full" onClick={() => {
+                  setEditReport({...editReport, equipment: [...(editReport.equipment || []), {type:"",brand:"",model:"",tonnage:"",seer:"",refrigerant:"",location:"",notes:""}]});
+                }}>+ Add Equipment</Button>
+              </>
             ) : (
-              <p className="text-xs text-muted-foreground italic">No equipment data found</p>
+              report.equipment && report.equipment.length > 0 ? (
+                report.equipment.map((equip: any, idx: number) => (
+                  <div key={idx} className="p-2.5 bg-slate-50 rounded-lg">
+                    <p className="text-xs font-bold text-slate-800">{equip.type || "Unknown Equipment"}</p>
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-1 mt-1.5">
+                      {equip.brand && <Detail label="Brand" value={equip.brand} />}
+                      {equip.model && <Detail label="Model" value={equip.model} />}
+                      {equip.tonnage && <Detail label="Tonnage" value={equip.tonnage} />}
+                      {equip.seer && <Detail label="SEER" value={equip.seer} />}
+                      {equip.refrigerant && <Detail label="Refrigerant" value={equip.refrigerant} />}
+                      {equip.location && <Detail label="Location" value={equip.location} />}
+                    </div>
+                    {equip.notes && <p className="text-[10px] text-muted-foreground mt-1.5 italic">{equip.notes}</p>}
+                  </div>
+                ))
+              ) : (
+                <p className="text-xs text-muted-foreground italic">No equipment data found</p>
+              )
             )}
           </CardContent>
         )}

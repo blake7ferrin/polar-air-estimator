@@ -202,8 +202,22 @@ export default function NewInspection() {
         overallRating,
         overallNotes,
       });
-      if (result.analysis) setAiAnalysis(result.analysis);
-      if (result.recommendations) setAiRecommendations(result.recommendations);
+      // Store the full enriched result as JSON for rich rendering
+      const enrichedAnalysis = JSON.stringify({
+        analysis: result.analysis || "",
+        physicalObservations: result.physicalObservations || [],
+        primaryIssues: result.primaryIssues || [],
+        performanceAnalysis: result.performanceAnalysis || "",
+        overallAssessment: result.overallAssessment || "",
+      });
+      const enrichedRecommendations = JSON.stringify({
+        recommendations: result.recommendations || "",
+        replacementRecommended: result.replacementRecommended || false,
+        replacementReasons: result.replacementReasons || [],
+        replacementSummary: result.replacementSummary || "",
+      });
+      setAiAnalysis(enrichedAnalysis);
+      setAiRecommendations(enrichedRecommendations);
       toast.success("Analysis generated!");
     } catch (err: any) {
       toast.error(err.message || "Failed to generate analysis");
@@ -665,20 +679,54 @@ export default function NewInspection() {
               )}
             </Button>
 
-            {aiAnalysis && (
-              <Card className="border-[#2B5797]/20">
-                <CardContent className="p-4 space-y-3">
-                  <div>
-                    <h4 className="text-xs font-bold text-[#2B5797] mb-1">Analysis</h4>
-                    <Textarea value={aiAnalysis} onChange={e => setAiAnalysis(e.target.value)} rows={4} className="text-xs" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-green-700 mb-1">Recommendations</h4>
-                    <Textarea value={aiRecommendations} onChange={e => setAiRecommendations(e.target.value)} rows={4} className="text-xs" />
-                  </div>
-                </CardContent>
-              </Card>
-            )}
+            {aiAnalysis && (() => {
+              // Try to parse enriched JSON format
+              let enrichedAnalysis: any = null;
+              let enrichedRecs: any = null;
+              try { enrichedAnalysis = JSON.parse(aiAnalysis); } catch { /* plain text */ }
+              try { enrichedRecs = JSON.parse(aiRecommendations); } catch { /* plain text */ }
+              const analysisText = enrichedAnalysis?.analysis || aiAnalysis;
+              const recsText = enrichedRecs?.recommendations || aiRecommendations;
+              return (
+                <Card className="border-[#2B5797]/20">
+                  <CardContent className="p-4 space-y-3">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Sparkles className="h-4 w-4 text-[#2B5797]" />
+                      <span className="text-xs font-bold text-[#2B5797]">AI-Generated Report Preview</span>
+                    </div>
+                    {enrichedAnalysis?.overallAssessment && (
+                      <div className="bg-[#E8EFF7] rounded-lg p-3">
+                        <h4 className="text-xs font-bold text-[#2B5797] mb-1">Overall Assessment</h4>
+                        <p className="text-xs text-gray-700 leading-relaxed">{enrichedAnalysis.overallAssessment.substring(0, 300)}...</p>
+                      </div>
+                    )}
+                    <div>
+                      <h4 className="text-xs font-bold text-[#2B5797] mb-1">Analysis (editable)</h4>
+                      <Textarea value={analysisText} onChange={e => {
+                        if (enrichedAnalysis) {
+                          setAiAnalysis(JSON.stringify({ ...enrichedAnalysis, analysis: e.target.value }));
+                        } else {
+                          setAiAnalysis(e.target.value);
+                        }
+                      }} rows={4} className="text-xs" />
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-bold text-green-700 mb-1">Recommendations (editable)</h4>
+                      <Textarea value={recsText} onChange={e => {
+                        if (enrichedRecs) {
+                          setAiRecommendations(JSON.stringify({ ...enrichedRecs, recommendations: e.target.value }));
+                        } else {
+                          setAiRecommendations(e.target.value);
+                        }
+                      }} rows={4} className="text-xs" />
+                    </div>
+                    {enrichedAnalysis?.physicalObservations?.length > 0 && (
+                      <p className="text-[10px] text-muted-foreground">+ {enrichedAnalysis.physicalObservations.length} physical observations, {enrichedAnalysis.primaryIssues?.length || 0} primary issues identified</p>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })()}
 
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1" onClick={() => setStep(2)}>
@@ -766,14 +814,24 @@ export default function NewInspection() {
             </Card>
 
             {/* AI Analysis Preview */}
-            {aiAnalysis && (
-              <Card className="border-[#2B5797]/20">
-                <CardContent className="p-4">
-                  <h3 className="text-sm font-bold text-[#2B5797] mb-2">AI Analysis</h3>
-                  <p className="text-xs text-muted-foreground leading-relaxed">{aiAnalysis.substring(0, 200)}...</p>
-                </CardContent>
-              </Card>
-            )}
+            {aiAnalysis && (() => {
+              let enriched: any = null;
+              try { enriched = JSON.parse(aiAnalysis); } catch { /* plain text */ }
+              const previewText = enriched?.overallAssessment || enriched?.analysis || aiAnalysis;
+              return (
+                <Card className="border-[#2B5797]/20">
+                  <CardContent className="p-4">
+                    <h3 className="text-sm font-bold text-[#2B5797] mb-2 flex items-center gap-2">
+                      <Sparkles className="h-4 w-4" /> AI Analysis
+                    </h3>
+                    <p className="text-xs text-muted-foreground leading-relaxed">{previewText.substring(0, 300)}...</p>
+                    {enriched?.physicalObservations?.length > 0 && (
+                      <p className="text-[10px] text-muted-foreground mt-2">Includes {enriched.physicalObservations.length} observations, {enriched.primaryIssues?.length || 0} issues identified</p>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })()}
 
             {/* Photos count */}
             <p className="text-sm text-center text-muted-foreground">{photos.length} photo(s) attached</p>

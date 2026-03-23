@@ -4,10 +4,9 @@ import { trpc } from "@/lib/trpc";
 import { useLocation, useParams } from "wouter";
 import { toast } from "sonner";
 import { useState } from "react";
-import {
-  ArrowLeft, Loader2, Share2, FileText, Copy,
+import { ArrowLeft, Loader2, Share2, FileText, Copy,
   Leaf, CreditCard, User, Wrench, BarChart3, Check, Shield,
-  Send, ThumbsUp, ThumbsDown, MessageSquare
+  Send, ThumbsUp, ThumbsDown, MessageSquare, Pencil, X, Save
 } from "lucide-react";
 import { calculatePaymentRange, type EstimateOption } from "../../../shared/pricing";
 import { getEquipmentDescription } from "../../../shared/equipmentDescriptions";
@@ -28,9 +27,17 @@ export default function EstimateView() {
   const [, navigate] = useLocation();
   const [generatingPdf, setGeneratingPdf] = useState(false);
   const [showChat, setShowChat] = useState(false);
-  const [chatMessages, setChatMessages] = useState<Array<{ role: "user" | "assistant"; content: string }>>([]);
+  const [chatMessages, setChatMessages] = useState<Array<{ role: "user" | "assistant"; content: string }>>([])
   const [chatInput, setChatInput] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editFields, setEditFields] = useState<{
+    customerName: string;
+    customerAddress: string;
+    customerPhone: string;
+    customerEmail: string;
+    notes: string;
+  } | null>(null);
 
   const utils = trpc.useUtils();
 
@@ -47,6 +54,40 @@ export default function EstimateView() {
     },
   });
   const aiEditMutation = trpc.estimates.aiEdit.useMutation();
+  const updateMutation = trpc.estimates.update.useMutation({
+    onSuccess: () => {
+      utils.estimates.getByShareId.invalidate({ shareId: shareId || "" });
+      utils.estimates.list.invalidate();
+      setIsEditing(false);
+      toast.success("Estimate saved!");
+    },
+    onError: () => toast.error("Failed to save changes"),
+  });
+
+  const handleStartEdit = () => {
+    if (!estimate) return;
+    setEditFields({
+      customerName: estimate.customerName || "",
+      customerAddress: estimate.customerAddress || "",
+      customerPhone: estimate.customerPhone || "",
+      customerEmail: estimate.customerEmail || "",
+      notes: (estimate.goodOption as any)?.notes || "",
+    });
+    setIsEditing(true);
+  };
+
+  const handleSaveEdit = () => {
+    if (!estimate || !editFields) return;
+    updateMutation.mutate({
+      id: estimate.id,
+      data: {
+        customerName: editFields.customerName || null,
+        customerAddress: editFields.customerAddress || null,
+        customerPhone: editFields.customerPhone || null,
+        customerEmail: editFields.customerEmail || null,
+      },
+    });
+  };
   const cloneMutation = trpc.estimates.clone.useMutation({
     onSuccess: (cloned: any) => {
       toast.success("Estimate duplicated as a new draft!");
@@ -168,23 +209,51 @@ export default function EstimateView() {
           <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${statusInfo.bg} ${statusInfo.color}`}>
             {statusInfo.label}
           </span>
+          {!isEditing ? (
+            <button onClick={handleStartEdit} className="p-1.5 hover:bg-white/10 rounded flex items-center gap-1 text-xs">
+              <Pencil className="h-4 w-4" />
+            </button>
+          ) : (
+            <div className="flex gap-1">
+              <button onClick={handleSaveEdit} disabled={updateMutation.isPending} className="p-1.5 hover:bg-white/10 rounded">
+                {updateMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              </button>
+              <button onClick={() => setIsEditing(false)} className="p-1.5 hover:bg-white/10 rounded">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
       <main className="container py-4 flex-1 space-y-4 max-w-2xl">
         {/* Customer Info */}
-        <Card>
+        <Card className={isEditing ? "border-[#2B5797] border-2" : ""}>
           <CardContent className="p-4">
             <div className="flex items-center gap-2 mb-3">
               <User className="h-4 w-4 text-[#2B5797]" />
               <h3 className="font-semibold text-sm text-[#2B5797]">Customer</h3>
+              {isEditing && <span className="ml-auto text-xs text-[#2B5797] font-medium">Editing</span>}
             </div>
-            <h2 className="text-lg font-bold">{estimate.customerName || "Unnamed Customer"}</h2>
-            {estimate.customerAddress && <p className="text-sm text-muted-foreground">{estimate.customerAddress}</p>}
-            <div className="flex gap-4 mt-1 text-xs text-muted-foreground">
-              {estimate.customerPhone && <span>{estimate.customerPhone}</span>}
-              {estimate.customerEmail && <span>{estimate.customerEmail}</span>}
-            </div>
+            {isEditing && editFields ? (
+              <div className="space-y-2">
+                <input className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Customer Name" value={editFields.customerName} onChange={e => setEditFields(f => f ? {...f, customerName: e.target.value} : f)} />
+                <input className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Address" value={editFields.customerAddress} onChange={e => setEditFields(f => f ? {...f, customerAddress: e.target.value} : f)} />
+                <div className="grid grid-cols-2 gap-2">
+                  <input className="border rounded-lg px-3 py-2 text-sm" placeholder="Phone" value={editFields.customerPhone} onChange={e => setEditFields(f => f ? {...f, customerPhone: e.target.value} : f)} />
+                  <input className="border rounded-lg px-3 py-2 text-sm" placeholder="Email" value={editFields.customerEmail} onChange={e => setEditFields(f => f ? {...f, customerEmail: e.target.value} : f)} />
+                </div>
+              </div>
+            ) : (
+              <>
+                <h2 className="text-lg font-bold">{estimate.customerName || "Unnamed Customer"}</h2>
+                {estimate.customerAddress && <p className="text-sm text-muted-foreground">{estimate.customerAddress}</p>}
+                <div className="flex gap-4 mt-1 text-xs text-muted-foreground">
+                  {estimate.customerPhone && <span>{estimate.customerPhone}</span>}
+                  {estimate.customerEmail && <span>{estimate.customerEmail}</span>}
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
 

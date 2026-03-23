@@ -28,7 +28,7 @@ import * as hcp from "./housecallpro";
 import { runChatAgent } from "./chatAgent";
 import { createChatMessage, getChatMessagesBySession, deleteChatSession } from "./db";
 import { runBlueprintAnalysis } from "./blueprintAnalyzer";
-import { createBlueprintAnalysis, getBlueprintAnalysisByShareId, getAllBlueprintAnalyses, deleteBlueprintAnalysis, getBlueprintTilesByAnalysisId } from "./db";
+import { createBlueprintAnalysis, getBlueprintAnalysisByShareId, getAllBlueprintAnalyses, deleteBlueprintAnalysis, getBlueprintTilesByAnalysisId, updateBlueprintAnalysis } from "./db";
 
 const catalog = pricebookData as PricebookItem[];
 
@@ -584,7 +584,7 @@ IMPORTANT RULES:
           const response = await invokeVisionLLM({ messages: [
             {
               role: "system",
-              content: `You are an expert HVAC inspector for Polar Air (Arizona). Analyze the provided photos of an HVAC system and provide a detailed inspection assessment.
+              content: `You are a senior HVAC inspector for Polar Air (Arizona, ROC# 359982). You are writing a professional inspection report that will be presented to the homeowner. Analyze the provided photos thoroughly and extract every detail you can see.
 
 Return a JSON object with these fields:
 {
@@ -597,6 +597,18 @@ Return a JSON object with these fields:
     "refrigerantType": "string or null",
     "systemType": "string (e.g. Gas Split, Heat Pump Split, Package Unit)",
     "location": "string (e.g. Rooftop, Side Yard, Attic, Closet)"
+  },
+  "measuredPerformance": {
+    "suctionPressure": "string or null (e.g. '118 PSI')",
+    "liquidPressure": "string or null (e.g. '285 PSI')",
+    "evaporatorSatTemp": "string or null",
+    "condensingTemp": "string or null",
+    "compressorAmps": "string or null",
+    "blowerMotorAmps": "string or null",
+    "returnAirTemp": "string or null",
+    "supplyAirTemp": "string or null",
+    "temperatureSplit": "string or null",
+    "notes": "string or null - any other measured values visible in photos"
   },
   "conditionRatings": {
     "compressor": 1-5,
@@ -611,13 +623,30 @@ Return a JSON object with these fields:
     "airFilter": 1-5
   },
   "overallRating": "good" | "fair" | "poor",
-  "observations": ["string array of specific observations from the photos"],
-  "concerns": ["string array of concerns or issues detected"],
-  "analysis": "Detailed paragraph analyzing the system condition, age-related wear, efficiency concerns, and safety observations",
-  "recommendations": "Detailed paragraph with specific recommendations for repair, maintenance, or replacement"
+  "physicalObservations": ["Detailed bullet points of EVERYTHING observed - coil condition, blower compartment cleanliness, ductwork condition, electrical penetrations, cabinet condition, evidence of neglect, corrosion, biological growth, debris, etc. Be specific and thorough. 8-15 items."],
+  "primaryIssues": [
+    {
+      "title": "Issue title (e.g. Severe Airflow Restriction)",
+      "evidence": ["Supporting evidence bullet 1", "Supporting evidence bullet 2"]
+    }
+  ],
+  "performanceAnalysis": "A detailed 2-3 paragraph professional analysis of what the measurements and observations mean. Compare to normal operating ranges. Identify efficiency losses, safety concerns, and remaining useful life estimates. Reference specific data points.",
+  "recommendations": {
+    "immediate": ["High priority items that need attention now - safety or functionality concerns"],
+    "secondary": ["Important but not urgent items"],
+    "replacement": {
+      "recommended": true/false,
+      "reasons": ["Specific reasons why replacement is recommended, if applicable"],
+      "summary": "One paragraph explaining the replacement recommendation or why the system can continue with repairs"
+    }
+  },
+  "overallAssessment": "A professional 2-3 paragraph summary of the system's overall condition, what was found, and the recommended path forward. This is the executive summary the homeowner reads first.",
+  "observations": ["Legacy field - brief observation strings"],
+  "concerns": ["Legacy field - brief concern strings"],
+  "analysis": "Legacy field - single paragraph analysis"
 }
 
-Rate 5=Excellent, 4=Good, 3=Fair, 2=Poor, 1=Critical. Only rate components you can reasonably assess from the photos. If you cannot see a component, still provide a reasonable estimate based on system age and overall condition. Be thorough and professional.`,
+Rate 5=Excellent, 4=Good, 3=Fair, 2=Poor, 1=Critical. Only rate components you can reasonably assess from the photos. If you cannot see a component, still provide a reasonable estimate based on system age and overall condition. Be extremely thorough and professional. This report represents Polar Air's expertise.`,
             },
             {
               role: "user",
@@ -650,7 +679,22 @@ Rate 5=Excellent, 4=Good, 3=Fair, 2=Poor, 1=Critical. Only rate components you c
             messages: [
               {
                 role: "system",
-                content: `You are an expert HVAC technician writing a professional inspection report for Polar Air (Arizona). Based on the system information and condition ratings provided, write two sections:\n\n1. ANALYSIS: A detailed professional analysis of the system's current condition, covering efficiency, safety, and lifespan concerns. Reference specific component ratings.\n\n2. RECOMMENDATIONS: Specific, actionable recommendations. If the system is old or in poor condition, recommend replacement with modern high-efficiency equipment. If fair, suggest repairs and maintenance. Always be professional and helpful.\n\nReturn JSON: { "analysis": "...", "recommendations": "..." }`,
+                content: `You are a senior HVAC inspector writing a comprehensive professional inspection report for Polar Air (Arizona, ROC# 359982). Based on the system information, condition ratings, and any notes provided, write an extremely detailed and professional report.
+
+You MUST return a JSON object with ALL of these fields:
+{
+  "analysis": "A detailed 3-4 paragraph professional analysis covering: (1) System overview and age-related concerns, (2) Performance analysis comparing to normal operating ranges, (3) Efficiency assessment and energy cost implications, (4) Safety evaluation. Reference specific component ratings and measurements.",
+  "recommendations": "A detailed multi-paragraph recommendations section organized by priority: (1) IMMEDIATE/HIGH PRIORITY items with specific action items, (2) SECONDARY items for near-term attention, (3) STRONG RECOMMENDATION section - if system is old or in poor condition, make a clear case for replacement with specific reasons. Include estimated costs where possible.",
+  "physicalObservations": ["8-15 detailed bullet points of physical condition observations - coil condition, blower compartment, ductwork, electrical, cabinet condition, evidence of neglect, corrosion, biological growth, etc."],
+  "primaryIssues": [{"title": "Issue title", "evidence": ["Supporting evidence 1", "Supporting evidence 2"]}],
+  "performanceAnalysis": "2-3 paragraphs analyzing measured performance data if available, comparing to normal ranges, identifying efficiency losses",
+  "overallAssessment": "2-3 paragraph executive summary of the system's overall condition and recommended path forward. This is what the homeowner reads first.",
+  "replacementRecommended": true/false,
+  "replacementReasons": ["Specific reasons if replacement is recommended"],
+  "replacementSummary": "One paragraph about replacement recommendation or why repairs are sufficient"
+}
+
+Be extremely thorough and professional. This report represents Polar Air's expertise and will be presented to the homeowner. Write in a confident, authoritative tone.`,
               },
               {
                 role: "user",
@@ -735,6 +779,33 @@ Rate 5=Excellent, 4=Good, 3=Fair, 2=Poor, 1=Critical. Only rate components you c
         return { success: true };
       }),
 
+    update: publicProcedure
+      .input(z.object({
+        shareId: z.string(),
+        data: z.object({
+          customerName: z.string().optional(),
+          customerAddress: z.string().optional(),
+          customerPhone: z.string().optional(),
+          customerEmail: z.string().optional(),
+          systemType: z.string().optional(),
+          systemAge: z.string().optional(),
+          systemBrand: z.string().optional(),
+          systemModel: z.string().optional(),
+          systemSerial: z.string().optional(),
+          systemTonnage: z.string().optional(),
+          conditionRatings: z.any().optional(),
+          overallRating: z.string().optional(),
+          overallNotes: z.string().optional(),
+          analysis: z.string().optional(),
+          recommendations: z.string().optional(),
+        }),
+      }))
+      .mutation(async ({ input }) => {
+        const report = await getInspectionReportByShareId(input.shareId);
+        if (!report) throw new Error("Report not found");
+        return updateInspectionReport(report.id, input.data);
+      }),
+
     generatePdf: publicProcedure
       .input(z.object({ shareId: z.string() }))
       .mutation(async ({ input }) => {
@@ -804,7 +875,7 @@ Rate 5=Excellent, 4=Good, 3=Fair, 2=Poor, 1=Critical. Only rate components you c
         }
         const catalogText = catalogLines.join("\n");
 
-        const systemPrompt = `You are a senior HVAC field technician building a repair estimate for a customer. You have been given photos of the unit and/or tech notes from the diagnosing technician. Your job is to build three repair tiers (Good, Better, Best) using ONLY items from the pricebook catalog below.
+        const systemPrompt = `You are a senior HVAC field technician for Polar Air (Arizona, ROC# 359982) building a professional repair estimate for a customer. You have been given photos of the unit and/or tech notes from the diagnosing technician. Your job is to build three repair tiers (Good, Better, Best) using ONLY items from the pricebook catalog below.
 
 ## TIER DEFINITIONS (follow these strictly):
 
@@ -825,7 +896,17 @@ Everything in Better, plus preventive maintenance items that are SPECIFICALLY re
 - Do NOT add the same item to multiple tiers unless qty changes
 - Good tier items should be a SUBSET of Better; Better items should be a SUBSET of Best (build up, don't swap out)
 - If you cannot identify the specific problem from the photos/notes, say so in the diagnosis and build tiers around the most likely cause based on symptoms described
-- The diagnosis should be 2-3 sentences: what the problem is, what caused it, and what the risk is if left unrepaired
+
+## DIAGNOSIS FORMAT:
+The diagnosis field should be a DETAILED professional paragraph (5-8 sentences) that includes:
+1. What specific problem was identified and how it was diagnosed
+2. Equipment information (brand, model, age, refrigerant type) if visible in photos
+3. Root cause analysis - what caused the failure
+4. Impact on system performance and efficiency
+5. Risk assessment if left unrepaired (safety, further damage, energy waste)
+6. Any measured values observed (if visible in photos: pressures, temps, amp draws)
+
+The equipmentInfo.issues field should be a detailed paragraph describing all visible issues, not just a brief note.
 
 ## CATALOG (ItemName|Price|Category):
 ${catalogText}`;
@@ -946,7 +1027,7 @@ ${catalogText}`;
               },
             },
           },
-          max_tokens: 3000,
+          max_tokens: 4000,
         });
 
         const content = result.choices[0]?.message?.content;
@@ -1158,6 +1239,36 @@ ${catalogText}`;
       .mutation(async ({ input }) => {
         await deleteDuctCleaningEstimate(input.id);
         return { success: true };
+      }),
+
+    update: publicProcedure
+      .input(z.object({
+        shareId: z.string(),
+        data: z.object({
+          customerName: z.string().optional(),
+          customerAddress: z.string().optional(),
+          customerPhone: z.string().optional(),
+          customerEmail: z.string().optional(),
+          squareFootage: z.number().optional(),
+          numSystems: z.number().optional(),
+          numStories: z.number().optional(),
+          numBedrooms: z.number().optional(),
+          postMoldRemediation: z.boolean().optional(),
+          pets: z.boolean().optional(),
+          recentRenovation: z.boolean().optional(),
+          smokerHousehold: z.boolean().optional(),
+          neverBeenCleaned: z.boolean().optional(),
+          onsiteInspection: z.boolean().optional(),
+          hasPhotos: z.boolean().optional(),
+          selectedTier: z.string().optional(),
+          customerPrice: z.number().optional(),
+          referralSource: z.string().optional(),
+        }),
+      }))
+      .mutation(async ({ input }) => {
+        const estimate = await getDuctCleaningEstimateByShareId(input.shareId);
+        if (!estimate) throw new Error("Duct cleaning estimate not found");
+        return updateDuctCleaningEstimate(estimate.id, input.data);
       }),
 
     updateStatus: publicProcedure
@@ -1579,6 +1690,17 @@ ${catalogText}`;
       .mutation(async ({ input }) => {
         await deleteBlueprintAnalysis(input.id);
         return { success: true };
+      }),
+
+    updateReport: publicProcedure
+      .input(z.object({
+        shareId: z.string(),
+        report: z.any(), // Updated HVAC report JSON
+      }))
+      .mutation(async ({ input }) => {
+        const analysis = await getBlueprintAnalysisByShareId(input.shareId);
+        if (!analysis) throw new Error("Blueprint analysis not found");
+        return updateBlueprintAnalysis(analysis.id, { report: input.report });
       }),
   }),
 

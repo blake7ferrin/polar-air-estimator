@@ -17,13 +17,14 @@ import { toast } from "sonner";
 import {
   ArrowLeft, Loader2, Check, Star, Shield, Send,
   ThumbsUp, ThumbsDown, FileText, Wrench, Trash2,
-  AlertCircle, ChevronDown, ChevronUp, Copy
+  AlertCircle, ChevronDown, ChevronUp, Copy, Pencil, X, Save, Plus, Minus, Search
 } from "lucide-react";
 import { LOGO_WHITE } from "../../../shared/logos";
 import PdfDocumentsSection from "@/components/PdfPreviewModal";
 import SendToCustomer from "@/components/SendToCustomer";
 import CustomerAcceptanceCard from "@/components/CustomerAcceptanceCard";
 import SendToHCP from "@/components/SendToHCP";
+import PricebookSearchModal, { type PricebookItem } from "@/components/PricebookSearchModal";
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; icon: React.ReactNode }> = {
   draft: { label: "Draft", color: "text-gray-600", bg: "bg-gray-100", icon: <FileText className="h-3 w-3" /> },
@@ -181,6 +182,117 @@ export default function RepairEstimateView() {
   });
 
   const [showDelete, setShowDelete] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [pricebookOpen, setPricebookOpen] = useState(false);
+  const [pricebookTier, setPricebookTier] = useState<"good" | "better" | "best">("good");
+  const [editCustomer, setEditCustomer] = useState({ customerName: "", customerAddress: "", customerPhone: "", customerEmail: "" });
+  const [editTiers, setEditTiers] = useState<{ good: RepairTierData | null; better: RepairTierData | null; best: RepairTierData | null; diagnosis: string; selectedOption: string }>({ good: null, better: null, best: null, diagnosis: "", selectedOption: "good" });
+
+  const updateMutation = trpc.estimates.update.useMutation({
+    onSuccess: () => {
+      utils.estimates.getByShareId.invalidate({ shareId: params.shareId });
+      setIsEditing(false);
+      toast.success("Repair estimate saved!");
+    },
+    onError: () => toast.error("Failed to save changes"),
+  });
+
+  const handleStartEdit = () => {
+    const gTier = safeParseTier(estimate?.goodOption);
+    const bTier = safeParseTier(estimate?.betterOption);
+    const btTier = safeParseTier(estimate?.bestOption);
+    const diag = gTier?.notes || bTier?.notes || btTier?.notes || "";
+    setEditCustomer({
+      customerName: estimate?.customerName || "",
+      customerAddress: estimate?.customerAddress || "",
+      customerPhone: estimate?.customerPhone || "",
+      customerEmail: estimate?.customerEmail || "",
+    });
+    setEditTiers({
+      good: gTier ? { ...gTier, items: [...(gTier.items || [])] } : null,
+      better: bTier ? { ...bTier, items: [...(bTier.items || [])] } : null,
+      best: btTier ? { ...btTier, items: [...(btTier.items || [])] } : null,
+      diagnosis: diag,
+      selectedOption: estimate?.selectedOption || "good",
+    });
+    setIsEditing(true);
+  };
+
+  const handleSaveEdit = () => {
+    if (!estimate) return;
+    const buildTier = (tier: RepairTierData | null, diag: string) => {
+      if (!tier) return null;
+      const items = tier.items || [];
+      const total = items.reduce((s, i) => s + (i.total ?? (i.unitPrice ?? 0) * (i.qty ?? 1)), 0);
+      return { items, notes: diag, total };
+    };
+    updateMutation.mutate({
+      id: estimate.id,
+      data: {
+        customerName: editCustomer.customerName || null,
+        customerAddress: editCustomer.customerAddress || null,
+        customerPhone: editCustomer.customerPhone || null,
+        customerEmail: editCustomer.customerEmail || null,
+        selectedOption: editTiers.selectedOption,
+        goodOption: buildTier(editTiers.good, editTiers.diagnosis),
+        betterOption: buildTier(editTiers.better, editTiers.diagnosis),
+        bestOption: buildTier(editTiers.best, editTiers.diagnosis),
+        totalCost: (() => {
+          const sel = editTiers[editTiers.selectedOption as keyof typeof editTiers] as RepairTierData | null;
+          return sel?.items?.reduce((s, i) => s + (i.total ?? (i.unitPrice ?? 0) * (i.qty ?? 1)), 0) || 0;
+        })(),
+        customerPrice: (() => {
+          const sel = editTiers[editTiers.selectedOption as keyof typeof editTiers] as RepairTierData | null;
+          return sel?.items?.reduce((s, i) => s + (i.total ?? (i.unitPrice ?? 0) * (i.qty ?? 1)), 0) || 0;
+        })(),
+      },
+    });
+  };
+
+  const updateItemField = (tier: "good" | "better" | "best", idx: number, field: keyof RepairItem, value: string | number) => {
+    setEditTiers(prev => {
+      const t = prev[tier];
+      if (!t || !t.items) return prev;
+      const items = t.items.map((item, i) => {
+        if (i !== idx) return item;
+        const updated = { ...item, [field]: value };
+        if (field === "qty" || field === "unitPrice") {
+          updated.total = (field === "qty" ? Number(value) : updated.qty) * (field === "unitPrice" ? Number(value) : updated.unitPrice);
+        }
+        return updated;
+      });
+      return { ...prev, [tier]: { ...t, items } };
+    });
+  };
+
+  const removeItem = (tier: "good" | "better" | "best", idx: number) => {
+    setEditTiers(prev => {
+      const t = prev[tier];
+      if (!t || !t.items) return prev;
+      return { ...prev, [tier]: { ...t, items: t.items.filter((_, i) => i !== idx) } };
+    });
+  };
+
+  const addItem = (tier: "good" | "better" | "best") => {
+    setEditTiers(prev => {
+      const t = prev[tier] || { items: [] };
+      const newItem: RepairItem = { name: "", qty: 1, unitPrice: 0, total: 0, category: "Miscellaneous" };
+      return { ...prev, [tier]: { ...t, items: [...(t.items || []), newItem] } };
+    });
+  };
+
+  const addPricebookItem = (tier: "good" | "better" | "best", item: PricebookItem) => {
+    setEditTiers(prev => {
+      const t = prev[tier] || { items: [] };
+      const newItem: RepairItem = { name: item.name, qty: 1, unitPrice: item.customer_price, total: item.customer_price, category: item.category };
+      return { ...prev, [tier]: { ...t, items: [...(t.items || []), newItem] } };
+    });
+  };
+
+  const openPricebookForTier = (tier: "good" | "better" | "best") => {
+    setPricebookTier(tier);
+    setPricebookOpen(true);
+  };
 
   if (isLoading) {
     return (
@@ -242,14 +354,43 @@ export default function RepairEstimateView() {
             {statusInfo.icon}
             {statusInfo.label}
           </span>
+          {!isEditing ? (
+            <button onClick={handleStartEdit} className="p-1.5 hover:bg-white/20 rounded ml-1">
+              <Pencil className="h-4 w-4" />
+            </button>
+          ) : (
+            <div className="flex gap-1 ml-1">
+              <button onClick={handleSaveEdit} disabled={updateMutation.isPending} className="p-1.5 hover:bg-white/20 rounded">
+                {updateMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              </button>
+              <button onClick={() => setIsEditing(false)} className="p-1.5 hover:bg-white/20 rounded">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
       <main className="container py-4 flex-1 max-w-lg mx-auto space-y-4">
 
         {/* Customer Info */}
-        <Card>
+        <Card className={isEditing ? "border-[#2B5797] border-2" : ""}>
           <CardContent className="p-4">
+            {isEditing ? (
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-[#2B5797] mb-2">Edit Customer Info</p>
+                <input className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Customer Name" value={editCustomer.customerName} onChange={e => setEditCustomer(p => ({...p, customerName: e.target.value}))} />
+                <input className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Address" value={editCustomer.customerAddress} onChange={e => setEditCustomer(p => ({...p, customerAddress: e.target.value}))} />
+                <div className="grid grid-cols-2 gap-2">
+                  <input className="border rounded-lg px-3 py-2 text-sm" placeholder="Phone" value={editCustomer.customerPhone} onChange={e => setEditCustomer(p => ({...p, customerPhone: e.target.value}))} />
+                  <input className="border rounded-lg px-3 py-2 text-sm" placeholder="Email" value={editCustomer.customerEmail} onChange={e => setEditCustomer(p => ({...p, customerEmail: e.target.value}))} />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-[#2B5797] mb-1">Diagnosis / Notes</p>
+                  <textarea className="w-full border rounded-lg px-3 py-2 text-sm" rows={3} placeholder="Diagnostic assessment..." value={editTiers.diagnosis} onChange={e => setEditTiers(p => ({...p, diagnosis: e.target.value}))} />
+                </div>
+              </div>
+            ) : (
             <div className="flex items-start gap-3">
               <div className="w-9 h-9 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0">
                 <Wrench className="h-4 w-4 text-amber-600" />
@@ -276,6 +417,7 @@ export default function RepairEstimateView() {
                 </p>
               </div>
             </div>
+            )}
           </CardContent>
         </Card>
 
@@ -286,7 +428,7 @@ export default function RepairEstimateView() {
               <h3 className="font-bold text-xs text-[#2B5797] mb-2 flex items-center gap-1.5">
                 <AlertCircle className="h-3.5 w-3.5" /> Diagnostic Assessment
               </h3>
-              <p className="text-xs text-gray-700 leading-relaxed">{diagnosis}</p>
+              <p className="text-xs text-gray-700 leading-relaxed whitespace-pre-wrap">{diagnosis}</p>
             </CardContent>
           </Card>
         )}
@@ -297,6 +439,51 @@ export default function RepairEstimateView() {
             <Wrench className="h-4 w-4" /> Repair Options
           </h3>
 
+          {isEditing ? (
+            <div className="space-y-4">
+              {(["good", "better", "best"] as const).map(tierKey => {
+                const tier = editTiers[tierKey];
+                if (!tier) return null;
+                const tierTotal = (tier.items || []).reduce((s, i) => s + (i.total ?? (i.unitPrice ?? 0) * (i.qty ?? 1)), 0);
+                return (
+                  <Card key={tierKey} className={`border-2 ${editTiers.selectedOption === tierKey ? "border-[#2B5797]" : "border-gray-200"}`}>
+                    <CardContent className="p-3 space-y-2">
+                      <div className="flex items-center gap-2">
+                        <button onClick={() => setEditTiers(p => ({...p, selectedOption: tierKey}))} className={`text-xs font-bold px-2 py-1 rounded ${editTiers.selectedOption === tierKey ? "bg-[#2B5797] text-white" : "bg-gray-100 text-gray-600"}`}>
+                          {TIER_LABELS[tierKey]} {editTiers.selectedOption === tierKey ? "✓ Selected" : ""}
+                        </button>
+                        <span className="ml-auto text-sm font-bold text-[#2B5797]">${tierTotal.toLocaleString()}</span>
+                      </div>
+                      {(tier.items || []).map((item, idx) => (
+                        <div key={idx} className="flex items-center gap-1.5 bg-gray-50 rounded-lg p-2">
+                          <div className="flex-1 min-w-0">
+                            <input className="w-full border rounded px-2 py-1 text-xs mb-1" placeholder="Item name" value={item.name} onChange={e => updateItemField(tierKey, idx, "name", e.target.value)} />
+                            <div className="flex gap-1">
+                              <input className="w-14 border rounded px-2 py-1 text-xs" placeholder="Qty" type="number" min="1" value={item.qty} onChange={e => updateItemField(tierKey, idx, "qty", Number(e.target.value))} />
+                              <input className="flex-1 border rounded px-2 py-1 text-xs" placeholder="Unit price" type="number" min="0" value={item.unitPrice} onChange={e => updateItemField(tierKey, idx, "unitPrice", Number(e.target.value))} />
+                              <span className="text-xs font-semibold text-[#2B5797] self-center">${(item.total ?? (item.unitPrice ?? 0) * (item.qty ?? 1)).toLocaleString()}</span>
+                            </div>
+                          </div>
+                          <button onClick={() => removeItem(tierKey, idx)} className="p-1 text-red-400 hover:text-red-600 flex-shrink-0">
+                            <Minus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                      <div className="flex gap-2">
+                        <button onClick={() => openPricebookForTier(tierKey)} className="flex-1 flex items-center justify-center gap-1 text-xs text-[#2B5797] border border-dashed border-[#2B5797] rounded-lg py-1.5 hover:bg-[#E8EFF7] font-medium">
+                          <Search className="h-3 w-3" /> From Pricebook
+                        </button>
+                        <button onClick={() => addItem(tierKey)} className="flex items-center justify-center gap-1 text-xs text-gray-500 border border-dashed border-gray-300 rounded-lg py-1.5 px-3 hover:bg-gray-50">
+                          <Plus className="h-3 w-3" /> Custom
+                        </button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          ) : (
+            <>
           {goodTier && (
             <TierSection
               tierKey="good"
@@ -321,8 +508,9 @@ export default function RepairEstimateView() {
               label={TIER_LABELS.best}
             />
           )}
+          </>)}
 
-          {!goodTier && !betterTier && !bestTier && (
+          {!goodTier && !betterTier && !bestTier && !isEditing && (
             <Card className="border-dashed border-2">
               <CardContent className="flex flex-col items-center py-8 text-center">
                 <Wrench className="h-8 w-8 text-muted-foreground/30 mb-2" />
@@ -446,6 +634,13 @@ export default function RepairEstimateView() {
       <footer className="py-3 text-center text-xs text-muted-foreground border-t bg-white">
         Polar Air &middot; ROC# 359982 &middot; (480) 788-1624
       </footer>
+
+      <PricebookSearchModal
+        open={pricebookOpen}
+        onClose={() => setPricebookOpen(false)}
+        onSelect={(item) => addPricebookItem(pricebookTier, item)}
+        title="Add Pricebook Item"
+      />
 
       <AlertDialog open={showDelete} onOpenChange={setShowDelete}>
         <AlertDialogContent className="max-w-[90vw] sm:max-w-md">

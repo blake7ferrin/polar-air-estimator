@@ -26,6 +26,10 @@ function esc(s: string | null | undefined): string {
   return (s || "\u2014").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+function escNl(s: string | null | undefined): string {
+  return (s || "\u2014").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>");
+}
+
 function renderRepairTier(option: any, tierKey: string, tierLabel: string, isSelected: boolean): string {
   if (!option) return "";
 
@@ -132,7 +136,7 @@ export function generateRepairPdfHtml(estimate: RepairEstimateData): string {
     <!-- Diagnosis -->
     <div style="background:#E8EFF7;border-radius:8px;padding:12px;margin-bottom:16px;border-left:4px solid #2B5797;">
       <div style="font-size:11px;font-weight:700;color:#2B5797;margin-bottom:4px;">Diagnostic Assessment</div>
-      <div style="font-size:10px;color:#374151;line-height:1.6;">${esc(diagnosis)}</div>
+      <div style="font-size:10px;color:#374151;line-height:1.6;white-space:pre-wrap;">${escNl(diagnosis)}</div>
     </div>
     ` : ''}
 

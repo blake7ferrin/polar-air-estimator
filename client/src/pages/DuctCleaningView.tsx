@@ -17,7 +17,7 @@ import { toast } from "sonner";
 import {
   ArrowLeft, Loader2, Check, Star, Shield, Download,
   Send, ThumbsUp, ThumbsDown, FileText, AlertTriangle,
-  Sparkles, Wind, Trash2, Copy
+  Sparkles, Wind, Trash2, Copy, Pencil, X, Save
 } from "lucide-react";
 import { LOGO_WHITE } from "../../../shared/logos";
 import type { DuctCleaningTier } from "../../../shared/pricing";
@@ -79,6 +79,47 @@ export default function DuctCleaningView() {
   });
 
   const [showDelete, setShowDelete] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editFields, setEditFields] = useState({
+    customerName: "", customerAddress: "", customerPhone: "", customerEmail: "",
+    squareFootage: 0, numSystems: 1, numStories: 1, numBedrooms: 3,
+    postMoldRemediation: false, pets: false, recentRenovation: false,
+    smokerHousehold: false, neverBeenCleaned: false,
+  });
+
+  const updateMutation = trpc.ductCleaning.update.useMutation({
+    onSuccess: () => {
+      utils.ductCleaning.get.invalidate({ shareId: params.shareId });
+      setIsEditing(false);
+      toast.success("Duct cleaning estimate saved!");
+    },
+    onError: () => toast.error("Failed to save changes"),
+  });
+
+  const handleStartEdit = () => {
+    if (!estimate) return;
+    setEditFields({
+      customerName: estimate.customerName || "",
+      customerAddress: estimate.customerAddress || "",
+      customerPhone: estimate.customerPhone || "",
+      customerEmail: estimate.customerEmail || "",
+      squareFootage: estimate.squareFootage || 0,
+      numSystems: estimate.numSystems || 1,
+      numStories: estimate.numStories || 1,
+      numBedrooms: estimate.numBedrooms || 3,
+      postMoldRemediation: estimate.postMoldRemediation || false,
+      pets: estimate.pets || false,
+      recentRenovation: estimate.recentRenovation || false,
+      smokerHousehold: estimate.smokerHousehold || false,
+      neverBeenCleaned: estimate.neverBeenCleaned || false,
+    });
+    setIsEditing(true);
+  };
+
+  const handleSaveEdit = () => {
+    if (!estimate) return;
+    updateMutation.mutate({ shareId: estimate.shareId, data: editFields });
+  };
 
   if (isLoading) {
     return (
@@ -118,22 +159,59 @@ export default function DuctCleaningView() {
     <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#E8EFF7] to-white">
       {/* Header */}
       <header className="bg-[#2B5797] text-white sticky top-0 z-50 shadow-md">
-        <div className="container flex items-center justify-between py-3">
+        <div className="container flex items-center gap-3 py-3">
           <button onClick={() => navigate("/")} className="flex items-center gap-1 text-sm opacity-80 hover:opacity-100">
-            <ArrowLeft className="h-4 w-4" /> Dashboard
+            <ArrowLeft className="h-4 w-4" />
           </button>
-          <div className="flex items-center gap-2">
-            <img src={LOGO_WHITE} alt="Polar Air" className="h-6 w-auto" />
-            <span className="font-bold text-sm">Duct Cleaning</span>
-          </div>
-          <div className="w-16" />
+          <img src={LOGO_WHITE} alt="Polar Air" className="h-6 w-auto" />
+          <span className="font-bold text-sm flex-1">Duct Cleaning</span>
+          {!isEditing ? (
+            <button onClick={handleStartEdit} className="p-1.5 hover:bg-white/20 rounded">
+              <Pencil className="h-4 w-4" />
+            </button>
+          ) : (
+            <div className="flex gap-1">
+              <button onClick={handleSaveEdit} disabled={updateMutation.isPending} className="p-1.5 hover:bg-white/20 rounded">
+                {updateMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              </button>
+              <button onClick={() => setIsEditing(false)} className="p-1.5 hover:bg-white/20 rounded">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
       <main className="container py-4 flex-1 max-w-lg mx-auto space-y-4">
         {/* Customer Info + Status */}
-        <Card>
+        <Card className={isEditing ? "border-[#2B5797] border-2" : ""}>
           <CardContent className="p-4">
+            {isEditing ? (
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-[#2B5797] mb-2">Edit Customer & Property</p>
+                <input className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Customer Name" value={editFields.customerName} onChange={e => setEditFields(p => ({...p, customerName: e.target.value}))} />
+                <input className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Address" value={editFields.customerAddress} onChange={e => setEditFields(p => ({...p, customerAddress: e.target.value}))} />
+                <div className="grid grid-cols-2 gap-2">
+                  <input className="border rounded-lg px-3 py-2 text-sm" placeholder="Phone" value={editFields.customerPhone} onChange={e => setEditFields(p => ({...p, customerPhone: e.target.value}))} />
+                  <input className="border rounded-lg px-3 py-2 text-sm" placeholder="Email" value={editFields.customerEmail} onChange={e => setEditFields(p => ({...p, customerEmail: e.target.value}))} />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div><label className="text-xs text-muted-foreground">Sq Ft</label><input type="number" className="w-full border rounded-lg px-3 py-2 text-sm" value={editFields.squareFootage} onChange={e => setEditFields(p => ({...p, squareFootage: Number(e.target.value)}))} /></div>
+                  <div><label className="text-xs text-muted-foreground">Systems</label><input type="number" className="w-full border rounded-lg px-3 py-2 text-sm" value={editFields.numSystems} onChange={e => setEditFields(p => ({...p, numSystems: Number(e.target.value)}))} /></div>
+                  <div><label className="text-xs text-muted-foreground">Stories</label><input type="number" className="w-full border rounded-lg px-3 py-2 text-sm" value={editFields.numStories} onChange={e => setEditFields(p => ({...p, numStories: Number(e.target.value)}))} /></div>
+                  <div><label className="text-xs text-muted-foreground">Bedrooms</label><input type="number" className="w-full border rounded-lg px-3 py-2 text-sm" value={editFields.numBedrooms} onChange={e => setEditFields(p => ({...p, numBedrooms: Number(e.target.value)}))} /></div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {(["postMoldRemediation","pets","recentRenovation","smokerHousehold","neverBeenCleaned"] as const).map(key => (
+                    <label key={key} className="flex items-center gap-2 text-xs cursor-pointer">
+                      <input type="checkbox" checked={editFields[key]} onChange={e => setEditFields(p => ({...p, [key]: e.target.checked}))} />
+                      {key === "postMoldRemediation" ? "Post-mold" : key === "neverBeenCleaned" ? "Never cleaned" : key.replace(/([A-Z])/g, ' $1').trim()}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ) : (
+            <>
             <div className="flex items-start justify-between mb-3">
               <div>
                 <h2 className="text-lg font-bold">{estimate.customerName || "Unnamed"}</h2>
@@ -181,6 +259,8 @@ export default function DuctCleaningView() {
                 <Trash2 className="h-3 w-3 mr-1" /> Delete
               </Button>
             </div>
+            </>
+            )}
           </CardContent>
         </Card>
 

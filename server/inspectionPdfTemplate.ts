@@ -14,6 +14,21 @@ interface ConditionRatings {
   [key: string]: number | undefined;
 }
 
+interface EnrichedAnalysis {
+  analysis?: string;
+  physicalObservations?: string[];
+  primaryIssues?: Array<{ title: string; evidence: string[] }>;
+  performanceAnalysis?: string;
+  overallAssessment?: string;
+}
+
+interface EnrichedRecommendations {
+  recommendations?: string;
+  replacementRecommended?: boolean;
+  replacementReasons?: string[];
+  replacementSummary?: string;
+}
+
 interface InspectionData {
   customerName: string | null;
   customerAddress: string | null;
@@ -39,6 +54,10 @@ interface InspectionData {
 }
 
 function esc(s: string | null | undefined): string {
+  return (s || "—").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>");
+}
+
+function escPlain(s: string | null | undefined): string {
   return (s || "—").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
@@ -95,6 +114,17 @@ function renderRatingRow(key: string, rating: number): string {
   </tr>`;
 }
 
+function parseEnriched(text: string | null): any | null {
+  if (!text) return null;
+  try {
+    const parsed = JSON.parse(text);
+    if (typeof parsed === "object" && parsed !== null) return parsed;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export function generateInspectionPdfHtml(report: InspectionData): string {
   const dateStr = new Date(report.createdAt).toLocaleDateString("en-US", {
     year: "numeric", month: "long", day: "numeric",
@@ -119,6 +149,14 @@ export function generateInspectionPdfHtml(report: InspectionData): string {
     : "Pending";
 
   const reportId = report.shareId ? `RPT-${report.shareId.toUpperCase().slice(0, 8)}` : "RPT-DRAFT";
+
+  // Parse enriched data
+  const enrichedAnalysis: EnrichedAnalysis | null = parseEnriched(report.aiAnalysis);
+  const enrichedRecs: EnrichedRecommendations | null = parseEnriched(report.aiRecommendations);
+
+  // Get plain text for legacy compatibility
+  const analysisText = enrichedAnalysis?.analysis || report.aiAnalysis || "";
+  const recsText = enrichedRecs?.recommendations || report.aiRecommendations || "";
 
   return `<!DOCTYPE html>
 <html>
@@ -167,11 +205,26 @@ export function generateInspectionPdfHtml(report: InspectionData): string {
   .analysis-title { font-size: 12px; font-weight: 700; color: #2B5797; margin-bottom: 6px; }
   .analysis-text { font-size: 11px; color: #444; line-height: 1.65; white-space: pre-wrap; }
 
+  .obs-list { margin: 0 0 16px 0; padding: 0; }
+  .obs-item { display: flex; gap: 8px; padding: 4px 0; font-size: 11px; color: #444; line-height: 1.5; }
+  .obs-bullet { color: #4472C4; font-weight: 700; flex-shrink: 0; }
+
+  .issue-box { background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 12px 14px; margin-bottom: 10px; }
+  .issue-title { font-size: 12px; font-weight: 700; color: #991b1b; margin-bottom: 4px; }
+  .issue-evidence { font-size: 10px; color: #7f1d1d; margin-left: 12px; line-height: 1.5; }
+
+  .rec-priority { font-size: 12px; font-weight: 700; color: #15803d; margin: 10px 0 4px; }
+  .replacement-box { background: #fef3c7; border: 1px solid #fcd34d; border-radius: 6px; padding: 14px 16px; margin-top: 12px; }
+  .replacement-title { font-size: 12px; font-weight: 700; color: #92400e; margin-bottom: 6px; }
+  .replacement-text { font-size: 11px; color: #78350f; line-height: 1.6; }
+  .replacement-reason { font-size: 10px; color: #92400e; margin-left: 12px; line-height: 1.5; }
+
   .cta-box { background: #2B5797; color: white; border-radius: 8px; padding: 20px; text-align: center; margin: 20px 0; }
   .cta-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
   .cta-text { font-size: 12px; opacity: 0.9; }
 
   .pdf-footer { text-align: center; font-size: 10px; color: #999; border-top: 1px solid #e5e7eb; padding-top: 10px; margin-top: 24px; }
+  .disclaimer { font-size: 9px; color: #999; font-style: italic; margin-top: 16px; line-height: 1.4; }
   .no-break { page-break-inside: avoid; }
 </style>
 </head>
@@ -187,10 +240,10 @@ export function generateInspectionPdfHtml(report: InspectionData): string {
   <div class="info-box">
     <div class="info-col">
       <div class="info-heading">Property Information</div>
-      <div class="info-line"><strong>Client:</strong> ${esc(report.customerName)}</div>
-      <div class="info-line"><strong>Address:</strong> ${esc(report.customerAddress)}</div>
-      ${report.customerPhone ? `<div class="info-line"><strong>Phone:</strong> ${esc(report.customerPhone)}</div>` : ""}
-      ${report.propertyType ? `<div class="info-line"><strong>Property Type:</strong> ${esc(report.propertyType)}</div>` : ""}
+      <div class="info-line"><strong>Client:</strong> ${escPlain(report.customerName)}</div>
+      <div class="info-line"><strong>Address:</strong> ${escPlain(report.customerAddress)}</div>
+      ${report.customerPhone ? `<div class="info-line"><strong>Phone:</strong> ${escPlain(report.customerPhone)}</div>` : ""}
+      ${report.propertyType ? `<div class="info-line"><strong>Property Type:</strong> ${escPlain(report.propertyType)}</div>` : ""}
     </div>
     <div class="info-col">
       <div class="info-heading">Report Details</div>
@@ -200,17 +253,25 @@ export function generateInspectionPdfHtml(report: InspectionData): string {
     </div>
   </div>
 
-  <div class="section-title">System Information</div>
+  ${enrichedAnalysis?.overallAssessment ? `
+  <div class="section-title">Executive Summary</div>
+  <hr class="section-rule">
+  <div class="analysis-box no-break" style="border-left-color:#2B5797;">
+    <div class="analysis-text">${esc(enrichedAnalysis.overallAssessment)}</div>
+  </div>
+  ` : ""}
+
+  <div class="section-title">Equipment Information</div>
   <hr class="section-rule">
   <table class="system-table">
-    <tr><td>Brand / Manufacturer</td><td>${esc(report.systemBrand)}</td></tr>
-    <tr><td>Model Number</td><td>${esc(report.systemModel)}</td></tr>
-    <tr><td>Serial Number</td><td>${esc(report.systemSerial)}</td></tr>
-    <tr><td>System Type</td><td>${esc(report.systemType)}</td></tr>
-    <tr><td>Approximate Age</td><td>${esc(report.systemAge)}</td></tr>
-    <tr><td>Tonnage / Capacity</td><td>${report.systemTonnage ? `${esc(report.systemTonnage)} Tons` : "—"}</td></tr>
-    <tr><td>Refrigerant Type</td><td>${esc(report.refrigerantType)}</td></tr>
-    <tr><td>System Location</td><td>${esc(report.systemLocation)}</td></tr>
+    <tr><td>Brand / Manufacturer</td><td>${escPlain(report.systemBrand)}</td></tr>
+    <tr><td>Model Number</td><td>${escPlain(report.systemModel)}</td></tr>
+    <tr><td>Serial Number</td><td>${escPlain(report.systemSerial)}</td></tr>
+    <tr><td>System Type</td><td>${escPlain(report.systemType)}</td></tr>
+    <tr><td>Approximate Age</td><td>${escPlain(report.systemAge)}</td></tr>
+    <tr><td>Tonnage / Capacity</td><td>${report.systemTonnage ? `${escPlain(report.systemTonnage)} Tons` : "—"}</td></tr>
+    <tr><td>Refrigerant Type</td><td>${escPlain(report.refrigerantType)}</td></tr>
+    <tr><td>System Location</td><td>${escPlain(report.systemLocation)}</td></tr>
   </table>
 
   <div class="section-title">Component Condition Ratings</div>
@@ -226,22 +287,64 @@ export function generateInspectionPdfHtml(report: InspectionData): string {
   <div class="overall-box no-break">
     <div class="overall-label">Overall System Assessment</div>
     <div class="overall-score">${avgRating}/5 &mdash; ${overallLabel}</div>
-    ${report.overallNotes ? `<div class="overall-desc">${esc(report.overallNotes)}</div>` : ""}
+    ${report.overallNotes ? `<div class="overall-desc">${escPlain(report.overallNotes)}</div>` : ""}
   </div>
 
-  ${report.aiAnalysis ? `
+  ${enrichedAnalysis?.physicalObservations && enrichedAnalysis.physicalObservations.length > 0 ? `
+  <div class="section-title">Physical Condition Observations</div>
+  <hr class="section-rule">
+  <div class="obs-list no-break">
+    ${enrichedAnalysis.physicalObservations.map((obs: string) => `
+    <div class="obs-item">
+      <span class="obs-bullet">&bull;</span>
+      <span>${escPlain(obs)}</span>
+    </div>`).join("")}
+  </div>
+  ` : ""}
+
+  ${enrichedAnalysis?.primaryIssues && enrichedAnalysis.primaryIssues.length > 0 ? `
+  <div class="section-title">Primary Issues Identified</div>
+  <hr class="section-rule">
+  ${enrichedAnalysis.primaryIssues.map((issue: { title: string; evidence: string[] }, i: number) => `
+  <div class="issue-box no-break">
+    <div class="issue-title">${i + 1}. ${escPlain(issue.title)}</div>
+    ${issue.evidence?.length > 0 ? issue.evidence.map((ev: string) => `
+    <div class="issue-evidence">&ndash; ${escPlain(ev)}</div>`).join("") : ""}
+  </div>`).join("")}
+  ` : ""}
+
+  ${enrichedAnalysis?.performanceAnalysis ? `
+  <div class="section-title">Performance Analysis</div>
+  <hr class="section-rule">
+  <div class="analysis-box no-break">
+    <div class="analysis-text">${esc(enrichedAnalysis.performanceAnalysis)}</div>
+  </div>
+  ` : ""}
+
+  ${analysisText ? `
   <div class="section-title">Professional Analysis</div>
   <hr class="section-rule">
   <div class="analysis-box no-break">
     <div class="analysis-title">System Analysis</div>
-    <div class="analysis-text">${esc(report.aiAnalysis)}</div>
+    <div class="analysis-text">${esc(analysisText)}</div>
   </div>
   ` : ""}
 
-  ${report.aiRecommendations ? `
+  ${recsText ? `
+  <div class="section-title">Recommendations</div>
+  <hr class="section-rule">
   <div class="analysis-box no-break" style="border-left-color:#15803d;">
-    <div class="analysis-title" style="color:#15803d;">Recommendations</div>
-    <div class="analysis-text">${esc(report.aiRecommendations)}</div>
+    <div class="analysis-title" style="color:#15803d;">Service Recommendations</div>
+    <div class="analysis-text">${esc(recsText)}</div>
+  </div>
+  ` : ""}
+
+  ${enrichedRecs?.replacementRecommended ? `
+  <div class="replacement-box no-break">
+    <div class="replacement-title">&#9888; System Replacement Recommended</div>
+    ${enrichedRecs.replacementReasons && enrichedRecs.replacementReasons.length > 0 ?
+      enrichedRecs.replacementReasons.map((r: string) => `<div class="replacement-reason">&bull; ${escPlain(r)}</div>`).join("") : ""}
+    ${enrichedRecs.replacementSummary ? `<div class="replacement-text" style="margin-top:8px;">${esc(enrichedRecs.replacementSummary)}</div>` : ""}
   </div>
   ` : ""}
 
@@ -251,6 +354,10 @@ export function generateInspectionPdfHtml(report: InspectionData): string {
       Based on this evaluation, we can provide a detailed replacement estimate with Good, Better, and Best options tailored to your home.<br>
       Contact us at <strong>(480) 788-1624</strong> to discuss your options.
     </div>
+  </div>
+
+  <div class="disclaimer">
+    This report is based on a visual inspection and available data at the time of service. Actual system performance may vary based on usage patterns, environmental conditions, and maintenance history. All recommendations are professional opinions intended to help the homeowner make informed decisions about their HVAC system. Polar Air &bull; ROC 359982
   </div>
 
   <div class="pdf-footer">

@@ -298,3 +298,36 @@
 - [x] Wire HCP lookup into New Inspection form (primary with orange Recommended badge)
 - [x] Blueprint Analyzer: no customer input fields — not applicable
 - [x] HCP search shown as primary input, photo scan + manual entry as fallbacks — 195 tests passing
+
+## Edit Mode for All Estimates & Reports (Session 14)
+- [ ] Backend: update endpoint for install estimates (customer info, equipment, add-ons, notes)
+- [ ] Backend: update endpoint for repair estimates (customer info, line items, tiers, quantities)
+- [ ] Backend: update endpoint for duct cleaning estimates (customer info, property details, tier)
+- [ ] Backend: update endpoint for inspection reports (all fields)
+- [ ] Backend: update endpoint for blueprint analysis reports (extracted findings)
+- [ ] Frontend: edit mode on EstimateView (install) — edit customer, equipment, add-ons, notes; live price recalc
+- [ ] Frontend: edit mode on RepairEstimateView — edit customer, line items, quantities, tier selection
+- [ ] Frontend: edit mode on DuctCleaningView — edit customer, property details, conditions, tier
+- [ ] Frontend: edit mode on InspectionView — edit all fields
+- [ ] Frontend: edit mode on BlueprintAnalyzer detail view — edit extracted findings
+- [ ] Edit/Save/Cancel button pattern consistent across all pages
+- [ ] Price recalculates live when line items or selections change in edit mode
+
+## Repair Pricebook Item Search (Session 15)
+- [ ] Add searchable pricebook item list to repair estimate "Add Item" flow
+- [ ] Search across all 171 items + 20 flat rate bundles by name/category
+- [ ] Auto-fill name, price, and category when item selected
+- [ ] Keep custom item entry as fallback option
+- [ ] Wire into both AI Repair and Manual Repair estimate forms
+
+## Enriched AI Reports (Session 15)
+- [x] AI Inspection: Equipment Information table (Brand, Model, Type, Refrigerant, Age, Location)
+- [x] AI Inspection: System Operation & Measured Performance table (pressures, temps, amp draws)
+- [x] AI Inspection: Performance Analysis paragraph comparing to normal ranges
+- [x] AI Inspection: Physical Condition Observations detailed bullet list
+- [x] AI Inspection: Primary Issues Identified numbered list with sub-bullets
+- [x] AI Inspection: Recommendations with priority tiers (Immediate, Secondary, Replacement)
+- [x] AI Inspection: Summary/Overall Assessment professional paragraph
+- [x] AI Inspection: Disclaimer about operational status at time of inspection
+- [x] AI Repair: Similar enrichment for repair estimate detail level
+- [x] PDF templates: Update to match professional format with tables, section headers, branding
