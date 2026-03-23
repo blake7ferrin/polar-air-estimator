@@ -96,14 +96,14 @@ describe("Chat Agent - Pricebook Data Integrity", () => {
 
   it("should have repair pricebook items loaded", () => {
     const data = repairPricebookData as any;
-    expect(data.categories.length).toBe(30);
+    expect(data.categories.length).toBe(21);
     let totalItems = 0;
     for (const cat of data.categories) {
       for (const sub of cat.subcategories) {
         totalItems += sub.items.length;
       }
     }
-    expect(totalItems).toBe(267);
+    expect(totalItems).toBe(171);
   });
 
   it("should have add-on items available", () => {
@@ -228,9 +228,10 @@ describe("Chat Agent - Repair Pricebook Search Logic", () => {
 
   it("should list all categories", () => {
     const categories = repairData.categories.map((c: any) => c.category);
-    expect(categories.length).toBe(30);
+    expect(categories.length).toBe(21);
     expect(categories).toContain("Thermostats");
-    expect(categories).toContain("Capacitors");
+    expect(categories).toContain("Electrical");
+    expect(categories).toContain("Flat Rate Bundles");
   });
 });
 

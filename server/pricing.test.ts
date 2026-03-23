@@ -323,14 +323,14 @@ describe("Pricing Constants", () => {
   });
 });
 
-// ─── Repair Pricebook Tests ───────────────────────────────────────────────────
+//// ─── Repair Pricebook Tests ────────────────────────────────────────────────
 describe("Repair Pricebook", () => {
-  it("has 267 total items", () => {
-    expect(repairPricebook.total_items).toBe(267);
+  it("has 171 total items (v3.0 cleaned pricebook)", () => {
+    expect(repairPricebook.total_items).toBe(171);
   });
 
-  it("has 30 categories", () => {
-    expect(repairPricebook.total_categories).toBe(30);
+  it("has 21 categories (including Flat Rate Bundles)", () => {
+    expect(repairPricebook.total_categories).toBe(21);
   });
 
   it("all items have a name and non-negative customer_price", () => {
@@ -348,7 +348,9 @@ describe("Repair Pricebook", () => {
   it("contains Thermostats category with items", () => {
     const cat = repairPricebook.categories.find(c => c.category === "Thermostats");
     expect(cat).toBeDefined();
-    expect(cat!.item_count).toBeGreaterThan(0);
+    // Count items across subcategories
+    const itemCount = cat!.subcategories.reduce((s: number, sub: any) => s + sub.items.length, 0);
+    expect(itemCount).toBeGreaterThan(0);
   });
 
   it("contains Refrigeration category", () => {
@@ -356,11 +358,20 @@ describe("Repair Pricebook", () => {
     expect(cat).toBeDefined();
   });
 
-  it("total item count matches sum of category counts", () => {
-    const summedCount = repairPricebook.categories.reduce((sum, cat) => sum + cat.item_count, 0);
+  it("contains Flat Rate Bundles category with bundles", () => {
+    const cat = repairPricebook.categories.find(c => c.category === "Flat Rate Bundles");
+    expect(cat).toBeDefined();
+    const bundleCount = cat!.subcategories.reduce((s: number, sub: any) => s + sub.items.length, 0);
+    expect(bundleCount).toBeGreaterThan(0);
+  });
+
+  it("total item count matches sum of subcategory item counts", () => {
+    const summedCount = repairPricebook.categories.reduce((sum, cat) =>
+      sum + cat.subcategories.reduce((s: number, sub: any) => s + sub.items.length, 0), 0
+    );
     expect(summedCount).toBe(repairPricebook.total_items);
   });
-});
+});;
 
 // ─── Equipment Catalog Tests ──────────────────────────────────────────────────
 describe("Equipment Catalog (pricebook.json)", () => {

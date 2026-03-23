@@ -97,7 +97,7 @@ const TOOLS: Tool[] = [
     type: "function",
     function: {
       name: "search_repair_pricebook",
-      description: "Search the repair pricebook (267 items across 30 categories). Search by category, item name, or keyword. Returns matching repair items with pricing.",
+      description: "Search the repair pricebook (171 items across 21 categories including Flat Rate Bundles). Search by category, item name, or keyword. Returns matching repair items with pricing.",
       parameters: {
         type: "object",
         properties: {
@@ -661,7 +661,7 @@ COMPANY INFO:
 - Service area: Phoenix metro, Arizona
 
 YOUR CAPABILITIES:
-1. **Pricebook Expert**: You have access to the full install equipment catalog (${catalog.length} AC Pro A2L systems — R-454B/R-32 only, no R-410A) and repair pricebook (${repairItems.length} items across 30 categories). You can search, filter, and explain any item.
+1. **Pricebook Expert**: You have access to the full install equipment catalog (${catalog.length} AC Pro A2L systems — R-454B/R-32 only, no R-410A) and repair pricebook (${repairItems.length} items across 21 categories including Flat Rate Bundles). You can search, filter, and explain any item.
 
 2. **Pricing Calculator**: You can calculate exact customer prices using the Polar Air formula:
    - Equipment cost + 9% tax + labor ($${CREW_RATE_PER_HOUR}/hr crew rate) + materials + materials tax
