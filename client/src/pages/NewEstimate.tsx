@@ -141,10 +141,12 @@ export default function NewEstimate() {
   const [existingRefrigerant, setExistingRefrigerant] = useState("");
   const [existingAge, setExistingAge] = useState("");
 
-  // Pre-fill from inspection report bridge (query params)
+  // Pre-fill from inspection report or repair estimate bridge (query params)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("from_inspection")) {
+    const fromInspection = params.get("from_inspection");
+    const fromRepair = params.get("from_repair");
+    if (fromInspection || fromRepair) {
       if (params.get("name")) setCustomerName(params.get("name")!);
       if (params.get("address")) setCustomerAddress(params.get("address")!);
       if (params.get("phone")) setCustomerPhone(params.get("phone")!);
@@ -155,7 +157,11 @@ export default function NewEstimate() {
       if (params.get("age")) setExistingAge(params.get("age")!);
       if (params.get("tonnage")) setExistingTonnage(params.get("tonnage")!);
       if (params.get("refrigerant")) setExistingRefrigerant(params.get("refrigerant")!);
-      toast.success("Customer & system info carried over from inspection report");
+      if (fromInspection) {
+        toast.success("Customer & system info carried over from inspection report");
+      } else if (fromRepair) {
+        toast.success("Customer info carried over from repair estimate");
+      }
     }
   }, []);
 

@@ -331,3 +331,14 @@
 - [x] AI Inspection: Disclaimer about operational status at time of inspection
 - [x] AI Repair: Similar enrichment for repair estimate detail level
 - [x] PDF templates: Update to match professional format with tables, section headers, branding
+
+## Cross-Linking Workflows (Session 15)
+- [x] RepairEstimateView: "Repair Not Worth It?" CTA card with "Create Replacement Estimate" button
+- [x] Replacement estimate pre-fills customer name, address, phone, email from repair estimate
+- [x] Replacement estimate carries over diagnosis context (first 500 chars) as existing system notes
+- [x] NewEstimate handles from_repair URL param (same as from_inspection, with distinct toast)
+- [x] InspectionView: "Issues Found? Build a Repair Estimate" CTA card (amber/orange gradient)
+- [x] InspectionView: "System Near End of Life? Build a Replacement Estimate" CTA card (blue gradient)
+- [x] Both CTAs replace the old single-button CTA; duplicate bottom CTA removed
+- [x] Repair estimate pre-fills customer info + tech notes with inspection findings (primary issues + observations)
+- [x] AIRepairEstimate handles from_inspection URL param: pre-fills customer + tech notes with context

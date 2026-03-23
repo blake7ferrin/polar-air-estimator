@@ -17,7 +17,8 @@ import { toast } from "sonner";
 import {
   ArrowLeft, Loader2, Check, Star, Shield, Send,
   ThumbsUp, ThumbsDown, FileText, Wrench, Trash2,
-  AlertCircle, ChevronDown, ChevronUp, Copy, Pencil, X, Save, Plus, Minus, Search
+  AlertCircle, ChevronDown, ChevronUp, Copy, Pencil, X, Save, Plus, Minus, Search,
+  RefreshCw, TrendingUp
 } from "lucide-react";
 import { LOGO_WHITE } from "../../../shared/logos";
 import PdfDocumentsSection from "@/components/PdfPreviewModal";
@@ -180,6 +181,24 @@ export default function RepairEstimateView() {
     },
     onError: () => toast.error("Failed to duplicate estimate"),
   });
+
+  const handleCreateReplacementEstimate = () => {
+    if (!estimate) return;
+    const p = new URLSearchParams();
+    p.set("from_repair", "1");
+    if (estimate.customerName) p.set("name", estimate.customerName);
+    if (estimate.customerAddress) p.set("address", estimate.customerAddress);
+    if (estimate.customerPhone) p.set("phone", estimate.customerPhone);
+    if (estimate.customerEmail) p.set("email", estimate.customerEmail);
+    // Carry over system info from diagnosis if available
+    const diag = safeParseTier(estimate.goodOption)?.notes ||
+      safeParseTier(estimate.betterOption)?.notes ||
+      safeParseTier(estimate.bestOption)?.notes || "";
+    if (diag) p.set("context", diag.slice(0, 500));
+    if (estimate.systemType && estimate.systemType !== "Repair") p.set("systemType", estimate.systemType);
+    if (estimate.tonnage) p.set("tonnage", String(estimate.tonnage));
+    navigate(`/new?${p.toString()}`);
+  };
 
   const [showDelete, setShowDelete] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -604,6 +623,30 @@ export default function RepairEstimateView() {
             })()}
           />
         )}
+
+        {/* Replacement Estimate Upsell CTA */}
+        <Card className="bg-gradient-to-r from-[#1a3a6b] to-[#2B5797] text-white border-0 shadow-lg">
+          <CardContent className="p-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <TrendingUp className="h-5 w-5 text-white" />
+              </div>
+              <div className="flex-1">
+                <h3 className="font-bold text-sm mb-0.5">Repair Not Worth It?</h3>
+                <p className="text-xs text-white/75 mb-3 leading-relaxed">
+                  Build a full replacement estimate — customer info and system context carry over automatically.
+                </p>
+                <Button
+                  className="w-full bg-white text-[#2B5797] hover:bg-gray-100 font-semibold text-sm h-10"
+                  onClick={handleCreateReplacementEstimate}
+                >
+                  <RefreshCw className="h-4 w-4 mr-2" />
+                  Create Replacement Estimate
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Clone / Duplicate */}
         <Button

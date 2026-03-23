@@ -6,7 +6,8 @@ import { useState, useMemo } from "react";
 import {
   ArrowLeft, Download, Share2, Loader2, CheckCircle2, AlertTriangle,
   XCircle, Wrench, Star, User, FileText, ClipboardCopy, ExternalLink,
-  Pencil, X, Save, Sparkles, ShieldAlert, Eye, ChevronDown, ChevronUp
+  Pencil, X, Save, Sparkles, ShieldAlert, Eye, ChevronDown, ChevronUp,
+  Hammer, TrendingUp
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -121,6 +122,29 @@ export default function InspectionView() {
     navigate(`/new?${params.toString()}`);
   };
 
+  const handleCreateRepairEstimate = () => {
+    if (!report) return;
+    const p = new URLSearchParams();
+    p.set("from_inspection", "1");
+    if (report.customerName) p.set("name", report.customerName);
+    if (report.customerAddress) p.set("address", report.customerAddress);
+    if (report.customerPhone) p.set("phone", report.customerPhone);
+    if (report.customerEmail) p.set("email", report.customerEmail);
+    // Build context from primary issues and observations for the AI repair wizard
+    const issuesContext = [
+      enrichedAnalysis?.primaryIssues?.map((issue: { title: string; evidence: string[] }) =>
+        `${issue.title}: ${(issue.evidence || []).join("; ")}`
+      ).join("\n"),
+      enrichedAnalysis?.physicalObservations?.join("\n"),
+      report.overallNotes,
+    ].filter(Boolean).join("\n").slice(0, 600);
+    if (issuesContext) p.set("context", issuesContext);
+    if (report.systemBrand) p.set("brand", report.systemBrand);
+    if (report.systemModel) p.set("model", report.systemModel);
+    if (report.systemAge) p.set("age", report.systemAge);
+    navigate(`/repair/ai?${p.toString()}`);
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-[#E8EFF7] to-white">
@@ -192,17 +216,56 @@ export default function InspectionView() {
           isGenerating={generatePdfMut.isPending}
         />
 
-        {/* Generate Estimate CTA */}
-        <Card className="bg-gradient-to-r from-[#2B5797] to-[#4472C4] text-white border-0">
-          <CardContent className="p-4 text-center">
-            <Wrench className="h-6 w-6 mx-auto mb-2 opacity-80" />
-            <h3 className="font-bold text-sm mb-1">Ready to Build a Replacement Estimate?</h3>
-            <p className="text-xs opacity-80 mb-3">Customer info and system data will carry over automatically</p>
-            <Button className="bg-white text-[#2B5797] hover:bg-gray-100" onClick={handleGenerateEstimate}>
-              <FileText className="h-4 w-4 mr-2" /> Generate Replacement Estimate
-            </Button>
-          </CardContent>
-        </Card>
+        {/* Cross-link CTAs: Repair Estimate + Replacement Estimate */}
+        <div className="grid grid-cols-1 gap-3">
+          {/* Repair Estimate CTA */}
+          <Card className="bg-gradient-to-r from-[#7c3a00] to-[#b45309] text-white border-0 shadow-lg">
+            <CardContent className="p-4">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <Hammer className="h-5 w-5 text-white" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-bold text-sm mb-0.5">Issues Found? Build a Repair Estimate</h3>
+                  <p className="text-xs text-white/75 mb-3 leading-relaxed">
+                    Inspection findings and customer info carry over to the AI repair wizard automatically.
+                  </p>
+                  <Button
+                    className="w-full bg-white text-[#b45309] hover:bg-orange-50 font-semibold text-sm h-10"
+                    onClick={handleCreateRepairEstimate}
+                  >
+                    <Hammer className="h-4 w-4 mr-2" />
+                    Create Repair Estimate
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Replacement Estimate CTA */}
+          <Card className="bg-gradient-to-r from-[#1a3a6b] to-[#2B5797] text-white border-0 shadow-lg">
+            <CardContent className="p-4">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <TrendingUp className="h-5 w-5 text-white" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-bold text-sm mb-0.5">System Near End of Life? Build a Replacement Estimate</h3>
+                  <p className="text-xs text-white/75 mb-3 leading-relaxed">
+                    Customer info and system specs carry over — jump straight to Good/Better/Best pricing.
+                  </p>
+                  <Button
+                    className="w-full bg-white text-[#2B5797] hover:bg-gray-100 font-semibold text-sm h-10"
+                    onClick={handleGenerateEstimate}
+                  >
+                    <TrendingUp className="h-4 w-4 mr-2" />
+                    Create Replacement Estimate
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
 
         {/* ===== OVERALL ASSESSMENT (enriched) ===== */}
         {enrichedAnalysis?.overallAssessment && (
@@ -436,15 +499,7 @@ export default function InspectionView() {
           Report created: {new Date(report.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
         </p>
 
-        {/* Bottom CTA */}
-        <Card className="bg-gradient-to-r from-[#2B5797] to-[#4472C4] text-white border-0">
-          <CardContent className="p-4 text-center">
-            <h3 className="font-bold text-sm mb-2">Generate Replacement Estimate</h3>
-            <Button className="bg-white text-[#2B5797] hover:bg-gray-100" onClick={handleGenerateEstimate}>
-              <FileText className="h-4 w-4 mr-2" /> Start Estimate
-            </Button>
-          </CardContent>
-        </Card>
+
       </main>
 
       {/* Footer */}

@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -101,6 +101,28 @@ export default function AIRepairEstimate() {
 
   const analyzeMutation = trpc.repair.analyzeRepair.useMutation();
   const createMutation = trpc.repair.createEstimate.useMutation();
+
+  // Pre-fill from inspection report bridge (query params)
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get("from_inspection")) {
+      if (p.get("name")) setCustomerName(p.get("name")!);
+      if (p.get("address")) setCustomerAddress(p.get("address")!);
+      if (p.get("phone")) setCustomerPhone(p.get("phone")!);
+      if (p.get("email")) setCustomerEmail(p.get("email")!);
+      // Pre-fill tech notes with inspection context
+      const context = p.get("context");
+      const brand = p.get("brand");
+      const model = p.get("model");
+      const age = p.get("age");
+      const contextParts = [
+        brand && model ? `Equipment: ${brand} ${model}${age ? `, ~${age}` : ""}` : "",
+        context || "",
+      ].filter(Boolean).join("\n");
+      if (contextParts) setTechNotes(contextParts);
+      toast.success("Customer info & inspection findings carried over");
+    }
+  }, []);
 
   const handleScanned = (info: ScannedCustomerInfo) => {
     if (info.name) setCustomerName(info.name);
