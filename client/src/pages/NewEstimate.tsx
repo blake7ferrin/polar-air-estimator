@@ -165,6 +165,7 @@ export default function NewEstimate() {
   // Install details
   const [installType, setInstallType] = useState("");
   const [selectedSurcharges, setSelectedSurcharges] = useState<string[]>([]);
+  const [aiSuggestedAddOns, setAiSuggestedAddOns] = useState<string[]>([]);
   const [additionalLaborHours, setAdditionalLaborHours] = useState(0);
   const [flexRunCount, setFlexRunCount] = useState(1);
   const [additionalMiniSplitHeads, setAdditionalMiniSplitHeads] = useState(0);
@@ -351,7 +352,9 @@ export default function NewEstimate() {
       // Auto-suggest surcharges
       if (result.suggestedSurcharges && result.suggestedSurcharges.length > 0) {
         const validAddOnIds = new Set(ADD_ONS.map(a => a.id));
-        setSelectedSurcharges(result.suggestedSurcharges.filter((s: string) => validAddOnIds.has(s)));
+        const suggested = result.suggestedSurcharges.filter((s: string) => validAddOnIds.has(s));
+        setSelectedSurcharges(suggested);
+        setAiSuggestedAddOns(suggested);
       }
 
       // Auto-suggest install type
@@ -805,21 +808,35 @@ export default function NewEstimate() {
               <Label className="mb-2 block">Add-Ons &amp; Upgrades</Label>
               <p className="text-xs text-muted-foreground mb-2">Select any additional items needed for this job.</p>
               <div className="space-y-2">
-                {ADD_ONS.map((addon) => (
-                  <label key={addon.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card hover:bg-accent/50 transition-colors cursor-pointer">
-                    <Checkbox
-                      checked={selectedSurcharges.includes(addon.id)}
-                      onCheckedChange={(checked) => {
-                        setSelectedSurcharges(prev => checked ? [...prev, addon.id] : prev.filter(s => s !== addon.id));
-                      }}
-                    />
-                    <div className="flex-1">
-                      <span className="text-sm font-medium">{addon.name}</span>
-                      {addon.description && <p className="text-xs text-muted-foreground mt-0.5">{addon.description}</p>}
-                    </div>
-                    <span className="text-sm font-semibold text-[#2B5797]">${addon.customerPrice.toLocaleString()}</span>
-                  </label>
-                ))}
+                {[...ADD_ONS].sort((a, b) => {
+                  const aAi = aiSuggestedAddOns.includes(a.id) ? 0 : 1;
+                  const bAi = aiSuggestedAddOns.includes(b.id) ? 0 : 1;
+                  return aAi - bAi;
+                }).map((addon) => {
+                  const isAiSuggested = aiSuggestedAddOns.includes(addon.id);
+                  return (
+                    <label key={addon.id} className={`flex items-center gap-3 p-3 rounded-lg border transition-colors cursor-pointer ${isAiSuggested ? "bg-amber-50/60 border-amber-200 hover:bg-amber-50" : "bg-card hover:bg-accent/50"}`}>
+                      <Checkbox
+                        checked={selectedSurcharges.includes(addon.id)}
+                        onCheckedChange={(checked) => {
+                          setSelectedSurcharges(prev => checked ? [...prev, addon.id] : prev.filter(s => s !== addon.id));
+                        }}
+                      />
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-medium">{addon.name}</span>
+                          {isAiSuggested && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full">
+                              <Zap className="h-2.5 w-2.5" /> AI Recommended
+                            </span>
+                          )}
+                        </div>
+                        {addon.description && <p className="text-xs text-muted-foreground mt-0.5">{addon.description}</p>}
+                      </div>
+                      <span className="text-sm font-semibold text-[#2B5797]">${addon.customerPrice.toLocaleString()}</span>
+                    </label>
+                  );
+                })}
               </div>
             </div>
           </div>

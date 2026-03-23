@@ -24,6 +24,7 @@ import {
   COMPANY_INFO,
 } from "../shared/pricing";
 import { getEquipmentDescription } from "../shared/equipmentDescriptions";
+import * as hcp from "./housecallpro";
 
 const catalog = pricebookData as PricebookItem[];
 
@@ -401,6 +402,21 @@ Be observant and specific about what you see in the photos. If you see a tight a
       .input(z.object({ id: z.number(), status: z.enum(["draft", "sent", "accepted", "declined"]) }))
       .mutation(async ({ input }) => {
         return updateEstimate(input.id, { status: input.status });
+      }),
+
+    customerUpdateStatus: publicProcedure
+      .input(z.object({
+        shareId: z.string(),
+        status: z.enum(["accepted", "declined"]),
+        declineReason: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const estimate = await getEstimateByShareId(input.shareId);
+        if (!estimate) throw new Error("Estimate not found");
+        const updateData: Record<string, unknown> = { status: input.status };
+        if (input.declineReason) updateData.declineReason = input.declineReason;
+        await updateEstimate(estimate.id, updateData);
+        return { success: true, status: input.status };
       }),
 
     generatePdf: publicProcedure
@@ -1145,6 +1161,21 @@ ${catalogText}`;
         return updateDuctCleaningEstimate(input.id, { status: input.status });
       }),
 
+    customerUpdateStatus: publicProcedure
+      .input(z.object({
+        shareId: z.string(),
+        status: z.enum(["accepted", "declined"]),
+        declineReason: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const estimate = await getDuctCleaningEstimateByShareId(input.shareId);
+        if (!estimate) throw new Error("Duct cleaning estimate not found");
+        const updateData: Record<string, unknown> = { status: input.status };
+        if (input.declineReason) updateData.declineReason = input.declineReason;
+        await updateDuctCleaningEstimate(estimate.id, updateData);
+        return { success: true, status: input.status };
+      }),
+
     clone: publicProcedure
       .input(z.object({ shareId: z.string() }))
       .mutation(async ({ input }) => {
@@ -1223,7 +1254,116 @@ ${catalogText}`;
         await deleteDocument(input.id);
         return { success: true };
       }),
+   }),
+
+  // ============ Housecall Pro Integration ============
+  hcp: router({
+    testConnection: publicProcedure.query(async () => {
+      return hcp.testConnection();
+    }),
+
+    searchCustomers: publicProcedure
+      .input(z.object({ query: z.string().min(1) }))
+      .query(async ({ input }) => {
+        const customers = await hcp.searchCustomers(input.query);
+        return customers.map(c => ({
+          id: c.id,
+          firstName: c.first_name,
+          lastName: c.last_name,
+          name: `${c.first_name} ${c.last_name}`.trim(),
+          email: c.email || "",
+          phone: c.mobile_number || c.home_number || c.work_number || "",
+          company: c.company || "",
+          addresses: (c.addresses || []).map(a => ({
+            id: a.id,
+            street: a.street || "",
+            streetLine2: a.street_line_2 || "",
+            city: a.city || "",
+            state: a.state || "",
+            zip: a.zip || "",
+            full: [a.street, a.street_line_2, a.city, a.state, a.zip].filter(Boolean).join(", "),
+          })),
+        }));
+      }),
+
+    createCustomer: publicProcedure
+      .input(z.object({
+        firstName: z.string(),
+        lastName: z.string(),
+        email: z.string().optional(),
+        phone: z.string().optional(),
+        street: z.string().optional(),
+        city: z.string().optional(),
+        state: z.string().optional(),
+        zip: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const result = await hcp.createCustomer({
+          first_name: input.firstName,
+          last_name: input.lastName,
+          email: input.email,
+          mobile_number: input.phone,
+          addresses: input.street ? [{
+            type: "service",
+            street: input.street,
+            city: input.city,
+            state: input.state,
+            zip: input.zip,
+            country: "US",
+          }] : undefined,
+        });
+        return {
+          id: result.id,
+          name: `${result.first_name} ${result.last_name}`.trim(),
+        };
+      }),
+
+    getCustomerJobs: publicProcedure
+      .input(z.object({ customerId: z.string() }))
+      .query(async ({ input }) => {
+        const jobs = await hcp.getCustomerJobs(input.customerId);
+        return jobs.map(j => ({
+          id: j.id,
+          description: j.description || "Untitled Job",
+          status: j.work_status || "unknown",
+          scheduledStart: j.schedule?.scheduled_start || null,
+          totalAmount: j.total_amount,
+          outstandingBalance: j.outstanding_balance,
+          tags: j.tags || [],
+        }));
+      }),
+
+    pushEstimate: publicProcedure
+      .input(z.object({
+        hcpCustomerId: z.string(),
+        hcpAddressId: z.string().optional(),
+        message: z.string(),
+        lineItems: z.array(z.object({
+          name: z.string(),
+          description: z.string().optional(),
+          unitPrice: z.number(),
+          quantity: z.number().default(1),
+        })),
+      }))
+      .mutation(async ({ input }) => {
+        const result = await hcp.createEstimateInHCP({
+          customer_id: input.hcpCustomerId,
+          message: input.message,
+          address_id: input.hcpAddressId,
+          line_items: input.lineItems.map(li => ({
+            name: li.name,
+            description: li.description || "",
+            unit_price: li.unitPrice * 100, // HCP uses cents
+            quantity: li.quantity,
+            unit_cost: 0,
+          })),
+        });
+        return {
+          id: result.id,
+          estimateNumber: result.estimate_number,
+          status: result.work_status,
+        };
+      }),
   }),
 });
-
 export type AppRouter = typeof appRouter;

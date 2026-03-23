@@ -61,6 +61,7 @@ export const estimates = mysqlTable("estimates", {
   // Status
   status: varchar("status", { length: 32 }).default("draft"),
   pdfUrl: text("pdfUrl"),
+  declineReason: varchar("declineReason", { length: 255 }),
 
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -159,6 +160,7 @@ export const ductCleaningEstimates = mysqlTable("ductCleaningEstimates", {
   // Status
   status: varchar("status", { length: 32 }).default("draft"),
   pdfUrl: text("pdfUrl"),
+  declineReason: varchar("declineReason", { length: 255 }),
 
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

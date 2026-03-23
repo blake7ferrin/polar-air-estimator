@@ -17,6 +17,7 @@ import Documents from "./pages/Documents";
 import AIRepairEstimate from "./pages/AIRepairEstimate";
 import RepairPathSelection from "./pages/RepairPathSelection";
 import RepairEstimateView from "./pages/RepairEstimateView";
+import HCPSettings from "./pages/HCPSettings";
 
 function Router() {
   return (
@@ -34,6 +35,7 @@ function Router() {
       <Route path="/documents" component={Documents} />
       <Route path="/ai-repair" component={AIRepairEstimate} />
       <Route path="/repair/:shareId" component={RepairEstimateView} />
+      <Route path="/settings/integrations" component={HCPSettings} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

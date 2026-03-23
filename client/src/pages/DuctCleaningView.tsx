@@ -23,6 +23,8 @@ import { LOGO_WHITE } from "../../../shared/logos";
 import type { DuctCleaningTier } from "../../../shared/pricing";
 import PdfDocumentsSection from "@/components/PdfPreviewModal";
 import SendToCustomer from "@/components/SendToCustomer";
+import CustomerAcceptanceCard from "@/components/CustomerAcceptanceCard";
+import SendToHCP from "@/components/SendToHCP";
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; icon: React.ReactNode }> = {
   draft: { label: "Draft", color: "text-gray-600", bg: "bg-gray-100", icon: <FileText className="h-3 w-3" /> },
@@ -244,6 +246,16 @@ export default function DuctCleaningView() {
           </Card>
         )}
 
+        {/* Customer Acceptance */}
+        <CustomerAcceptanceCard
+          currentStatus={statusKey}
+          onAccept={() => updateStatus.mutate({ id: estimate.id, status: "accepted" })}
+          onDecline={(reason) => {
+            updateStatus.mutate({ id: estimate.id, status: "declined" });
+          }}
+          isPending={updateStatus.isPending}
+        />
+
         {/* Send to Customer */}
         <SendToCustomer
           customerName={estimate.customerName || "Customer"}
@@ -257,6 +269,20 @@ export default function DuctCleaningView() {
             }
           }}
         />
+
+        {/* Send to HCP */}
+        {estimate && (
+          <SendToHCP
+            customerName={estimate.customerName || "Customer"}
+            estimateDescription={`Duct Cleaning - ${estimate.customerName || "Customer"} (${(estimate.squareFootage || 0).toLocaleString()} sq ft)`}
+            lineItems={[
+              ...tiers.map(t => ({
+                name: `Duct Cleaning - ${t.tier === "good" ? "Good" : t.tier === "better" ? "Better" : "Best"}: ${t.label}`,
+                unitPrice: t.price,
+              })),
+            ].slice(0, 1)}
+          />
+        )}
 
         {/* Clone / Duplicate */}
         <Button

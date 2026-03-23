@@ -14,6 +14,7 @@ import { getEquipmentDescription } from "../../../shared/equipmentDescriptions";
 import { LOGO_WHITE } from "../../../shared/logos";
 import PdfDocumentsSection from "@/components/PdfPreviewModal";
 import SendToCustomer from "@/components/SendToCustomer";
+import SendToHCP from "@/components/SendToHCP";
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
   draft: { label: "Draft", color: "text-gray-600", bg: "bg-gray-100" },
@@ -426,6 +427,23 @@ export default function EstimateView() {
             </Card>
           );
         })}
+
+        {/* Send to HCP */}
+        {estimate && (
+          <SendToHCP
+            customerName={estimate.customerName || "Customer"}
+            estimateDescription={`${estimate.tonnage}-Ton ${estimate.systemType || "HVAC"} System - ${estimate.installType || "Install"}`}
+            lineItems={[
+              ...(allOptions.length > 0 ? [{
+                name: `${estimate.tonnage}-Ton ${estimate.systemType || "HVAC"} System (${(allOptions.find(o => o.tierClass === estimate.selectedOption) || allOptions[0])?.tierClass || "Standard"})`,
+                unitPrice: (allOptions.find(o => o.tierClass === estimate.selectedOption) || allOptions[0])?.pricing?.customerPrice || estimate.customerPrice || 0,
+              }] : [{
+                name: `${estimate.tonnage}-Ton ${estimate.systemType || "HVAC"} System`,
+                unitPrice: estimate.customerPrice || 0,
+              }]),
+            ]}
+          />
+        )}
 
         {/* Clone / Duplicate */}
         <Button

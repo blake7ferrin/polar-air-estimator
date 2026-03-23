@@ -22,6 +22,8 @@ import {
 import { LOGO_WHITE } from "../../../shared/logos";
 import PdfDocumentsSection from "@/components/PdfPreviewModal";
 import SendToCustomer from "@/components/SendToCustomer";
+import CustomerAcceptanceCard from "@/components/CustomerAcceptanceCard";
+import SendToHCP from "@/components/SendToHCP";
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; icon: React.ReactNode }> = {
   draft: { label: "Draft", color: "text-gray-600", bg: "bg-gray-100", icon: <FileText className="h-3 w-3" /> },
@@ -355,6 +357,16 @@ export default function RepairEstimateView() {
           </CardContent>
         </Card>
 
+        {/* Customer Acceptance */}
+        <CustomerAcceptanceCard
+          currentStatus={statusKey}
+          onAccept={() => updateStatus.mutate({ id: estimate.id, status: "accepted" })}
+          onDecline={(reason) => {
+            updateStatus.mutate({ id: estimate.id, status: "declined" });
+          }}
+          isPending={updateStatus.isPending}
+        />
+
         {/* Send to Customer */}
         <SendToCustomer
           customerName={estimate.customerName || "Customer"}
@@ -379,6 +391,19 @@ export default function RepairEstimateView() {
             return result;
           }}
         />
+
+        {/* Send to HCP */}
+        {estimate && (
+          <SendToHCP
+            customerName={estimate.customerName || "Customer"}
+            estimateDescription={`Repair Estimate - ${estimate.customerName || "Customer"}`}
+            lineItems={(() => {
+              const tier = safeParseTier(estimate.goodOption) || safeParseTier(estimate.betterOption) || safeParseTier(estimate.bestOption);
+              const items = tier?.items || [];
+              return items.map(i => ({ name: i.name, unitPrice: i.total || i.unitPrice * i.qty, quantity: 1 }));
+            })()}
+          />
+        )}
 
         {/* Clone / Duplicate */}
         <Button

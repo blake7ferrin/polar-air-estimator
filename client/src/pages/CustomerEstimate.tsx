@@ -1,20 +1,38 @@
+import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { useParams } from "wouter";
-import { Loader2, Leaf, CreditCard, Phone, Shield, Award, Star, Check, Zap, Thermometer } from "lucide-react";
+import { Loader2, Leaf, CreditCard, Phone, Shield, Award, Star, Check, Zap, Thermometer, CheckCircle2, XCircle } from "lucide-react";
 import { calculatePaymentRange, type EstimateOption, type PricebookItem } from "../../../shared/pricing";
 import { getEquipmentDescription, type EquipmentDescription } from "../../../shared/equipmentDescriptions";
 
 import { LOGO_WHITE, LOGO_DARK } from "../../../shared/logos";
 
+const DECLINE_REASONS = [
+  "Too expensive",
+  "Went with another company",
+  "Not ready yet",
+  "Need more time to decide",
+  "Other",
+];
+
 export default function CustomerEstimate() {
   const { shareId } = useParams<{ shareId: string }>();
+  const [showDeclineForm, setShowDeclineForm] = useState(false);
+  const [declineReason, setDeclineReason] = useState("");
+  const [responseStatus, setResponseStatus] = useState<"accepted" | "declined" | null>(null);
 
   const { data: estimate, isLoading } = trpc.estimates.getByShareId.useQuery(
     { shareId: shareId || "" },
     { enabled: !!shareId }
   );
+
+  const customerUpdate = trpc.estimates.customerUpdateStatus.useMutation({
+    onSuccess: (data) => {
+      setResponseStatus(data.status as "accepted" | "declined");
+    },
+  });
 
   if (isLoading) {
     return (
@@ -35,6 +53,9 @@ export default function CustomerEstimate() {
     );
   }
 
+  const alreadyResponded = estimate.status === "accepted" || estimate.status === "declined" || responseStatus;
+  const currentStatus = responseStatus || estimate.status;
+
   const allOptions = [
     estimate.goodOption ? { ...(estimate.goodOption as EstimateOption), label: "Good", badge: "GOOD", letter: "A" } : null,
     estimate.betterOption ? { ...(estimate.betterOption as EstimateOption), label: "Better", badge: "BETTER", letter: "B" } : null,
@@ -44,6 +65,16 @@ export default function CustomerEstimate() {
   const dateStr = new Date(estimate.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
   const systemDesc = estimate.systemType ? `${estimate.tonnage}-Ton ${estimate.systemType}` : "HVAC System";
   const any25c = allOptions.some(o => o.is25cEligible);
+
+  const handleAccept = () => {
+    if (!shareId) return;
+    customerUpdate.mutate({ shareId, status: "accepted" });
+  };
+
+  const handleDecline = () => {
+    if (!shareId) return;
+    customerUpdate.mutate({ shareId, status: "declined", declineReason: declineReason || undefined });
+  };
 
   return (
     <div className="min-h-screen bg-[#f8fafc]">
@@ -59,6 +90,35 @@ export default function CustomerEstimate() {
       </div>
 
       <div className="max-w-2xl mx-auto px-4 -mt-4 pb-8 space-y-4">
+        {/* Status Banner */}
+        {alreadyResponded && (
+          <Card className={`border-2 ${currentStatus === "accepted" ? "border-green-400 bg-green-50" : "border-orange-300 bg-orange-50"}`}>
+            <CardContent className="p-4 text-center">
+              {currentStatus === "accepted" ? (
+                <>
+                  <CheckCircle2 className="h-10 w-10 text-green-600 mx-auto mb-2" />
+                  <h3 className="text-lg font-bold text-green-800 mb-1">Estimate Accepted!</h3>
+                  <p className="text-sm text-green-700">Thank you! We'll be in touch shortly to schedule your service.</p>
+                  <a href="tel:4807881624" className="inline-block mt-3">
+                    <Button className="bg-green-600 hover:bg-green-700 gap-2">
+                      <Phone className="h-4 w-4" /> Call to Schedule — (480) 788-1624
+                    </Button>
+                  </a>
+                </>
+              ) : (
+                <>
+                  <XCircle className="h-10 w-10 text-orange-500 mx-auto mb-2" />
+                  <h3 className="text-lg font-bold text-orange-800 mb-1">Estimate Declined</h3>
+                  <p className="text-sm text-orange-700">We understand. Feel free to reach out if you change your mind.</p>
+                  <a href="tel:4807881624" className="inline-block mt-2 text-sm text-orange-600 font-semibold">
+                    Polar Air — (480) 788-1624
+                  </a>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
         {/* Customer / Estimate Info */}
         <Card>
           <CardContent className="p-0">
@@ -198,6 +258,74 @@ export default function CustomerEstimate() {
             <p className="text-[10px] text-blue-200">Payment estimates are approximate. Actual terms depend on credit approval.</p>
           </CardContent>
         </Card>
+
+        {/* Accept / Decline Buttons */}
+        {!alreadyResponded && (
+          <Card className="border-2 border-[#2B5797]">
+            <CardContent className="p-5 space-y-3">
+              <h3 className="text-lg font-bold text-[#2B5797] text-center mb-1">Ready to Proceed?</h3>
+              <p className="text-sm text-muted-foreground text-center mb-3">
+                Accept this estimate to get started, or let us know if you'd like to discuss further.
+              </p>
+
+              {!showDeclineForm ? (
+                <div className="flex flex-col gap-2">
+                  <Button
+                    onClick={handleAccept}
+                    disabled={customerUpdate.isPending}
+                    className="bg-green-600 hover:bg-green-700 text-white gap-2 h-12 text-base"
+                  >
+                    {customerUpdate.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />}
+                    Accept Estimate
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowDeclineForm(true)}
+                    className="gap-2 h-10 text-muted-foreground"
+                  >
+                    <XCircle className="h-4 w-4" />
+                    Decline Estimate
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-sm font-medium text-center">Would you mind sharing why?</p>
+                  <div className="space-y-2">
+                    {DECLINE_REASONS.map((reason) => (
+                      <label key={reason} className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent/50 cursor-pointer transition-colors">
+                        <input
+                          type="radio"
+                          name="declineReason"
+                          value={reason}
+                          checked={declineReason === reason}
+                          onChange={(e) => setDeclineReason(e.target.value)}
+                          className="accent-[#2B5797]"
+                        />
+                        <span className="text-sm">{reason}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => { setShowDeclineForm(false); setDeclineReason(""); }}
+                      className="flex-1"
+                    >
+                      Back
+                    </Button>
+                    <Button
+                      onClick={handleDecline}
+                      disabled={customerUpdate.isPending}
+                      className="flex-1 bg-orange-500 hover:bg-orange-600 text-white"
+                    >
+                      {customerUpdate.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Submit"}
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         {/* Trust Signals */}
         <div className="grid grid-cols-3 gap-3">

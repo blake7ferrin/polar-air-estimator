@@ -178,3 +178,29 @@
 - [x] Clone/Duplicate button on Duct Cleaning estimate view
 - [x] Clone creates new estimate pre-filled with original data in edit mode
 - [x] New cloned estimate gets fresh ID and Draft status
+
+## Features Batch 5
+
+### AI Auto-Suggest Add-ons
+- [x] Show "AI Recommended" badge on auto-suggested add-ons in install flow
+- [x] Sort AI-recommended add-ons to top of list
+- [x] Track which add-ons were AI-suggested vs manually selected
+
+### Customer Acceptance Flow
+- [x] Add Accept/Decline buttons on customer-facing Install estimate view
+- [x] Add Accept/Decline buttons on customer-facing Repair estimate view
+- [x] Add Accept/Decline buttons on customer-facing Duct Cleaning estimate view
+- [x] Accept: update status, show confirmation message
+- [x] Decline: update status, optional reason dropdown, show message
+- [x] Create public endpoints for customer status updates (by shareId)
+- [x] Add declineReason column to schema
+
+### Housecall Pro Integration
+- [x] Store HCP API key as secret
+- [x] Build HCP API helper (server/housecallpro.ts)
+- [x] Customer search/lookup from HCP when creating estimates
+- [x] Auto-fill customer info from HCP
+- [x] Create customer in HCP when saving estimate
+- [x] "Send to Housecall Pro" button on all estimate view pages
+- [x] Pull customer job history from HCP on estimate view
+- [x] Settings/Integration page showing HCP connection status

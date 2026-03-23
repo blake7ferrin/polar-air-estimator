@@ -1,0 +1,8 @@
+{
+  "query": "SELECT 1;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 3SD9BVFUB78siCC.5a5be016aa90 --database WSU5bBXxu8vE4M4CTxS7TM --execute SELECT 1;",
+  "returncode": 1,
+  "logs": [
+    "ERROR 1105 (HY000): TiProxy fails to connect to TiDB, please make sure TiDB is available"
+  ]
+}

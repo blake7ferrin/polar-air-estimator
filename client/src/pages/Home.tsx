@@ -25,7 +25,7 @@ import {
   Plus, FileText, Clock, DollarSign, Loader2, ClipboardCheck,
   Trash2, CheckCircle2, AlertTriangle, XCircle, Star,
   Send, ThumbsUp, ThumbsDown, Wrench, Wind, FolderOpen,
-  Search, Filter, X
+  Search, Filter, X, Settings
 } from "lucide-react";
 import type { Estimate, InspectionReport, DuctCleaningEstimate } from "../../../drizzle/schema";
 import { LOGO_WHITE } from "../../../shared/logos";
@@ -205,13 +205,22 @@ export default function Home() {
               <span className="text-[10px] opacity-70">Field Tools</span>
             </div>
           </div>
-          <button
-            onClick={() => navigate("/documents")}
-            className="flex items-center gap-1.5 text-xs bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg transition-colors"
-          >
-            <FolderOpen className="h-3.5 w-3.5" />
-            Docs
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => navigate("/settings/integrations")}
+              className="flex items-center gap-1.5 text-xs bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg transition-colors"
+            >
+              <Settings className="h-3.5 w-3.5" />
+              HCP
+            </button>
+            <button
+              onClick={() => navigate("/documents")}
+              className="flex items-center gap-1.5 text-xs bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg transition-colors"
+            >
+              <FolderOpen className="h-3.5 w-3.5" />
+              Docs
+            </button>
+          </div>
         </div>
       </header>
 
