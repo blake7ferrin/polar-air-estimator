@@ -223,3 +223,6 @@
 - [x] Custom PDF generation tool: build professional one-off documents with Polar Air branding
 - [x] Chat suggested prompts for common questions
 - [x] Write vitest tests for chat agent tools
+
+## PWA Icon Fix (Session 7)
+- [x] Fix PWA icon logo centering — logo not centered within icon
