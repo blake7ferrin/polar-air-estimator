@@ -204,3 +204,6 @@
 - [x] "Send to Housecall Pro" button on all estimate view pages
 - [x] Pull customer job history from HCP on estimate view
 - [x] Settings/Integration page showing HCP connection status
+## HCP Estimate Push Fix
+- [x] Fix HCP estimate push payload to include required "options" field
+- [x] Test end-to-end with real API call

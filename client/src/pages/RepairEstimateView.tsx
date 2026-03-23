@@ -397,10 +397,21 @@ export default function RepairEstimateView() {
           <SendToHCP
             customerName={estimate.customerName || "Customer"}
             estimateDescription={`Repair Estimate - ${estimate.customerName || "Customer"}`}
-            lineItems={(() => {
-              const tier = safeParseTier(estimate.goodOption) || safeParseTier(estimate.betterOption) || safeParseTier(estimate.bestOption);
-              const items = tier?.items || [];
-              return items.map(i => ({ name: i.name, unitPrice: i.total || i.unitPrice * i.qty, quantity: 1 }));
+            options={(() => {
+              const tierDefs = [
+                { key: "Good", data: safeParseTier(estimate.goodOption) },
+                { key: "Better", data: safeParseTier(estimate.betterOption) },
+                { key: "Best", data: safeParseTier(estimate.bestOption) },
+              ].filter(t => t.data && (t.data.items?.length || 0) > 0);
+              return tierDefs.map(t => ({
+                name: `${t.key} — Repair Option`,
+                lineItems: (t.data!.items || []).map((i: any) => ({
+                  name: i.name,
+                  description: i.description || "",
+                  unitPrice: i.total || (i.unitPrice * (i.qty || 1)),
+                  quantity: 1,
+                })),
+              }));
             })()}
           />
         )}

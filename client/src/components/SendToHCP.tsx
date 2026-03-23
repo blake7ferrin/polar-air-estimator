@@ -14,18 +14,25 @@ import {
   Wrench, Calendar, DollarSign, AlertCircle
 } from "lucide-react";
 
+interface HCPLineItem {
+  name: string;
+  description?: string;
+  unitPrice: number;
+  quantity?: number;
+}
+
+interface HCPOption {
+  name: string;
+  lineItems: HCPLineItem[];
+}
+
 interface SendToHCPProps {
   customerName: string;
   estimateDescription: string;
-  lineItems: Array<{
-    name: string;
-    description?: string;
-    unitPrice: number;
-    quantity?: number;
-  }>;
+  options: HCPOption[];
 }
 
-export default function SendToHCP({ customerName, estimateDescription, lineItems }: SendToHCPProps) {
+export default function SendToHCP({ customerName, estimateDescription, options }: SendToHCPProps) {
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState(customerName);
   const [selectedCustomer, setSelectedCustomer] = useState<{
@@ -62,12 +69,14 @@ export default function SendToHCP({ customerName, estimateDescription, lineItems
     pushMutation.mutate({
       hcpCustomerId: selectedCustomer.id,
       hcpAddressId: selectedCustomer.addressId,
-      message: estimateDescription,
-      lineItems: lineItems.map(li => ({
-        name: li.name,
-        description: li.description,
-        unitPrice: li.unitPrice,
-        quantity: li.quantity || 1,
+      options: options.map(opt => ({
+        name: opt.name,
+        lineItems: opt.lineItems.map(li => ({
+          name: li.name,
+          description: li.description,
+          unitPrice: li.unitPrice,
+          quantity: li.quantity || 1,
+        })),
       })),
     });
   };
@@ -240,22 +249,27 @@ export default function SendToHCP({ customerName, estimateDescription, lineItems
                     <CardContent className="p-3">
                       <p className="text-xs font-medium text-muted-foreground mb-2">Estimate to push:</p>
                       <p className="text-sm font-semibold mb-1">{estimateDescription}</p>
-                      <div className="space-y-1">
-                        {lineItems.slice(0, 5).map((li, i) => (
-                          <div key={i} className="flex justify-between text-xs">
-                            <span className="text-muted-foreground truncate flex-1">{li.name}</span>
-                            <span className="font-medium ml-2">${li.unitPrice.toLocaleString()}</span>
-                          </div>
-                        ))}
-                        {lineItems.length > 5 && (
-                          <p className="text-[10px] text-muted-foreground">+{lineItems.length - 5} more items</p>
-                        )}
-                        <div className="border-t pt-1 mt-1 flex justify-between text-xs font-bold">
-                          <span>Total</span>
-                          <span className="text-[#2B5797]">
-                            ${lineItems.reduce((s, li) => s + li.unitPrice * (li.quantity || 1), 0).toLocaleString()}
-                          </span>
-                        </div>
+                      <div className="space-y-2">
+                        {options.map((opt, oi) => {
+                          const optTotal = opt.lineItems.reduce((s, li) => s + li.unitPrice * (li.quantity || 1), 0);
+                          return (
+                            <div key={oi} className="border rounded p-2">
+                              <div className="flex justify-between items-center mb-1">
+                                <span className="text-xs font-semibold text-[#2B5797]">{opt.name}</span>
+                                <span className="text-xs font-bold">${optTotal.toLocaleString()}</span>
+                              </div>
+                              {opt.lineItems.slice(0, 3).map((li, i) => (
+                                <div key={i} className="flex justify-between text-[10px] text-muted-foreground">
+                                  <span className="truncate flex-1">{li.name}</span>
+                                  <span className="ml-2">${li.unitPrice.toLocaleString()}</span>
+                                </div>
+                              ))}
+                              {opt.lineItems.length > 3 && (
+                                <p className="text-[10px] text-muted-foreground">+{opt.lineItems.length - 3} more</p>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     </CardContent>
                   </Card>

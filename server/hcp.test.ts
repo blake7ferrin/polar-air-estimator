@@ -99,25 +99,52 @@ describe("Housecall Pro Integration", () => {
     expect(url).toContain("customer_id=c1");
   });
 
-  it("createEstimateInHCP sends estimate to HCP", async () => {
+  it("createEstimateInHCP sends estimate with options array to HCP", async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ id: "est-1", estimate_number: "EST-001", work_status: "pending" }),
+      json: async () => ({
+        id: "est-1",
+        estimate_number: "EST-001",
+        work_status: "needs scheduling",
+        options: [
+          { id: "opt-1", name: "Good — Repair Option", total_amount: 48000, status: "needs scheduling", option_number: "1", approval_status: null },
+          { id: "opt-2", name: "Better — Repair Option", total_amount: 72500, status: "needs scheduling", option_number: "2", approval_status: null },
+        ],
+      }),
     });
 
     const result = await createEstimateInHCP({
       customer_id: "c1",
-      message: "HVAC System Replacement",
-      line_items: [
-        { name: "3-Ton Heat Pump", unit_price: 8500, quantity: 1 },
-        { name: "Installation Labor", unit_price: 2500, quantity: 1 },
+      options: [
+        {
+          name: "Good — Repair Option",
+          line_items: [
+            { name: "Capacitor Replacement", unit_price: 29500, quantity: 1 },
+            { name: "Service Call", unit_price: 18500, quantity: 1 },
+          ],
+        },
+        {
+          name: "Better — Repair Option",
+          line_items: [
+            { name: "Capacitor Replacement", unit_price: 29500, quantity: 1 },
+            { name: "Contactor Replacement", unit_price: 24500, quantity: 1 },
+            { name: "Service Call", unit_price: 18500, quantity: 1 },
+          ],
+        },
       ],
     });
 
     expect(result.id).toBe("est-1");
+    expect(result.options).toHaveLength(2);
     const [, opts] = mockFetch.mock.calls[0];
     expect(opts.method).toBe("POST");
     const body = JSON.parse(opts.body);
-    expect(body.line_items).toHaveLength(2);
+    // Must use options array format (not top-level line_items)
+    expect(body.options).toHaveLength(2);
+    expect(body.options[0].name).toBe("Good \u2014 Repair Option");
+    expect(body.options[0].line_items).toHaveLength(2);
+    expect(body.options[1].line_items).toHaveLength(3);
+    // Must NOT have top-level line_items
+    expect(body.line_items).toBeUndefined();
   });
 });

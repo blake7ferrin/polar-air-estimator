@@ -83,26 +83,30 @@ export interface HCPJob {
   lead_source: string | null;
 }
 
-export interface HCPEstimate {
-  id: string;
-  customer_id: string;
-  estimate_number: string;
-  work_status: string;
-  total_amount: number | null;
-  message: string;
-  schedule: {
-    scheduled_start: string | null;
-    scheduled_end: string | null;
-  } | null;
-  line_items: HCPLineItem[];
-}
-
 export interface HCPLineItem {
   name: string;
-  description: string;
+  description?: string;
   unit_price: number;
   quantity: number;
-  unit_cost: number;
+  unit_cost?: number;
+}
+
+export interface HCPEstimateOption {
+  id: string;
+  name: string;
+  option_number: string;
+  total_amount: number;
+  approval_status: string | null;
+  status: string;
+}
+
+export interface HCPEstimate {
+  id: string;
+  estimate_number: string;
+  work_status: string;
+  customer: HCPCustomer;
+  options: HCPEstimateOption[];
+  created_at: string;
 }
 
 interface HCPListResponse<T> {
@@ -167,15 +171,17 @@ export async function getCustomerJobs(customerId: string): Promise<HCPJob[]> {
 
 export async function createEstimateInHCP(estimate: {
   customer_id: string;
-  message?: string;
-  line_items: Array<{
-    name: string;
-    description?: string;
-    unit_price: number;
-    quantity: number;
-    unit_cost?: number;
-  }>;
   address_id?: string;
+  options: Array<{
+    name: string;
+    line_items: Array<{
+      name: string;
+      description?: string;
+      unit_price: number;  // in cents
+      quantity: number;
+      unit_cost?: number;
+    }>;
+  }>;
 }): Promise<HCPEstimate> {
   return hcpFetch<HCPEstimate>({
     method: "POST",

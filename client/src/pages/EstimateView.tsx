@@ -433,15 +433,20 @@ export default function EstimateView() {
           <SendToHCP
             customerName={estimate.customerName || "Customer"}
             estimateDescription={`${estimate.tonnage}-Ton ${estimate.systemType || "HVAC"} System - ${estimate.installType || "Install"}`}
-            lineItems={[
-              ...(allOptions.length > 0 ? [{
-                name: `${estimate.tonnage}-Ton ${estimate.systemType || "HVAC"} System (${(allOptions.find(o => o.tierClass === estimate.selectedOption) || allOptions[0])?.tierClass || "Standard"})`,
-                unitPrice: (allOptions.find(o => o.tierClass === estimate.selectedOption) || allOptions[0])?.pricing?.customerPrice || estimate.customerPrice || 0,
-              }] : [{
-                name: `${estimate.tonnage}-Ton ${estimate.systemType || "HVAC"} System`,
-                unitPrice: estimate.customerPrice || 0,
-              }]),
-            ]}
+            options={(() => {
+              const selectedOpt = allOptions.find(o => o.tierClass === estimate.selectedOption) || allOptions[0];
+              const optName = selectedOpt?.tierClass || "Standard";
+              const optPrice = selectedOpt?.pricing?.customerPrice || estimate.customerPrice || 0;
+              return [{
+                name: `${optName} — ${estimate.tonnage}-Ton ${estimate.systemType || "HVAC"} System`,
+                lineItems: [{
+                  name: `${estimate.tonnage}-Ton ${estimate.systemType || "HVAC"} System`,
+                  description: `${optName} tier installation`,
+                  unitPrice: optPrice,
+                  quantity: 1,
+                }],
+              }];
+            })()}
           />
         )}
 

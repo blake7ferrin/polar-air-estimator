@@ -1339,31 +1339,36 @@ ${catalogText}`;
       .input(z.object({
         hcpCustomerId: z.string(),
         hcpAddressId: z.string().optional(),
-        message: z.string(),
-        lineItems: z.array(z.object({
+        options: z.array(z.object({
           name: z.string(),
-          description: z.string().optional(),
-          unitPrice: z.number(),
-          quantity: z.number().default(1),
+          lineItems: z.array(z.object({
+            name: z.string(),
+            description: z.string().optional(),
+            unitPrice: z.number(),  // dollars — converted to cents before sending
+            quantity: z.number().default(1),
+          })),
         })),
       }))
       .mutation(async ({ input }) => {
         const result = await hcp.createEstimateInHCP({
           customer_id: input.hcpCustomerId,
-          message: input.message,
           address_id: input.hcpAddressId,
-          line_items: input.lineItems.map(li => ({
-            name: li.name,
-            description: li.description || "",
-            unit_price: li.unitPrice * 100, // HCP uses cents
-            quantity: li.quantity,
-            unit_cost: 0,
+          options: input.options.map(opt => ({
+            name: opt.name,
+            line_items: opt.lineItems.map(li => ({
+              name: li.name,
+              description: li.description || "",
+              unit_price: Math.round(li.unitPrice * 100), // HCP uses cents
+              quantity: li.quantity,
+              unit_cost: 0,
+            })),
           })),
         });
         return {
           id: result.id,
           estimateNumber: result.estimate_number,
           status: result.work_status,
+          optionCount: result.options?.length || 0,
         };
       }),
   }),
