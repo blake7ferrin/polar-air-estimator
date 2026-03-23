@@ -207,3 +207,7 @@
 ## HCP Estimate Push Fix
 - [x] Fix HCP estimate push payload to include required "options" field
 - [x] Test end-to-end with real API call
+
+## Quick Updates (Session 6)
+- [x] Include estimate link in HCP notes when pushing estimate to HCP
+- [x] Swap PWA icon and favicon to new Polar Air black-on-white logo

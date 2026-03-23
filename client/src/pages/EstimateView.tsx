@@ -433,6 +433,7 @@ export default function EstimateView() {
           <SendToHCP
             customerName={estimate.customerName || "Customer"}
             estimateDescription={`${estimate.tonnage}-Ton ${estimate.systemType || "HVAC"} System - ${estimate.installType || "Install"}`}
+            estimateUrl={shareId ? `${window.location.origin}/e/${shareId}` : undefined}
             options={(() => {
               const selectedOpt = allOptions.find(o => o.tierClass === estimate.selectedOption) || allOptions[0];
               const optName = selectedOpt?.tierClass || "Standard";

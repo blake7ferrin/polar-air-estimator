@@ -30,9 +30,10 @@ interface SendToHCPProps {
   customerName: string;
   estimateDescription: string;
   options: HCPOption[];
+  estimateUrl?: string; // Share link to include as $0 line item in each option
 }
 
-export default function SendToHCP({ customerName, estimateDescription, options }: SendToHCPProps) {
+export default function SendToHCP({ customerName, estimateDescription, options, estimateUrl }: SendToHCPProps) {
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState(customerName);
   const [selectedCustomer, setSelectedCustomer] = useState<{
@@ -69,6 +70,7 @@ export default function SendToHCP({ customerName, estimateDescription, options }
     pushMutation.mutate({
       hcpCustomerId: selectedCustomer.id,
       hcpAddressId: selectedCustomer.addressId,
+      estimateUrl,
       options: options.map(opt => ({
         name: opt.name,
         lineItems: opt.lineItems.map(li => ({

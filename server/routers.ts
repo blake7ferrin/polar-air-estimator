@@ -1339,6 +1339,7 @@ ${catalogText}`;
       .input(z.object({
         hcpCustomerId: z.string(),
         hcpAddressId: z.string().optional(),
+        estimateUrl: z.string().optional(), // Share link to include as $0 line item in each option
         options: z.array(z.object({
           name: z.string(),
           lineItems: z.array(z.object({
@@ -1353,6 +1354,7 @@ ${catalogText}`;
         const result = await hcp.createEstimateInHCP({
           customer_id: input.hcpCustomerId,
           address_id: input.hcpAddressId,
+          estimateUrl: input.estimateUrl,
           options: input.options.map(opt => ({
             name: opt.name,
             line_items: opt.lineItems.map(li => ({

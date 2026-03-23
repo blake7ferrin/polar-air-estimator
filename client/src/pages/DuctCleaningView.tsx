@@ -275,6 +275,7 @@ export default function DuctCleaningView() {
           <SendToHCP
             customerName={estimate.customerName || "Customer"}
             estimateDescription={`Duct Cleaning - ${estimate.customerName || "Customer"} (${(estimate.squareFootage || 0).toLocaleString()} sq ft)`}
+            estimateUrl={params.shareId ? `${window.location.origin}/duct-cleaning/${params.shareId}` : undefined}
             options={tiers.map(t => ({
               name: `${t.tier === "good" ? "Good" : t.tier === "better" ? "Better" : "Best"} — ${t.label}`,
               lineItems: [{

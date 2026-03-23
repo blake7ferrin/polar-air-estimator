@@ -172,6 +172,7 @@ export async function getCustomerJobs(customerId: string): Promise<HCPJob[]> {
 export async function createEstimateInHCP(estimate: {
   customer_id: string;
   address_id?: string;
+  estimateUrl?: string;  // If provided, appended as a $0 line item in each option
   options: Array<{
     name: string;
     line_items: Array<{
@@ -183,10 +184,29 @@ export async function createEstimateInHCP(estimate: {
     }>;
   }>;
 }): Promise<HCPEstimate> {
+  const { estimateUrl, ...rest } = estimate;
+
+  // Append a $0 "View Full Estimate" line item to each option when a URL is provided
+  const optionsWithLink = estimateUrl
+    ? rest.options.map(opt => ({
+        ...opt,
+        line_items: [
+          ...opt.line_items,
+          {
+            name: "View Full Estimate",
+            description: estimateUrl,
+            unit_price: 0,
+            quantity: 1,
+            unit_cost: 0,
+          },
+        ],
+      }))
+    : rest.options;
+
   return hcpFetch<HCPEstimate>({
     method: "POST",
     path: "/estimates",
-    body: estimate,
+    body: { ...rest, options: optionsWithLink },
   });
 }
 

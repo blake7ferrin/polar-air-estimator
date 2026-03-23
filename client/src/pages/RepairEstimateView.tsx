@@ -397,6 +397,7 @@ export default function RepairEstimateView() {
           <SendToHCP
             customerName={estimate.customerName || "Customer"}
             estimateDescription={`Repair Estimate - ${estimate.customerName || "Customer"}`}
+            estimateUrl={params.shareId ? `${window.location.origin}/repair/${params.shareId}` : undefined}
             options={(() => {
               const tierDefs = [
                 { key: "Good", data: safeParseTier(estimate.goodOption) },
