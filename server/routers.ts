@@ -425,6 +425,47 @@ Be observant and specific about what you see in the photos. If you see a tight a
         return { url };
       }),
 
+    clone: publicProcedure
+      .input(z.object({ shareId: z.string() }))
+      .mutation(async ({ input }) => {
+        const original = await getEstimateByShareId(input.shareId);
+        if (!original) throw new Error("Estimate not found");
+        const newShareId = nanoid(12);
+        const cloned = await createEstimate({
+          shareId: newShareId,
+          customerName: original.customerName,
+          customerAddress: original.customerAddress,
+          customerPhone: original.customerPhone,
+          customerEmail: original.customerEmail,
+          existingBrand: original.existingBrand,
+          existingModel: original.existingModel,
+          existingSerial: original.existingSerial,
+          existingTonnage: original.existingTonnage,
+          existingRefrigerant: original.existingRefrigerant,
+          existingAge: original.existingAge,
+          dataPlateImageUrl: original.dataPlateImageUrl,
+          systemType: original.systemType,
+          tonnage: original.tonnage,
+          installType: original.installType,
+          addOns: original.addOns,
+          additionalLaborHours: original.additionalLaborHours,
+          weekendInstall: original.weekendInstall,
+          selectedOption: original.selectedOption,
+          goodOption: original.goodOption,
+          betterOption: original.betterOption,
+          bestOption: original.bestOption,
+          equipmentCost: original.equipmentCost,
+          taxAmount: original.taxAmount,
+          laborCost: original.laborCost,
+          surcharges: original.surcharges,
+          additionalLabor: original.additionalLabor,
+          totalCost: original.totalCost,
+          customerPrice: original.customerPrice,
+          status: "draft",
+        });
+        return cloned;
+      }),
+
     // AI Chat Editor — processes natural language requests to modify estimate data
     aiEdit: publicProcedure
       .input(z.object({
@@ -1102,6 +1143,40 @@ ${catalogText}`;
       .input(z.object({ id: z.number(), status: z.string() }))
       .mutation(async ({ input }) => {
         return updateDuctCleaningEstimate(input.id, { status: input.status });
+      }),
+
+    clone: publicProcedure
+      .input(z.object({ shareId: z.string() }))
+      .mutation(async ({ input }) => {
+        const original = await getDuctCleaningEstimateByShareId(input.shareId);
+        if (!original) throw new Error("Duct cleaning estimate not found");
+        const newShareId = nanoid(12);
+        const cloned = await createDuctCleaningEstimate({
+          shareId: newShareId,
+          customerName: original.customerName,
+          customerAddress: original.customerAddress,
+          customerPhone: original.customerPhone,
+          customerEmail: original.customerEmail,
+          squareFootage: original.squareFootage,
+          numSystems: original.numSystems,
+          numStories: original.numStories,
+          numBedrooms: original.numBedrooms,
+          postMoldRemediation: original.postMoldRemediation,
+          pets: original.pets,
+          recentRenovation: original.recentRenovation,
+          smokerHousehold: original.smokerHousehold,
+          neverBeenCleaned: original.neverBeenCleaned,
+          onsiteInspection: original.onsiteInspection,
+          hasPhotos: original.hasPhotos,
+          goodTier: original.goodTier,
+          betterTier: original.betterTier,
+          bestTier: original.bestTier,
+          selectedTier: original.selectedTier,
+          customerPrice: original.customerPrice,
+          referralSource: original.referralSource,
+          status: "draft",
+        });
+        return cloned;
       }),
 
     generatePdf: publicProcedure

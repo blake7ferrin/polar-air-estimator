@@ -160,3 +160,21 @@
 - [x] Fix AI repair: Good = band-aid fix only, Better = proper root cause fix, Best = full repair + preventive maintenance
 - [x] Pass up to 8 photos (not 4) to AI for analysis
 - [x] Update Home dashboard to navigate to /repair/:shareId for repair estimates
+
+## Batch Features (Session 4)
+
+- [x] Dashboard search bar filtering all estimate types by customer name
+- [x] Dashboard status filter dropdown (All, Draft, Sent, Accepted, Declined)
+- [x] Dashboard estimate type filter (All, Install, Repair, Duct Cleaning, Inspection)
+- [x] Search + filters work together with real-time updates
+- [x] Show result count (e.g., "Showing 3 of 12")
+- [x] Send to Customer button on Install estimate view
+- [x] Send to Customer button on Repair estimate view
+- [x] Send to Customer button on Duct Cleaning estimate view
+- [x] Send options: Email (pre-filled), Text/SMS (pre-filled), Copy Link (clipboard)
+- [x] Auto-update status to "Sent" after email/text and record timestamp
+- [x] Clone/Duplicate button on Install estimate view
+- [x] Clone/Duplicate button on Repair estimate view
+- [x] Clone/Duplicate button on Duct Cleaning estimate view
+- [x] Clone creates new estimate pre-filled with original data in edit mode
+- [x] New cloned estimate gets fresh ID and Draft status

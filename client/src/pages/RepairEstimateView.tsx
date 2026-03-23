@@ -17,10 +17,11 @@ import { toast } from "sonner";
 import {
   ArrowLeft, Loader2, Check, Star, Shield, Send,
   ThumbsUp, ThumbsDown, FileText, Wrench, Trash2,
-  AlertCircle, ChevronDown, ChevronUp
+  AlertCircle, ChevronDown, ChevronUp, Copy
 } from "lucide-react";
 import { LOGO_WHITE } from "../../../shared/logos";
 import PdfDocumentsSection from "@/components/PdfPreviewModal";
+import SendToCustomer from "@/components/SendToCustomer";
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; icon: React.ReactNode }> = {
   draft: { label: "Draft", color: "text-gray-600", bg: "bg-gray-100", icon: <FileText className="h-3 w-3" /> },
@@ -169,6 +170,13 @@ export default function RepairEstimateView() {
   });
 
   const generatePdf = trpc.repair.generatePdf.useMutation();
+  const cloneMutation = trpc.estimates.clone.useMutation({
+    onSuccess: (cloned: any) => {
+      toast.success("Repair estimate duplicated as a new draft!");
+      navigate(`/repair/${cloned.shareId}`);
+    },
+    onError: () => toast.error("Failed to duplicate estimate"),
+  });
 
   const [showDelete, setShowDelete] = useState(false);
 
@@ -347,6 +355,20 @@ export default function RepairEstimateView() {
           </CardContent>
         </Card>
 
+        {/* Send to Customer */}
+        <SendToCustomer
+          customerName={estimate.customerName || "Customer"}
+          customerEmail={estimate.customerEmail}
+          customerPhone={estimate.customerPhone}
+          shareLink={`${window.location.origin}/repair/${estimate.shareId}`}
+          estimateType="repair"
+          onSent={() => {
+            if (statusKey === "draft") {
+              updateStatus.mutate({ id: estimate.id, status: "sent" });
+            }
+          }}
+        />
+
         {/* PDF Documents */}
         <PdfDocumentsSection
           estimateId={estimate.shareId}
@@ -357,6 +379,17 @@ export default function RepairEstimateView() {
             return result;
           }}
         />
+
+        {/* Clone / Duplicate */}
+        <Button
+          variant="outline"
+          className="w-full gap-2 h-11 text-sm"
+          onClick={() => params.shareId && cloneMutation.mutate({ shareId: params.shareId })}
+          disabled={cloneMutation.isPending}
+        >
+          {cloneMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className="h-4 w-4" />}
+          {cloneMutation.isPending ? "Duplicating..." : "Copy as New Estimate"}
+        </Button>
 
         {/* Delete */}
         <Card className="border-red-100">

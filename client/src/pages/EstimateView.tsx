@@ -13,6 +13,7 @@ import { calculatePaymentRange, type EstimateOption } from "../../../shared/pric
 import { getEquipmentDescription } from "../../../shared/equipmentDescriptions";
 import { LOGO_WHITE } from "../../../shared/logos";
 import PdfDocumentsSection from "@/components/PdfPreviewModal";
+import SendToCustomer from "@/components/SendToCustomer";
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
   draft: { label: "Draft", color: "text-gray-600", bg: "bg-gray-100" },
@@ -45,6 +46,13 @@ export default function EstimateView() {
     },
   });
   const aiEditMutation = trpc.estimates.aiEdit.useMutation();
+  const cloneMutation = trpc.estimates.clone.useMutation({
+    onSuccess: (cloned: any) => {
+      toast.success("Estimate duplicated as a new draft!");
+      navigate(`/estimate/${cloned.shareId}`);
+    },
+    onError: () => toast.error("Failed to duplicate estimate"),
+  });
 
   const handleGeneratePdf = async () => {
     if (!shareId) throw new Error("No shareId");
@@ -242,6 +250,20 @@ export default function EstimateView() {
           />
         )}
 
+        {/* Send to Customer */}
+        <SendToCustomer
+          customerName={estimate.customerName || "Customer"}
+          customerEmail={estimate.customerEmail}
+          customerPhone={estimate.customerPhone}
+          shareLink={`${window.location.origin}/e/${shareId}`}
+          estimateType="install"
+          onSent={() => {
+            if (currentStatus === "draft") {
+              handleStatusUpdate("sent");
+            }
+          }}
+        />
+
         <div className="grid grid-cols-2 gap-3">
           <Button
             variant="outline"
@@ -404,6 +426,17 @@ export default function EstimateView() {
             </Card>
           );
         })}
+
+        {/* Clone / Duplicate */}
+        <Button
+          variant="outline"
+          className="w-full gap-2 h-11 text-sm"
+          onClick={() => shareId && cloneMutation.mutate({ shareId })}
+          disabled={cloneMutation.isPending}
+        >
+          {cloneMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className="h-4 w-4" />}
+          {cloneMutation.isPending ? "Duplicating..." : "Copy as New Estimate"}
+        </Button>
 
         {/* Financing CTA */}
         <Card className="bg-gradient-to-r from-[#2B5797] to-[#4472C4] text-white">

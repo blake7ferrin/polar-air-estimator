@@ -17,11 +17,12 @@ import { toast } from "sonner";
 import {
   ArrowLeft, Loader2, Check, Star, Shield, Download,
   Send, ThumbsUp, ThumbsDown, FileText, AlertTriangle,
-  Sparkles, Wind, Trash2
+  Sparkles, Wind, Trash2, Copy
 } from "lucide-react";
 import { LOGO_WHITE } from "../../../shared/logos";
 import type { DuctCleaningTier } from "../../../shared/pricing";
 import PdfDocumentsSection from "@/components/PdfPreviewModal";
+import SendToCustomer from "@/components/SendToCustomer";
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; icon: React.ReactNode }> = {
   draft: { label: "Draft", color: "text-gray-600", bg: "bg-gray-100", icon: <FileText className="h-3 w-3" /> },
@@ -65,6 +66,14 @@ export default function DuctCleaningView() {
       toast.success("Estimate deleted");
       navigate("/");
     },
+  });
+
+  const cloneMutation = trpc.ductCleaning.clone.useMutation({
+    onSuccess: (cloned: any) => {
+      toast.success("Duct cleaning estimate duplicated as a new draft!");
+      navigate(`/duct-cleaning/${cloned.shareId}`);
+    },
+    onError: () => toast.error("Failed to duplicate estimate"),
   });
 
   const [showDelete, setShowDelete] = useState(false);
@@ -234,6 +243,31 @@ export default function DuctCleaningView() {
             </CardContent>
           </Card>
         )}
+
+        {/* Send to Customer */}
+        <SendToCustomer
+          customerName={estimate.customerName || "Customer"}
+          customerEmail={estimate.customerEmail}
+          customerPhone={estimate.customerPhone}
+          shareLink={`${window.location.origin}/duct-cleaning/${estimate.shareId}`}
+          estimateType="duct_cleaning"
+          onSent={() => {
+            if (statusKey === "draft") {
+              updateStatus.mutate({ id: estimate.id, status: "sent" });
+            }
+          }}
+        />
+
+        {/* Clone / Duplicate */}
+        <Button
+          variant="outline"
+          className="w-full gap-2 h-11 text-sm"
+          onClick={() => params.shareId && cloneMutation.mutate({ shareId: params.shareId })}
+          disabled={cloneMutation.isPending}
+        >
+          {cloneMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className="h-4 w-4" />}
+          {cloneMutation.isPending ? "Duplicating..." : "Copy as New Estimate"}
+        </Button>
 
         {/* PDF Documents Section */}
         <PdfDocumentsSection
