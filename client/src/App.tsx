@@ -19,6 +19,7 @@ import RepairPathSelection from "./pages/RepairPathSelection";
 import RepairEstimateView from "./pages/RepairEstimateView";
 import HCPSettings from "./pages/HCPSettings";
 import AIChat from "./pages/AIChat";
+import EstimateList from "./pages/EstimateList";
 
 function Router() {
   return (
@@ -38,6 +39,7 @@ function Router() {
       <Route path="/repair/:shareId" component={RepairEstimateView} />
       <Route path="/settings/integrations" component={HCPSettings} />
       <Route path="/ai-chat" component={AIChat} />
+      <Route path="/list/:type" component={EstimateList} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

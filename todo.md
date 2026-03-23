@@ -244,3 +244,17 @@
 - [x] Frontend: transcribed text goes to input field for review/edit
 - [x] Frontend: auto-send option after pause (configurable, default off for review)
 - [x] Write tests for image upload and voice features (6 new tests, 171 total passing)
+
+## Chat Screen Fix & Home Redesign (Session 9)
+- [x] Fix AI chat page screen fitting/sizing issues (100dvh, min-h-0, safe-area padding)
+- [x] Redesign home: AI Assistant banner at top
+- [x] Redesign home: search moved to individual list pages
+- [x] Redesign home: 4 category UX boxes (Installs, Repairs, Duct Cleaning, Inspections) with counts + new buttons
+- [x] Redesign home: removed estimate list from home screen, moved to /list/:type pages
+- [x] Redesign home: analytics — overall conversion rate + total revenue cards
+- [x] Redesign home: analytics — revenue by type with progress bars and conversion %
+- [x] Redesign home: analytics — weekly trend bar chart (8 weeks)
+- [x] Redesign home: analytics — estimated vs won by week, month, YTD
+- [x] Backend: analytics tRPC endpoint for dashboard stats
+- [x] Write tests for analytics (5 new tests, 176 total passing)
+- [x] Created EstimateList page with search, status filter, and delete support

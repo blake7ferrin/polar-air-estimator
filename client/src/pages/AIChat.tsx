@@ -291,9 +291,9 @@ export default function AIChat() {
   const isLoading = chatMutation.isPending || uploadingCount > 0;
 
   return (
-    <div className="flex flex-col h-screen bg-slate-50">
+    <div className="flex flex-col bg-slate-50" style={{ height: '100dvh' }}>
       {/* Header */}
-      <header className="bg-[#2B5797] text-white px-4 py-3 flex items-center gap-3 shrink-0 shadow-md">
+      <header className="bg-[#2B5797] text-white px-4 py-2.5 flex items-center gap-3 shrink-0 shadow-md">
         <Button
           variant="ghost"
           size="icon"
@@ -323,10 +323,10 @@ export default function AIChat() {
       </header>
 
       {/* Messages Area */}
-      <div className="flex-1 overflow-hidden" ref={scrollRef}>
+      <div className="flex-1 overflow-hidden min-h-0" ref={scrollRef}>
         {messages.length === 0 ? (
-          <div className="flex flex-col h-full">
-            <div className="flex-1 flex flex-col items-center justify-center px-4 py-8">
+          <div className="flex flex-col h-full overflow-auto">
+            <div className="flex-1 flex flex-col items-center justify-center px-4 py-6">
               <div className="w-16 h-16 rounded-full bg-[#2B5797]/10 flex items-center justify-center mb-4">
                 <Sparkles className="h-8 w-8 text-[#2B5797]" />
               </div>
@@ -524,7 +524,7 @@ export default function AIChat() {
       )}
 
       {/* Input Area */}
-      <div className="shrink-0 border-t bg-white p-3 safe-area-inset-bottom">
+      <div className="shrink-0 border-t bg-white p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
         {/* Hidden file inputs */}
         <input
           ref={fileInputRef}
@@ -554,19 +554,19 @@ export default function AIChat() {
             e.preventDefault();
             handleSend(input);
           }}
-          className="flex gap-1.5 items-end max-w-3xl mx-auto"
+          className="flex gap-1 items-end max-w-3xl mx-auto"
         >
           {/* Camera button */}
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="shrink-0 h-[42px] w-[42px] rounded-xl text-slate-500 hover:text-[#2B5797] hover:bg-blue-50"
+            className="shrink-0 h-[38px] w-[38px] rounded-xl text-slate-500 hover:text-[#2B5797] hover:bg-blue-50"
             onClick={() => cameraInputRef.current?.click()}
             title="Take photo"
             disabled={isLoading}
           >
-            <Camera className="h-5 w-5" />
+            <Camera className="h-4.5 w-4.5" />
           </Button>
 
           {/* Gallery button */}
@@ -574,12 +574,12 @@ export default function AIChat() {
             type="button"
             variant="ghost"
             size="icon"
-            className="shrink-0 h-[42px] w-[42px] rounded-xl text-slate-500 hover:text-[#2B5797] hover:bg-blue-50"
+            className="shrink-0 h-[38px] w-[38px] rounded-xl text-slate-500 hover:text-[#2B5797] hover:bg-blue-50"
             onClick={() => fileInputRef.current?.click()}
             title="Attach photos"
             disabled={isLoading}
           >
-            <ImageIcon className="h-5 w-5" />
+            <ImageIcon className="h-4.5 w-4.5" />
           </Button>
 
           <Textarea
@@ -589,10 +589,10 @@ export default function AIChat() {
             onKeyDown={handleKeyDown}
             placeholder={
               pendingImages.length > 0
-                ? "Add a message about these photos..."
-                : "Ask about pricing, snap a data plate, or tap the mic..."
+                ? "Describe these photos..."
+                : "Ask anything..."
             }
-            className="flex-1 max-h-32 resize-none min-h-[42px] rounded-xl border-slate-300 focus:border-[#4472C4] text-sm"
+            className="flex-1 max-h-24 resize-none min-h-[38px] rounded-xl border-slate-300 focus:border-[#4472C4] text-sm py-2"
             rows={1}
           />
 
@@ -602,7 +602,7 @@ export default function AIChat() {
               type="button"
               variant="ghost"
               size="icon"
-              className={`shrink-0 h-[42px] w-[42px] rounded-xl transition-all ${
+              className={`shrink-0 h-[38px] w-[38px] rounded-xl transition-all ${
                 voiceInput.state === "listening"
                   ? "bg-red-100 text-red-600 hover:bg-red-200"
                   : "text-slate-500 hover:text-[#2B5797] hover:bg-blue-50"
@@ -630,7 +630,7 @@ export default function AIChat() {
             disabled={
               (!input.trim() && pendingImages.length === 0) || isLoading
             }
-            className="shrink-0 h-[42px] w-[42px] rounded-xl bg-[#2B5797] hover:bg-[#1e3f6e]"
+            className="shrink-0 h-[38px] w-[38px] rounded-xl bg-[#2B5797] hover:bg-[#1e3f6e]"
           >
             {isLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" />

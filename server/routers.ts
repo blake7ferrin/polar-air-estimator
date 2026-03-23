@@ -1377,6 +1377,122 @@ ${catalogText}`;
       }),
   }),
 
+  // ============ Dashboard Analytics ============
+  analytics: router({
+    dashboard: publicProcedure.query(async () => {
+      const [allEstimates, allDuctCleaning, allInspections] = await Promise.all([
+        getAllEstimates().catch(() => []),
+        getAllDuctCleaningEstimates().catch(() => []),
+        getAllInspectionReports().catch(() => []),
+      ]);
+
+      const now = new Date();
+      const startOfWeek = new Date(now);
+      startOfWeek.setDate(now.getDate() - now.getDay());
+      startOfWeek.setHours(0, 0, 0, 0);
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      const startOfYear = new Date(now.getFullYear(), 0, 1);
+
+      // Separate install vs repair estimates
+      const installs = allEstimates.filter((e: any) => e.installType !== "repair" && e.systemType !== "Repair");
+      const repairs = allEstimates.filter((e: any) => e.installType === "repair" || e.systemType === "Repair");
+
+      // Helper: sum customerPrice for items matching a filter
+      const sumPrice = (items: any[], filterFn?: (i: any) => boolean) => {
+        const filtered = filterFn ? items.filter(filterFn) : items;
+        return filtered.reduce((sum: number, i: any) => sum + (i.customerPrice || 0), 0);
+      };
+
+      // Helper: count items matching a filter
+      const countByStatus = (items: any[], status: string) => items.filter((i: any) => i.status === status).length;
+
+      // Helper: filter by date range
+      const inRange = (items: any[], start: Date) => items.filter((i: any) => new Date(i.createdAt) >= start);
+
+      // Conversion rates (accepted / (accepted + declined + sent))
+      const calcConversion = (items: any[]) => {
+        const accepted = countByStatus(items, "accepted");
+        const total = accepted + countByStatus(items, "declined") + countByStatus(items, "sent");
+        return total > 0 ? Math.round((accepted / total) * 100) : 0;
+      };
+
+      // Revenue by type (accepted only)
+      const acceptedFilter = (i: any) => i.status === "accepted";
+
+      // Weekly trend: last 8 weeks of estimate counts and revenue
+      const weeklyTrend = [];
+      for (let w = 7; w >= 0; w--) {
+        const weekStart = new Date(now);
+        weekStart.setDate(now.getDate() - now.getDay() - (w * 7));
+        weekStart.setHours(0, 0, 0, 0);
+        const weekEnd = new Date(weekStart);
+        weekEnd.setDate(weekStart.getDate() + 7);
+
+        const weekEstimates = allEstimates.filter((e: any) => {
+          const d = new Date(e.createdAt);
+          return d >= weekStart && d < weekEnd;
+        });
+        const weekDuct = allDuctCleaning.filter((e: any) => {
+          const d = new Date(e.createdAt);
+          return d >= weekStart && d < weekEnd;
+        });
+
+        const weekLabel = `${weekStart.getMonth() + 1}/${weekStart.getDate()}`;
+        weeklyTrend.push({
+          week: weekLabel,
+          estimates: weekEstimates.length + weekDuct.length,
+          revenue: sumPrice(weekEstimates, acceptedFilter) + sumPrice(weekDuct, acceptedFilter),
+          won: countByStatus(weekEstimates, "accepted") + countByStatus(weekDuct, "accepted"),
+        });
+      }
+
+      return {
+        // Counts by type
+        counts: {
+          installs: installs.length,
+          repairs: repairs.length,
+          ductCleaning: allDuctCleaning.length,
+          inspections: allInspections.length,
+          total: installs.length + repairs.length + allDuctCleaning.length + allInspections.length,
+        },
+        // Conversion rates
+        conversion: {
+          overall: calcConversion([...allEstimates, ...allDuctCleaning]),
+          installs: calcConversion(installs),
+          repairs: calcConversion(repairs),
+          ductCleaning: calcConversion(allDuctCleaning),
+        },
+        // Revenue by type (accepted estimates)
+        revenue: {
+          installs: sumPrice(installs, acceptedFilter),
+          repairs: sumPrice(repairs, acceptedFilter),
+          ductCleaning: sumPrice(allDuctCleaning, acceptedFilter),
+          total: sumPrice(installs, acceptedFilter) + sumPrice(repairs, acceptedFilter) + sumPrice(allDuctCleaning, acceptedFilter),
+        },
+        // Totals by period
+        periods: {
+          week: {
+            estimated: sumPrice(inRange(allEstimates, startOfWeek)) + sumPrice(inRange(allDuctCleaning, startOfWeek)),
+            won: sumPrice(inRange(allEstimates, startOfWeek).filter(acceptedFilter)) + sumPrice(inRange(allDuctCleaning, startOfWeek).filter(acceptedFilter)),
+            count: inRange(allEstimates, startOfWeek).length + inRange(allDuctCleaning, startOfWeek).length,
+          },
+          month: {
+            estimated: sumPrice(inRange(allEstimates, startOfMonth)) + sumPrice(inRange(allDuctCleaning, startOfMonth)),
+            won: sumPrice(inRange(allEstimates, startOfMonth).filter(acceptedFilter)) + sumPrice(inRange(allDuctCleaning, startOfMonth).filter(acceptedFilter)),
+            count: inRange(allEstimates, startOfMonth).length + inRange(allDuctCleaning, startOfMonth).length,
+          },
+          ytd: {
+            estimated: sumPrice(inRange(allEstimates, startOfYear)) + sumPrice(inRange(allDuctCleaning, startOfYear)),
+            won: sumPrice(inRange(allEstimates, startOfYear).filter(acceptedFilter)) + sumPrice(inRange(allDuctCleaning, startOfYear).filter(acceptedFilter)),
+            count: inRange(allEstimates, startOfYear).length + inRange(allDuctCleaning, startOfYear).length,
+          },
+        },
+        // Weekly trend (last 8 weeks)
+        weeklyTrend,
+      };
+    }),
+  }),
+
   // ============ AI Chat Assistant ============
   chat: router({
     send: publicProcedure
