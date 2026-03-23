@@ -26,6 +26,11 @@ import {
 
 const execFileAsync = promisify(execFile);
 
+// Use absolute paths so the server process finds these regardless of its PATH
+const PDFTOCAIRO_BIN = "/usr/bin/pdftocairo";
+const PDFTOPPM_BIN = "/usr/bin/pdftoppm";
+const PDFINFO_BIN = "/usr/bin/pdfinfo";
+
 // ============ Types ============
 
 export type TileInfo = {
@@ -155,7 +160,7 @@ If very little HVAC data was found, still return the structure but note that in 
  */
 async function getPdfPageCount(pdfPath: string): Promise<number> {
   try {
-    const { stdout } = await execFileAsync("pdfinfo", [pdfPath]);
+    const { stdout } = await execFileAsync(PDFINFO_BIN, [pdfPath]);
     const match = stdout.match(/Pages:\s+(\d+)/);
     return match ? parseInt(match[1], 10) : 1;
   } catch {
@@ -205,7 +210,7 @@ export async function pdfToImages(pdfBuffer: Buffer): Promise<{ pageImages: Buff
     // Try pdftocairo first (better color space handling, Cairo rendering)
     let renderSuccess = false;
     try {
-      await execFileAsync("pdftocairo", [
+      await execFileAsync(PDFTOCAIRO_BIN, [
         "-png",
         "-r", String(TARGET_DPI),
         "-antialias", "best",
@@ -220,7 +225,7 @@ export async function pdfToImages(pdfBuffer: Buffer): Promise<{ pageImages: Buff
     // Fallback to pdftoppm if pdftocairo failed
     if (!renderSuccess) {
       try {
-        await execFileAsync("pdftoppm", [
+        await execFileAsync(PDFTOPPM_BIN, [
           "-png",
           "-r", String(TARGET_DPI),
           pdfPath,
