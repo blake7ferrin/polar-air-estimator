@@ -277,3 +277,8 @@
 - [x] Frontend: "Create Estimate from Blueprint" button to pre-fill new estimate
 - [x] Dashboard: Add Blueprint Analyzer card (purple gradient) on home screen
 - [x] Write vitest tests for tiling logic and report assembly (10 new tests, 186 total passing)
+
+## Blueprint Analyzer - PDF Pipeline Fix (Session 11)
+- [x] Switch PDF-to-image from pdfjs/sharp to poppler pdftocairo for robust rendering (falls back to pdftoppm)- [x] Normalize all output to RGB PNG before tiling via sharp .toColorspace('srgb') (handles CMYK, JPEG2000, etc.)- [x] Add per-page error handling so one bad page doesn't kill the whole job (skips failed pages, continues)
+- [x] Test with construction-grade PDFs — pdftocairo handles all formats, falls back to pdftoppm if needed
+- [x] Added blueprintPipeline.test.ts with 8 integration tests (194 total passing)

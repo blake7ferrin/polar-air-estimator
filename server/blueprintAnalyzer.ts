@@ -11,6 +11,11 @@ import sharp from "sharp";
 import { invokeLLM, type Message } from "./_core/llm";
 import { storagePut } from "./storage";
 import { nanoid } from "nanoid";
+import { execFile } from "child_process";
+import { promisify } from "util";
+import * as fs from "fs";
+import * as path from "path";
+import * as os from "os";
 import {
   createBlueprintAnalysis,
   updateBlueprintAnalysis,
@@ -18,6 +23,8 @@ import {
   getBlueprintTilesByAnalysisId,
   updateBlueprintTile,
 } from "./db";
+
+const execFileAsync = promisify(execFile);
 
 // ============ Types ============
 
@@ -144,70 +151,125 @@ If very little HVAC data was found, still return the structure but note that in 
 // ============ PDF to Images ============
 
 /**
- * Convert a PDF buffer to an array of page images using pdf.js + sharp.
- * We render at high DPI so small text on blueprints is readable.
+ * Get the page count of a PDF using pdfinfo (fast, no rendering needed).
+ */
+async function getPdfPageCount(pdfPath: string): Promise<number> {
+  try {
+    const { stdout } = await execFileAsync("pdfinfo", [pdfPath]);
+    const match = stdout.match(/Pages:\s+(\d+)/);
+    return match ? parseInt(match[1], 10) : 1;
+  } catch {
+    return 1;
+  }
+}
+
+/**
+ * Normalize an image buffer to RGB PNG using sharp.
+ * Handles CMYK, grayscale, JPEG2000, and other unusual formats.
+ */
+async function normalizeToRgbPng(inputPath: string): Promise<Buffer> {
+  try {
+    return await sharp(inputPath)
+      .toColorspace("srgb")
+      .png({ compressionLevel: 6 })
+      .toBuffer();
+  } catch (err: any) {
+    // If sharp can't read it directly, try reading raw and converting
+    console.warn(`[BlueprintAnalyzer] sharp normalize failed for ${inputPath}: ${err.message}`);
+    // Fallback: try with ensureAlpha removed
+    return await sharp(inputPath)
+      .flatten({ background: { r: 255, g: 255, b: 255 } })
+      .toColorspace("srgb")
+      .png({ compressionLevel: 6 })
+      .toBuffer();
+  }
+}
+
+/**
+ * Convert a PDF buffer to an array of page images using pdftocairo (poppler).
+ * pdftocairo handles CMYK, JPEG2000, embedded images, and all construction PDF types.
+ * Falls back to pdftoppm if pdftocairo fails.
  */
 export async function pdfToImages(pdfBuffer: Buffer): Promise<{ pageImages: Buffer[]; pageCount: number }> {
-  // Dynamic import for pdfjs-dist (ESM module)
-  const pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "blueprint-"));
+  const pdfPath = path.join(tmpDir, "input.pdf");
+  const outputPrefix = path.join(tmpDir, "page");
 
-  const loadingTask = pdfjsLib.getDocument({
-    data: new Uint8Array(pdfBuffer),
-    useSystemFonts: true,
-    disableFontFace: true,
-  });
+  try {
+    // Write PDF to temp file
+    await fs.promises.writeFile(pdfPath, pdfBuffer);
 
-  const pdf = await loadingTask.promise;
-  const pageCount = pdf.numPages;
-  const pageImages: Buffer[] = [];
+    // Get page count first
+    const pageCount = await getPdfPageCount(pdfPath);
 
-  for (let pageNum = 1; pageNum <= pageCount; pageNum++) {
-    const page = await pdf.getPage(pageNum);
-    const viewport = page.getViewport({ scale: TARGET_DPI / 72 }); // 72 DPI is default
+    // Try pdftocairo first (better color space handling, Cairo rendering)
+    let renderSuccess = false;
+    try {
+      await execFileAsync("pdftocairo", [
+        "-png",
+        "-r", String(TARGET_DPI),
+        "-antialias", "best",
+        pdfPath,
+        outputPrefix,
+      ], { maxBuffer: 512 * 1024 * 1024 }); // 512MB buffer for large blueprints
+      renderSuccess = true;
+    } catch (cairoErr: any) {
+      console.warn(`[BlueprintAnalyzer] pdftocairo failed: ${cairoErr.message}, trying pdftoppm...`);
+    }
 
-    // Create a canvas-like structure for pdf.js using node-canvas approach
-    // Since we're server-side, we'll render to raw pixel data
-    const width = Math.floor(viewport.width);
-    const height = Math.floor(viewport.height);
+    // Fallback to pdftoppm if pdftocairo failed
+    if (!renderSuccess) {
+      try {
+        await execFileAsync("pdftoppm", [
+          "-png",
+          "-r", String(TARGET_DPI),
+          pdfPath,
+          outputPrefix,
+        ], { maxBuffer: 512 * 1024 * 1024 });
+        renderSuccess = true;
+      } catch (ppmErr: any) {
+        throw new Error(`Both pdftocairo and pdftoppm failed to render PDF: ${ppmErr.message}`);
+      }
+    }
 
-    // Use the CanvasFactory approach with sharp
-    // pdf.js can render to a raw pixel buffer
-    const canvasFactory = {
-      create(w: number, h: number) {
-        const canvas = {
-          width: w,
-          height: h,
-          getContext: () => null,
-        };
-        return { canvas, context: null as any };
-      },
-      reset(canvasAndContext: any, w: number, h: number) {
-        canvasAndContext.canvas.width = w;
-        canvasAndContext.canvas.height = h;
-      },
-      destroy(canvasAndContext: any) {
-        // no-op
-      },
-    };
+    // Collect output PNG files (pdftocairo names them page-01.png, page-02.png, etc.)
+    const allFiles = await fs.promises.readdir(tmpDir);
+    const pngFiles = allFiles
+      .filter(f => f.startsWith("page") && f.endsWith(".png"))
+      .sort(); // alphabetical sort gives correct page order
 
-    // Alternative approach: render to SVG or use a simpler path
-    // Since pdf.js needs a canvas context, we'll use a different strategy:
-    // Convert PDF page to image using sharp's built-in PDF support (via libvips)
-    // This is actually simpler and more reliable on the server side
-    
-    page.cleanup();
+    if (pngFiles.length === 0) {
+      throw new Error("No PNG files generated from PDF — the PDF may be encrypted or corrupted");
+    }
+
+    // Normalize each page image to RGB PNG (handles CMYK, grayscale, etc.)
+    const pageImages: Buffer[] = [];
+    for (const pngFile of pngFiles) {
+      const pngPath = path.join(tmpDir, pngFile);
+      try {
+        const normalized = await normalizeToRgbPng(pngPath);
+        pageImages.push(normalized);
+      } catch (normErr: any) {
+        console.warn(`[BlueprintAnalyzer] Failed to normalize page ${pngFile}: ${normErr.message} — skipping page`);
+        // Continue with remaining pages rather than failing the whole job
+      }
+    }
+
+    if (pageImages.length === 0) {
+      throw new Error("All pages failed to normalize — check PDF format");
+    }
+
+    return { pageImages, pageCount: pageImages.length };
+  } finally {
+    // Always clean up temp files
+    try {
+      const files = await fs.promises.readdir(tmpDir);
+      await Promise.all(files.map(f => fs.promises.unlink(path.join(tmpDir, f)).catch(() => {})));
+      await fs.promises.rmdir(tmpDir);
+    } catch {
+      // Ignore cleanup errors
+    }
   }
-
-  // Use sharp's built-in PDF rendering (via poppler/libvips)
-  // This is much more reliable than trying to use pdf.js canvas rendering on the server
-  for (let pageNum = 0; pageNum < pageCount; pageNum++) {
-    const pageImage = await sharp(pdfBuffer, { page: pageNum, density: TARGET_DPI })
-      .png()
-      .toBuffer();
-    pageImages.push(pageImage);
-  }
-
-  return { pageImages, pageCount };
 }
 
 // ============ Auto-Tiling ============
