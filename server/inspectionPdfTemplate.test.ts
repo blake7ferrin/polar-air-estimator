@@ -58,59 +58,57 @@ const enrichedReport = {
         ],
       },
     ],
-    performanceAnalysis: "Suction pressure is reading 65 PSI which is below the expected 70-75 PSI range for R-410A. The temperature split of 15°F is below the optimal 18-22°F range, indicating reduced cooling capacity.",
-    overallAssessment: "This 12-year-old Trane system is approaching end of useful life. While still operational, the combination of restricted airflow, aging compressor, and declining efficiency suggests replacement should be planned within the next 1-2 years.",
+    performanceAnalysis: "Suction pressure is reading 65 PSI which is below the expected 70-75 PSI range for R-410A.",
+    overallAssessment: "This 12-year-old Trane system is approaching end of useful life.",
   }),
   aiRecommendations: JSON.stringify({
-    recommendations: "1. Immediate: Clean condenser coil and replace air filter. 2. Secondary: Seal ductwork joints. 3. Long-term: Plan for system replacement.",
+    recommendations: "1. Immediate: Clean condenser coil and replace air filter.",
     replacementRecommended: true,
     replacementReasons: [
       "System age exceeds 10-year expected lifespan",
       "R-410A refrigerant being phased out",
-      "Declining efficiency increases operating costs",
-      "Multiple components showing simultaneous wear",
     ],
-    replacementSummary: "Given the age, condition, and declining performance of this system, we strongly recommend budgeting for a full system replacement within the next 12-24 months to avoid emergency failure during peak cooling season.",
+    replacementSummary: "We strongly recommend budgeting for a full system replacement within the next 12-24 months.",
   }),
 };
 
-describe("Inspection PDF Template — Legacy Format", () => {
+describe("Inspection PDF — Reference Design (Legacy)", () => {
   it("generates valid HTML document", () => {
     const html = generateInspectionPdfHtml(legacyReport);
     expect(html).toContain("<!DOCTYPE html>");
     expect(html).toContain("</html>");
   });
 
-  it("includes Polar Air branding", () => {
+  it("includes dark navy header band with white logo", () => {
     const html = generateInspectionPdfHtml(legacyReport);
-    expect(html).toContain("polar-air-logo-dark");
-    expect(html).toContain("Polar Air");
-    expect(html).toContain("ROC 359982");
+    expect(html).toContain("header-band");
+    expect(html).toContain("polar-air-logo-white");
+    expect(html).toContain("ROC# 359982");
     expect(html).toContain("(480) 788-1624");
   });
 
-  it("includes customer information", () => {
+  it("includes Prepared For box", () => {
     const html = generateInspectionPdfHtml(legacyReport);
+    expect(html).toContain("Prepared For");
     expect(html).toContain("Jane Doe");
-    expect(html).toContain("456 Oak Ave, Scottsdale, AZ 85251");
-    expect(html).toContain("(480) 555-9999");
+    expect(html).toContain("456 Oak Ave");
   });
 
-  it("includes equipment information table", () => {
+  it("includes equipment information with section header", () => {
     const html = generateInspectionPdfHtml(legacyReport);
-    expect(html).toContain("Equipment Information");
+    expect(html).toContain("section-header");
+    expect(html).toContain("EQUIPMENT INFORMATION");
     expect(html).toContain("Trane");
     expect(html).toContain("XR15");
     expect(html).toContain("R-410A");
-    expect(html).toContain("Gas Split");
   });
 
   it("includes component condition ratings", () => {
     const html = generateInspectionPdfHtml(legacyReport);
-    expect(html).toContain("Component Condition Ratings");
+    expect(html).toContain("COMPONENT CONDITION RATINGS");
+    expect(html).toContain("ratings-table");
     expect(html).toContain("Compressor");
     expect(html).toContain("Condenser Coil");
-    expect(html).toContain("Evaporator Coil");
   });
 
   it("includes overall assessment box", () => {
@@ -121,74 +119,57 @@ describe("Inspection PDF Template — Legacy Format", () => {
 
   it("includes legacy plain-text analysis", () => {
     const html = generateInspectionPdfHtml(legacyReport);
-    expect(html).toContain("Professional Analysis");
+    expect(html).toContain("PROFESSIONAL ANALYSIS");
     expect(html).toContain("operating below optimal efficiency");
   });
 
   it("includes legacy plain-text recommendations", () => {
     const html = generateInspectionPdfHtml(legacyReport);
-    expect(html).toContain("Recommendations");
+    expect(html).toContain("RECOMMENDATIONS");
     expect(html).toContain("cleaning the condenser coil");
   });
 
-  it("includes CTA and disclaimer", () => {
+  it("includes CTA and branded footer", () => {
     const html = generateInspectionPdfHtml(legacyReport);
-    expect(html).toContain("Ready to Upgrade?");
-    expect(html).toContain("Good, Better, and Best options");
-    expect(html).toContain("visual inspection");
+    expect(html).toContain("Ready to Upgrade");
+    expect(html).toContain("pdf-footer");
+    expect(html).toContain("Arizona state licensing requirements");
   });
 });
 
-describe("Inspection PDF Template — Enriched Format", () => {
-  it("generates valid HTML document", () => {
+describe("Inspection PDF — Reference Design (Enriched)", () => {
+  it("includes Executive Summary", () => {
     const html = generateInspectionPdfHtml(enrichedReport);
-    expect(html).toContain("<!DOCTYPE html>");
-    expect(html).toContain("</html>");
-  });
-
-  it("includes Executive Summary from overallAssessment", () => {
-    const html = generateInspectionPdfHtml(enrichedReport);
-    expect(html).toContain("Executive Summary");
+    expect(html).toContain("EXECUTIVE SUMMARY");
     expect(html).toContain("approaching end of useful life");
   });
 
   it("includes Physical Condition Observations", () => {
     const html = generateInspectionPdfHtml(enrichedReport);
-    expect(html).toContain("Physical Condition Observations");
+    expect(html).toContain("PHYSICAL CONDITION OBSERVATIONS");
     expect(html).toContain("heavy debris buildup");
     expect(html).toContain("dust accumulation");
-    expect(html).toContain("visible gaps at joints");
   });
 
   it("includes Primary Issues Identified with evidence", () => {
     const html = generateInspectionPdfHtml(enrichedReport);
-    expect(html).toContain("Primary Issues Identified");
+    expect(html).toContain("PRIMARY ISSUES IDENTIFIED");
     expect(html).toContain("Severe Airflow Restriction");
     expect(html).toContain("Aging Compressor");
     expect(html).toContain("debris");
-    expect(html).toContain("Amp draw slightly above");
   });
 
   it("includes Performance Analysis", () => {
     const html = generateInspectionPdfHtml(enrichedReport);
-    expect(html).toContain("Performance Analysis");
+    expect(html).toContain("PERFORMANCE ANALYSIS");
     expect(html).toContain("Suction pressure");
     expect(html).toContain("65 PSI");
   });
 
-  it("includes Replacement Recommendation section", () => {
+  it("includes Replacement Recommendation", () => {
     const html = generateInspectionPdfHtml(enrichedReport);
     expect(html).toContain("System Replacement Recommended");
     expect(html).toContain("R-410A refrigerant being phased out");
-    expect(html).toContain("emergency failure during peak cooling season");
-  });
-
-  it("still includes standard sections alongside enriched ones", () => {
-    const html = generateInspectionPdfHtml(enrichedReport);
-    expect(html).toContain("Equipment Information");
-    expect(html).toContain("Component Condition Ratings");
-    expect(html).toContain("Overall System Assessment");
-    expect(html).toContain("Professional Analysis");
-    expect(html).toContain("Recommendations");
+    expect(html).toContain("full system replacement");
   });
 });

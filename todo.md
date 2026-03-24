@@ -364,3 +364,19 @@
 - [ ] Remove old form-based wizard pages (kept as legacy routes for now)
 - [x] AI chat backend: conversational tRPC procedure with tool-calling
 - [x] PWA icon stays (dark blue background, white Polar Air logo)
+
+## PDF Template Redesign (Session 17)
+- [x] Upload white logo to CDN for PDF header
+- [x] Create shared PDF style module (CSS, header, footer, section helpers)
+- [x] Rebuild install estimate PDF to match reference (navy header, blue sections, pricing table, exclusions box, signature block, footer)
+- [x] Rebuild repair estimate PDF to match reference style
+- [x] Rebuild duct cleaning estimate PDF to match reference style
+- [x] Rebuild inspection report PDF to match reference style
+- [x] All PDFs: dark navy header band with white logo
+- [x] All PDFs: blue section headers with clean hierarchy
+- [x] All PDFs: professional pricing tables (dark blue header row, alternating rows, highlighted total)
+- [x] All PDFs: exclusions in amber/highlighted box
+- [x] All PDFs: signature/acceptance block at bottom
+- [x] All PDFs: footer with ROC# 359982, (480) 788-1624, disclaimer
+- [x] All PDFs: spacious, premium layout
+- [x] Update PDF template tests
