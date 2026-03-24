@@ -342,3 +342,25 @@
 - [x] Both CTAs replace the old single-button CTA; duplicate bottom CTA removed
 - [x] Repair estimate pre-fills customer info + tech notes with inspection findings (primary issues + observations)
 - [x] AIRepairEstimate handles from_inspection URL param: pre-fills customer + tech notes with context
+
+## V2.0 Conversational AI Rebuild
+- [x] New side menu layout (New Job, Documents, Customers, Pricebook, Settings)
+- [x] Conversational chat UI as the main job builder
+- [x] Chat: "What kind of job?" flow (Repair, Inspection, Duct Cleaning, Replacement)
+- [x] Chat: Customer lookup (HCP search, photo scan, manual entry)
+- [x] Chat: Photo upload in chat (camera/gallery)
+- [x] Chat: AI processes photos, asks smart follow-ups
+- [x] Chat: AI proposes estimate with pricebook items, explains reasoning
+- [x] Chat: Tech confirms/adjusts conversationally
+- [x] Chat: Good/Better/Best tiers generated conversationally
+- [x] Chat: Cross-sell (repair → replacement suggestion)
+- [x] Chat: AI generates estimate, PDF, ready to push to HCP
+- [x] Chat: Voice input support
+- [x] Documents page (all generated PDFs, searchable)
+- [x] Customers page (HCP-synced customer list)
+- [x] Pricebook page (searchable, viewable)
+- [x] Settings page (HCP connection, etc.)
+- [x] Remove Blueprint Analyzer from navigation
+- [ ] Remove old form-based wizard pages (kept as legacy routes for now)
+- [x] AI chat backend: conversational tRPC procedure with tool-calling
+- [x] PWA icon stays (dark blue background, white Polar Air logo)
