@@ -1,25 +1,29 @@
 /**
- * Shared PDF Styles — matches the Polar Air reference estimate format.
- * Dark navy header band, blue section headers, professional pricing tables,
- * amber exclusions box, signature block, and branded footer.
+ * Shared PDF Styles — matches the Polar Air reference PDF format.
+ * Logo + company info on left, doc type on right, blue accent rule,
+ * navy section banners, gray customer info box, professional tables,
+ * amber exclusions box, dual signature block, branded footer.
  */
 
-// White logo on transparent background for the dark header band
+// Logo URLs
+const LOGO_DARK_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/polar-air-logo-dark_c4997d22.png";
 const LOGO_WHITE_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/polar-air-logo-white_32c13ae4.png";
 
-// ─── Brand Colors ────────────────────────────────────────────────
-const NAVY = "#3D5A80";
-const NAVY_DARK = "#2C4A6E";
-const BLUE_ACCENT = "#4A6B8A";
-const TEXT_DARK = "#2C3E50";
-const TEXT_BODY = "#444444";
-const TEXT_MUTED = "#6B7280";
-const BORDER_LIGHT = "#E0E0E0";
-const BG_LIGHT = "#F5F7FA";
-const BG_WHITE = "#FFFFFF";
-const AMBER_BORDER = "#D4A843";
-const AMBER_BG = "#FFF8E7";
-const AMBER_TEXT = "#92400E";
+// ─── Brand Colors (from reference PDFs) ─────────────────────────
+const NAVY_BANNER = "#2d3748";       // Dark slate for section banners
+const BLUE_ACCENT = "#4a7fb5";       // Steel blue for labels, accent rule, sub-headers
+const TEXT_DARK = "#333333";          // Primary body text
+const TEXT_BODY = "#444444";          // Secondary body text
+const TEXT_MUTED = "#6b7280";         // Muted/gray text
+const BORDER_LIGHT = "#e0e0e0";      // Light borders
+const BG_GRAY = "#f5f5f5";           // Gray info boxes
+const BG_WHITE = "#ffffff";
+const AMBER_BORDER = "#d4a843";      // Gold/amber for exclusions
+const AMBER_BG = "#fef9e7";          // Cream background for exclusions
+const AMBER_TEXT = "#92400e";         // Dark amber text
+const STATUS_RED = "#dc3545";
+const STATUS_AMBER = "#f0ad4e";
+const STATUS_GREEN = "#28a745";
 
 // ─── Helpers ─────────────────────────────────────────────────────
 export function esc(s: string | null | undefined): string {
@@ -57,56 +61,90 @@ export const PDF_CSS = `
     print-color-adjust: exact;
   }
   .page-wrap {
-    padding: 0 50px 40px;
+    padding: 0 44px 40px;
   }
 
-  /* ── HEADER BAND ── */
-  .header-band {
-    background: ${NAVY};
-    padding: 20px 50px;
+  /* ── HEADER ── */
+  .header {
+    padding: 28px 44px 0;
+    margin-bottom: 0;
+  }
+  .header-inner {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    margin-bottom: 30px;
+    align-items: flex-start;
   }
-  .header-band img {
-    height: 60px;
+  .header-left {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .header-left img {
+    height: 70px;
     width: auto;
+  }
+  .header-company {
+    padding-top: 4px;
+  }
+  .header-company .company-name {
+    font-size: 18px;
+    font-weight: 800;
+    color: ${TEXT_DARK};
+    letter-spacing: 0.5px;
+    margin-bottom: 2px;
+  }
+  .header-company .company-detail {
+    font-size: 10px;
+    color: ${TEXT_BODY};
+    line-height: 1.6;
   }
   .header-right {
     text-align: right;
-    color: white;
-    font-size: 11px;
-    line-height: 1.6;
+    padding-top: 4px;
   }
-  .header-right .roc { font-weight: 400; }
-  .header-right .date { font-weight: 600; }
-
-  /* ── DOCUMENT TITLE ── */
-  .doc-title {
-    text-align: center;
-    margin-bottom: 6px;
-  }
-  .doc-title h1 {
-    font-size: 22px;
-    font-weight: 700;
+  .header-right .doc-type {
+    font-size: 28px;
+    font-weight: 800;
     color: ${TEXT_DARK};
-    margin-bottom: 4px;
+    letter-spacing: 0.5px;
+    line-height: 1.1;
   }
-  .doc-title .subtitle {
+  .header-right .doc-date {
     font-size: 11px;
     color: ${TEXT_MUTED};
+    margin-top: 4px;
+    font-style: italic;
+  }
+  .accent-rule {
+    height: 3px;
+    background: ${BLUE_ACCENT};
+    margin: 16px 0 24px;
+    border: none;
   }
 
-  /* ── PREPARED FOR BOX ── */
-  .prepared-for {
-    border: 1px solid ${BORDER_LIGHT};
+  /* ── CUSTOMER INFO BOX ── */
+  .customer-box {
+    background: ${BG_GRAY};
     border-radius: 4px;
-    padding: 16px 20px;
-    margin-bottom: 28px;
-    background: ${BG_WHITE};
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    display: flex;
+    gap: 0;
   }
-  .prepared-for .label {
+  .customer-box .cbox-col {
+    flex: 1;
+    padding: 0 16px;
+  }
+  .customer-box .cbox-col:first-child {
+    padding-left: 0;
+  }
+  .customer-box .cbox-col:last-child {
+    padding-right: 0;
+  }
+  .customer-box .cbox-col + .cbox-col {
+    border-left: 1px solid ${BORDER_LIGHT};
+  }
+  .cbox-label {
     font-size: 9px;
     font-weight: 700;
     text-transform: uppercase;
@@ -114,47 +152,78 @@ export const PDF_CSS = `
     color: ${BLUE_ACCENT};
     margin-bottom: 6px;
   }
-  .prepared-for .name {
-    font-size: 14px;
-    font-weight: 700;
-    color: ${TEXT_DARK};
-    margin-bottom: 2px;
-  }
-  .prepared-for .detail {
-    font-size: 11px;
-    color: ${TEXT_BODY};
-    line-height: 1.6;
-  }
-
-  /* ── SECTION HEADERS ── */
-  .section-header {
-    display: flex;
-    align-items: center;
-    background: ${BG_LIGHT};
-    border-left: 4px solid ${NAVY};
-    padding: 10px 16px;
-    margin: 28px 0 16px;
-    page-break-after: avoid;
-  }
-  .section-header h2 {
+  .cbox-name {
     font-size: 13px;
     font-weight: 700;
     color: ${TEXT_DARK};
+    margin-bottom: 2px;
+    font-style: italic;
+  }
+  .cbox-detail {
+    font-size: 10.5px;
+    color: ${TEXT_BODY};
+    line-height: 1.6;
+    font-style: italic;
+  }
+
+  /* ── NAVY SECTION BANNERS ── */
+  .navy-banner {
+    background: ${NAVY_BANNER};
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.8px;
+    padding: 10px 18px;
+    border-radius: 4px;
+    margin: 28px 0 16px;
+    page-break-after: avoid;
+  }
+
+  /* ── LEGACY section-header (kept for backward compat with other templates) ── */
+  .section-header {
+    background: ${NAVY_BANNER};
+    color: white;
+    border-radius: 4px;
+    padding: 10px 18px;
+    margin: 28px 0 16px;
+    page-break-after: avoid;
+    border-left: none;
+  }
+  .section-header h2 {
+    font-size: 12px;
+    font-weight: 700;
+    color: white;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
   }
   .section-header-amber {
-    border-left-color: ${AMBER_BORDER};
+    background: ${AMBER_BG};
+    border: 2px solid ${AMBER_BORDER};
   }
   .section-header-amber h2 {
     color: ${AMBER_TEXT};
+  }
+
+  /* ── BLUE SUB-SECTION HEADERS ── */
+  .blue-subheader {
+    font-size: 12px;
+    font-weight: 700;
+    color: ${BLUE_ACCENT};
+    margin: 18px 0 8px;
+    padding-top: 8px;
+  }
+  .blue-subheader-bordered {
+    border-top: 1px solid ${BORDER_LIGHT};
+    padding-top: 16px;
+    margin-top: 24px;
   }
 
   /* ── INFO ROW (two-column) ── */
   .info-row {
     display: flex;
     gap: 0;
-    background: ${BG_LIGHT};
+    background: ${BG_GRAY};
     border-radius: 4px;
     margin-bottom: 16px;
     font-size: 11px;
@@ -174,6 +243,14 @@ export const PDF_CSS = `
     color: ${TEXT_BODY};
   }
 
+  /* ── INTRO PARAGRAPH ── */
+  .intro-paragraph {
+    font-size: 11px;
+    color: ${TEXT_BODY};
+    line-height: 1.65;
+    margin-bottom: 20px;
+  }
+
   /* ── PRICING TABLE ── */
   .pricing-table {
     width: 100%;
@@ -182,7 +259,7 @@ export const PDF_CSS = `
     font-size: 11px;
   }
   .pricing-table thead th {
-    background: ${NAVY};
+    background: ${NAVY_BANNER};
     color: white;
     font-weight: 700;
     font-size: 10px;
@@ -196,23 +273,160 @@ export const PDF_CSS = `
   .pricing-table thead th:nth-child(4) { text-align: right; }
   .pricing-table tbody td {
     padding: 10px 14px;
-    border-bottom: 1px solid #EEE;
+    border-bottom: 1px solid #eee;
     color: ${TEXT_DARK};
   }
   .pricing-table tbody tr:nth-child(even) td {
-    background: #FAFBFC;
+    background: #fafbfc;
   }
   .pricing-table tbody td:nth-child(2) { text-align: center; }
   .pricing-table tbody td:nth-child(3),
   .pricing-table tbody td:nth-child(4) { text-align: right; }
   .pricing-table tfoot td {
-    background: ${NAVY};
+    background: ${NAVY_BANNER};
     color: white;
     font-weight: 700;
     padding: 10px 14px;
     font-size: 13px;
   }
   .pricing-table tfoot td:last-child { text-align: right; }
+
+  /* ── EQUIPMENT CARD (centered, bordered) ── */
+  .equip-card {
+    border: 2px solid ${BORDER_LIGHT};
+    border-radius: 8px;
+    max-width: 480px;
+    margin: 16px auto 20px;
+    overflow: hidden;
+    page-break-inside: avoid;
+  }
+  .equip-card-title {
+    text-align: center;
+    font-size: 14px;
+    font-weight: 800;
+    color: ${TEXT_DARK};
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 16px 20px 4px;
+  }
+  .equip-card-subtitle {
+    text-align: center;
+    font-size: 10.5px;
+    color: ${TEXT_MUTED};
+    padding: 0 20px 12px;
+  }
+  .equip-card-body {
+    padding: 0 20px 4px;
+    font-size: 11px;
+    color: ${TEXT_BODY};
+    line-height: 1.6;
+  }
+  .equip-card-body .spec-row {
+    padding: 6px 0;
+    border-bottom: 1px solid #eee;
+  }
+  .equip-card-body .spec-row:last-child {
+    border-bottom: none;
+  }
+  .equip-card-body .spec-label {
+    font-weight: 700;
+    color: ${BLUE_ACCENT};
+    font-style: italic;
+  }
+  .equip-card-price {
+    text-align: center;
+    padding: 14px 20px 18px;
+    border-top: 2px solid ${BORDER_LIGHT};
+    background: #fafbfc;
+  }
+  .equip-card-price .price-label {
+    font-size: 10px;
+    color: ${TEXT_MUTED};
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 2px;
+  }
+  .equip-card-price .price-value {
+    font-size: 28px;
+    font-weight: 800;
+    color: ${TEXT_DARK};
+  }
+
+  /* ── OPTION CARDS (for Good/Better/Best replacement estimates) ── */
+  .option-card {
+    border: 2px solid ${BORDER_LIGHT};
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    page-break-inside: avoid;
+  }
+  .option-card-rec {
+    border-color: ${AMBER_BORDER};
+  }
+  .option-card-header {
+    background: ${BG_GRAY};
+    padding: 12px 18px;
+    border-bottom: 1px solid ${BORDER_LIGHT};
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .option-card-body {
+    padding: 16px 18px;
+  }
+  .option-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 12px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .badge-good { background: #e5e7eb; color: #6b7280; }
+  .badge-better { background: #dbeafe; color: #2563eb; }
+  .badge-best { background: #fef3c7; color: #d97706; }
+  .badge-rec {
+    display: inline-block;
+    background: ${AMBER_BORDER};
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 3px;
+    margin-left: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .badge-not-rec {
+    display: inline-block;
+    background: #9ca3af;
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 3px;
+    margin-left: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .badge-selected {
+    display: inline-block;
+    background: #059669;
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 3px;
+    margin-left: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .option-price {
+    font-size: 22px;
+    font-weight: 800;
+    color: ${TEXT_DARK};
+  }
 
   /* ── SCOPE LIST ── */
   .scope-text {
@@ -224,7 +438,7 @@ export const PDF_CSS = `
   .scope-subhead {
     font-size: 12px;
     font-weight: 700;
-    color: ${TEXT_DARK};
+    color: ${BLUE_ACCENT};
     margin: 16px 0 8px;
   }
   .scope-list {
@@ -236,112 +450,116 @@ export const PDF_CSS = `
     color: ${TEXT_BODY};
     line-height: 1.7;
     margin-bottom: 3px;
+    padding-bottom: 3px;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .scope-list li:last-child {
+    border-bottom: none;
   }
 
   /* ── EXCLUSIONS BOX ── */
   .exclusions-box {
     background: ${AMBER_BG};
-    border-radius: 4px;
-    padding: 16px 20px;
+    border: 2px solid ${AMBER_BORDER};
+    border-radius: 6px;
+    padding: 18px 22px;
     margin-bottom: 20px;
-    columns: 2;
-    column-gap: 24px;
   }
-  .exclusions-box .item {
+  .exclusions-box .excl-title {
     font-size: 11px;
+    font-weight: 700;
+    color: ${AMBER_TEXT};
+    margin-bottom: 10px;
+  }
+  .exclusions-box .excl-list {
+    padding-left: 20px;
+    margin: 0;
+  }
+  .exclusions-box .excl-list li {
+    font-size: 10.5px;
     color: ${AMBER_TEXT};
     line-height: 1.7;
-    break-inside: avoid;
+    margin-bottom: 2px;
   }
 
-  /* ── AUTHORIZATION / SIGNATURE ── */
-  .auth-intro {
-    font-size: 11px;
-    color: ${TEXT_BODY};
-    font-style: italic;
-    margin-bottom: 16px;
-    line-height: 1.5;
-  }
-  .auth-box {
-    border: 1px solid ${BORDER_LIGHT};
-    border-radius: 4px;
-    padding: 20px 24px;
-    margin-bottom: 24px;
+  /* ── DISCLAIMER BOX ── */
+  .disclaimer-box {
+    background: ${AMBER_BG};
+    border: 2px solid ${AMBER_BORDER};
+    border-radius: 6px;
+    padding: 18px 22px;
+    margin: 24px 0 20px;
     page-break-inside: avoid;
   }
-  .auth-box .auth-title {
-    font-size: 12px;
+  .disclaimer-box .disc-title {
+    font-size: 11px;
     font-weight: 700;
-    color: ${TEXT_DARK};
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid ${BORDER_LIGHT};
-    margin-bottom: 24px;
+    color: ${AMBER_TEXT};
+    margin-bottom: 8px;
+  }
+  .disclaimer-box .disc-text {
+    font-size: 10.5px;
+    color: ${TEXT_BODY};
+    line-height: 1.65;
+  }
+
+  /* ── SIGNATURE BLOCK ── */
+  .sig-block {
+    margin-top: 36px;
+    page-break-inside: avoid;
   }
   .sig-grid {
     display: flex;
-    gap: 40px;
-    margin-bottom: 10px;
+    gap: 60px;
   }
   .sig-col {
     flex: 1;
   }
   .sig-line {
     border-bottom: 1px solid ${TEXT_DARK};
-    height: 28px;
+    height: 32px;
     margin-bottom: 4px;
   }
   .sig-label {
-    font-size: 9px;
-    color: ${TEXT_MUTED};
+    font-size: 10px;
+    color: ${TEXT_BODY};
   }
-  .sig-disclaimer {
-    font-size: 9px;
-    color: ${TEXT_MUTED};
+  .sig-label-italic {
     font-style: italic;
-    margin-top: 8px;
+    color: ${AMBER_BORDER};
   }
 
   /* ── FOOTER ── */
   .pdf-footer {
     border-top: 1px solid ${BORDER_LIGHT};
-    padding-top: 12px;
-    margin-top: 30px;
+    padding-top: 14px;
+    margin-top: 36px;
     text-align: center;
   }
   .pdf-footer .footer-line {
     font-size: 10px;
     color: ${TEXT_MUTED};
-    margin-bottom: 4px;
-  }
-  .pdf-footer .footer-disclaimer {
-    font-size: 9px;
-    color: #999;
-    line-height: 1.5;
-    max-width: 540px;
-    margin: 0 auto;
   }
 
   /* ── CALLOUT BOXES ── */
   .callout {
-    border-left: 4px solid ${NAVY};
-    background: ${BG_LIGHT};
-    border-radius: 0 4px 4px 0;
+    border: 2px solid ${BORDER_LIGHT};
+    background: ${BG_GRAY};
+    border-radius: 6px;
     padding: 14px 18px;
     margin-bottom: 16px;
     page-break-inside: avoid;
   }
   .callout-green {
-    border-left-color: #15803d;
+    border-color: #15803d;
     background: #f0fdf4;
   }
   .callout-amber {
-    border-left-color: ${AMBER_BORDER};
+    border-color: ${AMBER_BORDER};
     background: ${AMBER_BG};
   }
   .callout-red {
-    border-left-color: #dc2626;
+    border-color: ${STATUS_RED};
     background: #fef2f2;
   }
   .callout .callout-title {
@@ -356,45 +574,6 @@ export const PDF_CSS = `
     line-height: 1.6;
   }
 
-  /* ── OPTION CARDS (for Good/Better/Best) ── */
-  .option-card {
-    border: 1px solid ${BORDER_LIGHT};
-    border-radius: 6px;
-    overflow: hidden;
-    margin-bottom: 16px;
-    page-break-inside: avoid;
-  }
-  .option-card-header {
-    background: ${BG_LIGHT};
-    padding: 10px 16px;
-    border-bottom: 1px solid ${BORDER_LIGHT};
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .option-card-body {
-    padding: 14px 16px;
-  }
-  .option-badge {
-    display: inline-block;
-    font-size: 10px;
-    font-weight: 700;
-    padding: 3px 10px;
-    border-radius: 4px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-  .badge-good { background: #f3f4f6; color: #6b7280; }
-  .badge-better { background: #E8EFF7; color: ${NAVY}; }
-  .badge-best { background: #fef3c7; color: #d97706; }
-  .badge-rec { background: ${NAVY}; color: white; font-size: 8px; padding: 2px 8px; border-radius: 3px; margin-left: 6px; }
-  .badge-selected { background: #059669; color: white; font-size: 8px; padding: 2px 8px; border-radius: 3px; margin-left: 6px; }
-  .option-price {
-    font-size: 20px;
-    font-weight: 800;
-    color: ${NAVY};
-  }
-
   /* ── DATA TABLE (generic two-col key-value) ── */
   .data-table {
     width: 100%;
@@ -404,7 +583,7 @@ export const PDF_CSS = `
   }
   .data-table td {
     padding: 8px 14px;
-    border-bottom: 1px solid #EEE;
+    border-bottom: 1px solid #eee;
   }
   .data-table td:first-child {
     font-weight: 600;
@@ -415,10 +594,32 @@ export const PDF_CSS = `
     color: ${TEXT_DARK};
   }
   .data-table tr:nth-child(even) td {
-    background: #FAFBFC;
+    background: #fafbfc;
   }
 
-  /* ── RATINGS TABLE ── */
+  /* ── EQUIPMENT GRID (two-column for hail inspection) ── */
+  .equip-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 32px;
+    margin-bottom: 16px;
+  }
+  .equip-grid .eg-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 7px 0;
+    border-bottom: 1px solid #eee;
+    font-size: 11px;
+  }
+  .equip-grid .eg-label {
+    font-weight: 700;
+    color: ${TEXT_DARK};
+  }
+  .equip-grid .eg-value {
+    color: ${TEXT_BODY};
+  }
+
+  /* ── RATINGS/MEASUREMENTS TABLE ── */
   .ratings-table {
     width: 100%;
     border-collapse: collapse;
@@ -426,7 +627,7 @@ export const PDF_CSS = `
     font-size: 11px;
   }
   .ratings-table th {
-    background: ${NAVY};
+    background: ${NAVY_BANNER};
     color: white;
     font-weight: 700;
     font-size: 10px;
@@ -437,10 +638,38 @@ export const PDF_CSS = `
   }
   .ratings-table td {
     padding: 8px 14px;
-    border-bottom: 1px solid #EEE;
+    border-bottom: 1px solid #eee;
   }
   .ratings-table tr:nth-child(even) td {
-    background: #FAFBFC;
+    background: #fafbfc;
+  }
+  .status-ok { color: ${STATUS_GREEN}; font-weight: 700; }
+  .status-elevated { color: ${STATUS_RED}; font-weight: 700; }
+  .status-low { color: ${STATUS_AMBER}; font-weight: 700; }
+  .status-critical { color: ${STATUS_RED}; font-weight: 800; text-decoration: underline; }
+
+  /* ── NUMBERED LIST ── */
+  .numbered-list {
+    padding-left: 24px;
+    margin-bottom: 16px;
+    counter-reset: item;
+    list-style-type: none;
+  }
+  .numbered-list li {
+    font-size: 11px;
+    color: ${TEXT_BODY};
+    line-height: 1.7;
+    margin-bottom: 8px;
+    counter-increment: item;
+    position: relative;
+    padding-left: 8px;
+  }
+  .numbered-list li::before {
+    content: counter(item) ".";
+    position: absolute;
+    left: -24px;
+    font-weight: 700;
+    color: ${TEXT_DARK};
   }
 
   /* ── MISC ── */
@@ -453,23 +682,36 @@ export const PDF_CSS = `
 
 // ─── Reusable HTML Blocks ────────────────────────────────────────
 
-export function pdfHeader(dateStr: string): string {
+export function pdfHeader(dateStr: string, docType?: string): string {
   return `
-  <div class="header-band">
-    <img src="${LOGO_WHITE_URL}" alt="Polar Air" />
-    <div class="header-right">
-      <div class="roc">ROC# 359982</div>
-      <div class="roc">(480) 788-1624</div>
-      <div class="date">${dateStr}</div>
+  <div class="header">
+    <div class="header-inner">
+      <div class="header-left">
+        <img src="${LOGO_DARK_URL}" alt="Polar Air" />
+        <div class="header-company">
+          <div class="company-name">POLAR AIR</div>
+          <div class="company-detail">Blake Ferrin, Owner</div>
+          <div class="company-detail">1710 E Germann Rd, Chandler, AZ 85286</div>
+          <div class="company-detail">(480) 788-1624 | blake@polarservicesaz.com</div>
+          <div class="company-detail">ROC #359982</div>
+        </div>
+      </div>
+      <div class="header-right">
+        ${docType ? `<div class="doc-type">${docType}</div>` : ""}
+        <div class="doc-date">${dateStr}</div>
+      </div>
     </div>
+    <hr class="accent-rule" />
   </div>`;
 }
 
 export function pdfDocTitle(title: string, subtitle?: string): string {
+  // For backward compatibility — now the doc type is in the header.
+  // This renders a centered title only if called without docType in pdfHeader.
   return `
-  <div class="doc-title">
-    <h1>${title}</h1>
-    ${subtitle ? `<div class="subtitle">${subtitle}</div>` : ""}
+  <div style="text-align:center; margin-bottom:6px;">
+    <div style="font-size:20px; font-weight:700; color:${TEXT_DARK}; margin-bottom:4px;">${title}</div>
+    ${subtitle ? `<div style="font-size:11px; color:${TEXT_MUTED};">${subtitle}</div>` : ""}
   </div>`;
 }
 
@@ -478,22 +720,40 @@ export function pdfPreparedFor(data: {
   address?: string | null;
   phone?: string | null;
   email?: string | null;
-}): string {
+}, rightColumn?: { label: string; lines: string[] }): string {
   return `
-  <div class="prepared-for">
-    <div class="label">Prepared For</div>
-    <div class="name">${esc(data.name)}</div>
-    ${data.address ? `<div class="detail">${esc(data.address)}</div>` : ""}
-    ${data.phone ? `<div class="detail">${esc(data.phone)}</div>` : ""}
-    ${data.email ? `<div class="detail">${esc(data.email)}</div>` : ""}
+  <div class="customer-box">
+    <div class="cbox-col">
+      <div class="cbox-label">Prepared For</div>
+      <div class="cbox-name">${esc(data.name)}</div>
+      ${data.address ? `<div class="cbox-detail">${esc(data.address)}</div>` : ""}
+      ${data.phone ? `<div class="cbox-detail">${esc(data.phone)}</div>` : ""}
+      ${data.email ? `<div class="cbox-detail">${esc(data.email)}</div>` : ""}
+    </div>
+    ${rightColumn ? `
+    <div class="cbox-col">
+      <div class="cbox-label">${esc(rightColumn.label)}</div>
+      ${rightColumn.lines.map(l => `<div class="cbox-detail">${esc(l)}</div>`).join("")}
+    </div>` : ""}
   </div>`;
 }
 
+/** Full-width navy banner section header (matches reference PDFs) */
 export function pdfSectionHeader(title: string, amber = false): string {
-  return `
-  <div class="section-header ${amber ? "section-header-amber" : ""}">
-    <h2>${title}</h2>
-  </div>`;
+  if (amber) {
+    return `<div class="section-header section-header-amber"><h2>${title}</h2></div>`;
+  }
+  return `<div class="section-header"><h2>${title}</h2></div>`;
+}
+
+/** Navy banner (alias for pdfSectionHeader, for new templates) */
+export function pdfNavyBanner(title: string): string {
+  return `<div class="navy-banner">${title}</div>`;
+}
+
+/** Blue sub-section header */
+export function pdfBlueSubheader(title: string, bordered = false): string {
+  return `<div class="blue-subheader ${bordered ? "blue-subheader-bordered" : ""}">${title}</div>`;
 }
 
 export function pdfPricingTable(items: Array<{ description: string; qty: number; unitPrice: number; total: number }>, totalAmount: number): string {
@@ -529,34 +789,24 @@ export function pdfExclusionsBox(items: string[]): string {
   if (items.length === 0) return "";
   return `
   <div class="exclusions-box">
-    ${items.map(item => `<div class="item">${esc(item)}</div>`).join("")}
+    <div class="excl-title">Exclusions \u2014 the following are NOT included in this estimate:</div>
+    <ul class="excl-list">
+      ${items.map(item => `<li>${esc(item)}</li>`).join("")}
+    </ul>
   </div>`;
 }
 
 export function pdfAuthBlock(customerName: string | null): string {
   return `
-  <div class="auth-intro">
-    This estimate is valid for 30 days from the date of issue. To authorize this work, please sign below and return a copy to Polar Air.
-  </div>
-  <div class="auth-box">
-    <div class="auth-title">Authorization &amp; Acceptance</div>
+  <div class="sig-block">
     <div class="sig-grid">
       <div class="sig-col">
         <div class="sig-line"></div>
-        <div class="sig-label">Customer Signature</div>
+        <div class="sig-label">Blake Ferrin, Polar Air \u2014 Date</div>
       </div>
       <div class="sig-col">
         <div class="sig-line"></div>
-        <div class="sig-label">Date</div>
-      </div>
-    </div>
-    <div class="sig-grid" style="margin-top:16px;">
-      <div class="sig-col">
-        <div class="sig-line"></div>
-        <div class="sig-label">Print Name</div>
-      </div>
-      <div class="sig-col">
-        <div class="sig-disclaimer">By signing, customer authorizes the above scope of work.</div>
+        <div class="sig-label"><span class="sig-label-italic">${esc(customerName)}</span>, Owner \u2014 Date</div>
       </div>
     </div>
   </div>`;
@@ -565,10 +815,7 @@ export function pdfAuthBlock(customerName: string | null): string {
 export function pdfFooter(): string {
   return `
   <div class="pdf-footer">
-    <div class="footer-line">Polar Air &bull; ROC# 359982 &bull; (480) 788-1624</div>
-    <div class="footer-disclaimer">
-      This estimate is not a guarantee of final cost. Final pricing may vary based on field conditions. All work performed in accordance with Arizona state licensing requirements.
-    </div>
+    <div class="footer-line">Polar Air | 1710 E Germann Rd, Chandler, AZ 85286 | (480) 788-1624 | ROC #359982</div>
   </div>`;
 }
 

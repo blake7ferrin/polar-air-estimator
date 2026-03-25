@@ -1,28 +1,26 @@
 /**
- * Document Generator PDF Templates
+ * Document Generator PDF Templates — matches reference PDFs exactly.
  * Replacement Estimate, Duct Cleaning Estimate, Hail Damage Inspection, New Construction Bid
- * All use the shared Polar Air branded PDF styles.
  */
 import {
-  PDF_CSS, pdfWrap, pdfHeader, pdfDocTitle, pdfPreparedFor,
-  pdfSectionHeader, pdfPricingTable, pdfExclusionsBox, pdfAuthBlock,
-  pdfFooter, esc, escNl, formatDate, formatCurrency, formatCurrencyWhole,
+  PDF_CSS, pdfWrap, pdfHeader, pdfPreparedFor,
+  pdfNavyBanner, pdfBlueSubheader, pdfPricingTable,
+  pdfExclusionsBox, pdfAuthBlock, pdfFooter,
+  esc, escNl, formatDate, formatCurrency, formatCurrencyWhole,
 } from "./pdfStyles";
 
 // ─── Type Definitions ────────────────────────────────────────────
 
 export interface ReplacementFormData {
-  // Existing equipment
   existingBrand?: string;
   existingModel?: string;
   existingTonnage?: string;
   existingRefrigerant?: string;
   existingAge?: string;
   existingLocation?: string;
-  // Options (Good/Better/Best)
   options: Array<{
-    tier: string; // "Good" | "Better" | "Best"
-    badge?: string; // e.g. "Budget Friendly", "Recommended", "Premium"
+    tier: string;
+    badge?: string;
     brand: string;
     model: string;
     seer2: number;
@@ -35,52 +33,39 @@ export interface ReplacementFormData {
     finalPrice: number;
     features?: string[];
   }>;
-  // Complimentary add-ons
   complimentaryAddOns?: string[];
-  // Tax credit callout
   taxCreditNote?: string;
-  // Scope of work
   scopeItems?: string[];
-  // Exclusions
   exclusions?: string[];
-  // Terms
   terms?: string[];
-  // Referred by
   referredBy?: string;
 }
 
 export interface DuctCleaningFormData {
-  // Property details
   squareFootage?: number;
   numSystems?: number;
   numStories?: number;
   numBedrooms?: number;
   propertyType?: string;
-  // Tiered options
   tiers: Array<{
-    name: string; // "Basic" | "Standard" | "Premium"
-    badge?: string; // "Not Recommended" | "Recommended" | "Best Value"
+    name: string;
+    badge?: string;
     price: number;
     scopeItems: string[];
     description?: string;
   }>;
-  // Add-on recommendations
   addOnRecommendations?: Array<{ name: string; price: number; description?: string }>;
-  // Exclusions
   exclusions?: string[];
-  // Warranty info
   warrantyInfo?: string;
-  // Referred by
   referredBy?: string;
 }
 
 export interface HailDamageFormData {
-  // Referred by
   referredBy?: string;
   referredByCompany?: string;
-  // Equipment identification
+  serviceType?: string;
   equipment: Array<{
-    unitLabel?: string; // e.g. "Unit 1 — Rooftop Package"
+    unitLabel?: string;
     manufacturer?: string;
     model?: string;
     serial?: string;
@@ -88,54 +73,53 @@ export interface HailDamageFormData {
     size?: string;
     refrigerant?: string;
     electricalSpecs?: string;
+    voltage?: string;
+    minCircuitAmps?: string;
+    maxFuseBreaker?: string;
     approxAge?: string;
     location?: string;
   }>;
-  // Inspection findings (numbered)
   findings: string[];
-  // Field measurements
   measurements?: Array<{
     parameter: string;
     value: string;
     normalRange?: string;
-    status?: string; // "OK" | "ELEVATED" | "LOW" | "CRITICAL"
+    status?: string;
   }>;
-  // Repair attempt notes
   repairAttemptNotes?: string;
-  // Recommendations (numbered)
   recommendations: string[];
-  // Cause of damage opinion
   causeOfDamage?: string;
-  // Disclaimer
   disclaimer?: string;
 }
 
 export interface NewConstructionFormData {
-  // Project info
   projectName?: string;
   projectAddress?: string;
+  projectCity?: string;
+  projectType?: string;
   lotNumber?: string;
   builder?: string;
-  // Equipment specifications
+  engineerDesigner?: string;
   equipmentSpecs?: Array<{
     label: string;
     brand: string;
     model: string;
     specs: string;
   }>;
-  // Scope sections
+  equipmentDescription?: string;
   roughInScope?: string[];
   trimOutScope?: string[];
   startupScope?: string[];
   testingScope?: string[];
-  // Materials included
+  ductworkScope?: string[];
+  registersScope?: string[];
+  exhaustScope?: string[];
+  flashingScope?: string[];
   materialsIncluded?: string[];
-  // Pricing
+  warrantyItems?: string[];
   totalPrice: number;
   lineItems?: Array<{ description: string; amount: number }>;
-  // Exclusions
   exclusions?: string[];
-  // Terms
   terms?: string[];
 }
 
@@ -152,49 +136,51 @@ export function generateReplacementPdfHtml(data: {
   const { formData: fd, createdAt } = data;
   const dateStr = formatDate(createdAt);
 
-  // Existing equipment info row
-  const equipmentInfo = (fd.existingBrand || fd.existingModel) ? `
-    ${pdfSectionHeader("Current Equipment")}
-    <table class="data-table">
-      ${fd.existingBrand ? `<tr><td>Brand</td><td>${esc(fd.existingBrand)}</td></tr>` : ""}
-      ${fd.existingModel ? `<tr><td>Model</td><td>${esc(fd.existingModel)}</td></tr>` : ""}
-      ${fd.existingTonnage ? `<tr><td>Tonnage</td><td>${esc(fd.existingTonnage)}</td></tr>` : ""}
-      ${fd.existingRefrigerant ? `<tr><td>Refrigerant</td><td>${esc(fd.existingRefrigerant)}</td></tr>` : ""}
-      ${fd.existingAge ? `<tr><td>Approximate Age</td><td>${esc(fd.existingAge)}</td></tr>` : ""}
-      ${fd.existingLocation ? `<tr><td>Location</td><td>${esc(fd.existingLocation)}</td></tr>` : ""}
-    </table>` : "";
+  // Current equipment info
+  const hasEquipment = fd.existingBrand || fd.existingModel;
+  const equipmentInfo = hasEquipment ? `
+    ${pdfNavyBanner("Current Equipment")}
+    <div class="equip-grid">
+      ${fd.existingBrand ? `<div class="eg-row"><span class="eg-label">Brand</span><span class="eg-value">${esc(fd.existingBrand)}</span></div>` : ""}
+      ${fd.existingModel ? `<div class="eg-row"><span class="eg-label">Model</span><span class="eg-value">${esc(fd.existingModel)}</span></div>` : ""}
+      ${fd.existingTonnage ? `<div class="eg-row"><span class="eg-label">Tonnage</span><span class="eg-value">${esc(fd.existingTonnage)}</span></div>` : ""}
+      ${fd.existingRefrigerant ? `<div class="eg-row"><span class="eg-label">Refrigerant</span><span class="eg-value">${esc(fd.existingRefrigerant)}</span></div>` : ""}
+      ${fd.existingAge ? `<div class="eg-row"><span class="eg-label">Approximate Age</span><span class="eg-value">${esc(fd.existingAge)}</span></div>` : ""}
+      ${fd.existingLocation ? `<div class="eg-row"><span class="eg-label">Location</span><span class="eg-value">${esc(fd.existingLocation)}</span></div>` : ""}
+    </div>` : "";
 
   // Option cards
-  const optionCards = fd.options.map((opt, i) => {
+  const optionCards = fd.options.map((opt) => {
+    const isRec = opt.badge?.toLowerCase().includes("recommend");
     const badgeClass = opt.tier.toLowerCase() === "good" ? "badge-good" :
       opt.tier.toLowerCase() === "better" ? "badge-better" : "badge-best";
     const hasDiscount = opt.originalPrice && opt.discountAmount;
     const features = (opt.features || []).map(f => `<li>${esc(f)}</li>`).join("");
 
     return `
-    <div class="option-card">
+    <div class="option-card ${isRec ? "option-card-rec" : ""}">
       <div class="option-card-header">
         <div>
           <span class="option-badge ${badgeClass}">${esc(opt.tier)}</span>
-          ${opt.badge ? `<span class="badge-rec">${esc(opt.badge)}</span>` : ""}
+          ${opt.badge ? `<span class="${isRec ? "badge-rec" : "badge-not-rec"}">${esc(opt.badge)}</span>` : ""}
         </div>
         <div class="option-price">${formatCurrency(opt.finalPrice)}</div>
       </div>
       <div class="option-card-body">
-        <div class="scope-subhead">${esc(opt.brand)} — ${esc(opt.description)}</div>
-        <table class="data-table" style="margin-top:8px;">
-          <tr><td>Model</td><td>${esc(opt.model)}</td></tr>
-          <tr><td>SEER2 Rating</td><td>${opt.seer2}</td></tr>
-          <tr><td>Tonnage</td><td>${opt.tonnage} Ton</td></tr>
-          <tr><td>Refrigerant</td><td>${esc(opt.refrigerant)}</td></tr>
-        </table>
+        <div class="scope-subhead" style="margin-top:0;">${esc(opt.brand)} \u2014 ${esc(opt.description)}</div>
+        <div class="equip-grid" style="margin-top:8px;">
+          <div class="eg-row"><span class="eg-label">Model</span><span class="eg-value">${esc(opt.model)}</span></div>
+          <div class="eg-row"><span class="eg-label">SEER2 Rating</span><span class="eg-value">${opt.seer2}</span></div>
+          <div class="eg-row"><span class="eg-label">Tonnage</span><span class="eg-value">${opt.tonnage} Ton</span></div>
+          <div class="eg-row"><span class="eg-label">Refrigerant</span><span class="eg-value">${esc(opt.refrigerant)}</span></div>
+        </div>
         ${hasDiscount ? `
-          <div style="margin-top:10px; padding:10px 14px; background:#f0fdf4; border-radius:4px; border-left:3px solid #15803d;">
-            <div style="font-size:11px; color:#6b7280; text-decoration:line-through;">${formatCurrency(opt.originalPrice!)}</div>
-            <div style="font-size:11px; color:#15803d; font-weight:700;">${esc(opt.discountLabel || "Discount")}: −${formatCurrency(opt.discountAmount!)}</div>
-            <div style="font-size:14px; font-weight:800; color:#2C3E50; margin-top:2px;">Your Price: ${formatCurrency(opt.finalPrice)}</div>
+          <div style="margin-top:12px; padding:10px 16px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px;">
+            <div style="font-size:10.5px; color:#6b7280; text-decoration:line-through;">${formatCurrency(opt.originalPrice!)}</div>
+            <div style="font-size:11px; color:#15803d; font-weight:700;">${esc(opt.discountLabel || "Discount")}: \u2212${formatCurrency(opt.discountAmount!)}</div>
+            <div style="font-size:15px; font-weight:800; color:#333; margin-top:4px;">Your Price: ${formatCurrency(opt.finalPrice)}</div>
           </div>` : ""}
-        ${features ? `<ul class="scope-list" style="margin-top:10px;">${features}</ul>` : ""}
+        ${features ? `<ul class="scope-list" style="margin-top:12px;">${features}</ul>` : ""}
       </div>
     </div>`;
   }).join("");
@@ -202,7 +188,7 @@ export function generateReplacementPdfHtml(data: {
   // Complimentary add-ons
   const addOns = (fd.complimentaryAddOns && fd.complimentaryAddOns.length > 0) ? `
     <div class="callout callout-green">
-      <div class="callout-title">Complimentary Add-Ons Included</div>
+      <div class="callout-title">\u2705 Complimentary Add-Ons Included</div>
       <div class="callout-text">${fd.complimentaryAddOns.map(a => esc(a)).join(" &bull; ")}</div>
     </div>` : "";
 
@@ -215,37 +201,38 @@ export function generateReplacementPdfHtml(data: {
 
   // Scope of work
   const scope = (fd.scopeItems && fd.scopeItems.length > 0) ? `
-    ${pdfSectionHeader("Scope of Work")}
+    ${pdfNavyBanner("Scope of Work \u2014 Included")}
     <ul class="scope-list">
       ${fd.scopeItems.map(s => `<li>${esc(s)}</li>`).join("")}
     </ul>` : "";
 
   // Exclusions
   const exclusions = (fd.exclusions && fd.exclusions.length > 0) ? `
-    ${pdfSectionHeader("Exclusions", true)}
+    ${pdfNavyBanner("Exclusions")}
     ${pdfExclusionsBox(fd.exclusions)}` : "";
 
   // Terms
   const terms = (fd.terms && fd.terms.length > 0) ? `
-    ${pdfSectionHeader("Terms & Conditions")}
+    ${pdfBlueSubheader("Terms & Conditions", true)}
     <ul class="scope-list">
       ${fd.terms.map(t => `<li>${esc(t)}</li>`).join("")}
     </ul>` : "";
 
   const body = `
-    ${pdfHeader(dateStr)}
+    ${pdfHeader(dateStr, "HVAC REPLACEMENT<br>ESTIMATE")}
     <div class="page-wrap">
-      ${pdfDocTitle("Replacement Estimate", fd.referredBy ? `Referred by: ${esc(fd.referredBy)}` : undefined)}
-      ${pdfPreparedFor({ name: data.customerName, address: data.customerAddress, phone: data.customerPhone, email: data.customerEmail })}
+      ${pdfPreparedFor(
+        { name: data.customerName, address: data.customerAddress, phone: data.customerPhone, email: data.customerEmail },
+        fd.referredBy ? { label: "Referred By", lines: [fd.referredBy] } : undefined
+      )}
       ${equipmentInfo}
-      ${pdfSectionHeader("Equipment Options")}
+      ${pdfNavyBanner("Equipment Options")}
       ${optionCards}
       ${addOns}
       ${taxCredit}
       ${scope}
       ${exclusions}
       ${terms}
-      ${pdfSectionHeader("Authorization")}
       ${pdfAuthBlock(data.customerName)}
       ${pdfFooter()}
     </div>`;
@@ -266,44 +253,46 @@ export function generateDuctCleaningEstimatePdfHtml(data: {
   const { formData: fd, createdAt } = data;
   const dateStr = formatDate(createdAt);
 
-  // Property details
-  const propertyDetails = (fd.squareFootage || fd.numSystems || fd.propertyType) ? `
-    ${pdfSectionHeader("Property Details")}
-    <table class="data-table">
-      ${fd.propertyType ? `<tr><td>Property Type</td><td>${esc(fd.propertyType)}</td></tr>` : ""}
-      ${fd.squareFootage ? `<tr><td>Square Footage</td><td>${fd.squareFootage.toLocaleString()} sq ft</td></tr>` : ""}
-      ${fd.numSystems ? `<tr><td>HVAC Systems</td><td>${fd.numSystems}</td></tr>` : ""}
-      ${fd.numStories ? `<tr><td>Stories</td><td>${fd.numStories}</td></tr>` : ""}
-      ${fd.numBedrooms ? `<tr><td>Bedrooms</td><td>${fd.numBedrooms}</td></tr>` : ""}
-    </table>` : "";
+  // Intro paragraph
+  const intro = `<p class="intro-paragraph">Thank you for the opportunity to provide this proposal. Polar Air is pleased to submit the following duct cleaning estimate for your review. Our service includes a thorough cleaning of your HVAC duct system to improve indoor air quality and system efficiency.</p>`;
 
-  // Tier option cards
-  const tierCards = fd.tiers.map((tier, i) => {
-    const badgeClass = tier.name.toLowerCase().includes("basic") ? "badge-good" :
-      tier.name.toLowerCase().includes("standard") ? "badge-better" : "badge-best";
-    const isRecommended = tier.badge?.toLowerCase().includes("recommend");
+  // Tier cards — render as centered equipment-style cards
+  const tierCards = fd.tiers.map((tier) => {
+    const isRec = tier.badge?.toLowerCase().includes("recommend") && !tier.badge?.toLowerCase().includes("not");
+    const isNotRec = tier.badge?.toLowerCase().includes("not");
 
     return `
-    <div class="option-card">
-      <div class="option-card-header">
-        <div>
-          <span class="option-badge ${badgeClass}">${esc(tier.name)}</span>
-          ${tier.badge ? `<span class="badge-rec" style="${tier.badge.toLowerCase().includes("not") ? "background:#dc2626;" : ""}">${esc(tier.badge)}</span>` : ""}
-        </div>
-        <div class="option-price">${formatCurrency(tier.price)}</div>
+    <div class="equip-card" style="${isRec ? "border-color:#d4a843;" : ""}">
+      <div class="equip-card-title">${esc(tier.name)}</div>
+      <div class="equip-card-subtitle">
+        Duct Cleaning Service
+        ${tier.badge ? ` &mdash; <span style="font-weight:700; color:${isNotRec ? "#9ca3af" : isRec ? "#d4a843" : "#4a7fb5"};">${esc(tier.badge)}</span>` : ""}
       </div>
-      <div class="option-card-body">
-        ${tier.description ? `<p class="scope-text">${esc(tier.description)}</p>` : ""}
+      <div class="equip-card-body">
         <ul class="scope-list">
           ${tier.scopeItems.map(s => `<li>${esc(s)}</li>`).join("")}
         </ul>
       </div>
+      <div class="equip-card-price">
+        <div class="price-label">Total Price</div>
+        <div class="price-value">${formatCurrency(tier.price)}</div>
+      </div>
     </div>`;
   }).join("");
 
+  // Scope of work — combine all tier items into categorized sections
+  const scopeSection = (fd.tiers.length > 0) ? `
+    ${pdfNavyBanner("Scope of Work \u2014 Included")}
+    ${fd.tiers.map(tier => `
+      ${pdfBlueSubheader(tier.name + " Package")}
+      <ul class="scope-list">
+        ${tier.scopeItems.map(s => `<li>${esc(s)}</li>`).join("")}
+      </ul>
+    `).join("")}` : "";
+
   // Add-on recommendations
   const addOns = (fd.addOnRecommendations && fd.addOnRecommendations.length > 0) ? `
-    ${pdfSectionHeader("Recommended Add-Ons")}
+    ${pdfNavyBanner("Recommended Add-Ons")}
     <table class="pricing-table">
       <thead>
         <tr>
@@ -322,28 +311,32 @@ export function generateDuctCleaningEstimatePdfHtml(data: {
 
   // Exclusions
   const exclusions = (fd.exclusions && fd.exclusions.length > 0) ? `
-    ${pdfSectionHeader("Exclusions", true)}
+    ${pdfNavyBanner("Exclusions")}
     ${pdfExclusionsBox(fd.exclusions)}` : "";
 
   // Warranty
   const warranty = fd.warrantyInfo ? `
-    <div class="callout callout-green">
-      <div class="callout-title">Warranty</div>
-      <div class="callout-text">${esc(fd.warrantyInfo)}</div>
-    </div>` : "";
+    ${pdfNavyBanner("Warranty")}
+    <ul class="scope-list">
+      <li>${esc(fd.warrantyInfo)}</li>
+    </ul>` : "";
 
   const body = `
-    ${pdfHeader(dateStr)}
+    ${pdfHeader(dateStr, "ESTIMATE")}
     <div class="page-wrap">
-      ${pdfDocTitle("Duct Cleaning Estimate", fd.referredBy ? `Referred by: ${esc(fd.referredBy)}` : undefined)}
-      ${pdfPreparedFor({ name: data.customerName, address: data.customerAddress, phone: data.customerPhone, email: data.customerEmail })}
-      ${propertyDetails}
-      ${pdfSectionHeader("Service Options")}
+      ${pdfPreparedFor(
+        { name: data.customerName, address: data.customerAddress, phone: data.customerPhone, email: data.customerEmail },
+        fd.referredBy ? { label: "Service", lines: ["Duct Cleaning", fd.referredBy ? `Referred by: ${fd.referredBy}` : ""] } : { label: "Service", lines: ["Duct Cleaning"] }
+      )}
+      ${intro}
+      ${pdfNavyBanner("Selected Service Package")}
       ${tierCards}
+      ${scopeSection}
       ${addOns}
-      ${warranty}
       ${exclusions}
-      ${pdfSectionHeader("Authorization")}
+      ${warranty}
+      ${pdfBlueSubheader("Terms & Conditions", true)}
+      <p class="scope-text">This proposal is valid for thirty (30) days from the date above. Payment is due upon completion of service. Sales tax not included in above price. 65% taxable if applicable.</p>
       ${pdfAuthBlock(data.customerName)}
       ${pdfFooter()}
     </div>`;
@@ -364,63 +357,90 @@ export function generateHailDamagePdfHtml(data: {
   const { formData: fd, createdAt } = data;
   const dateStr = formatDate(createdAt);
 
-  // Referred by info
-  const referredBy = (fd.referredBy || fd.referredByCompany) ? `
-    <div class="info-row">
-      ${fd.referredBy ? `<div class="col"><span class="col-label">Referred By:</span> <span class="col-value">${esc(fd.referredBy)}</span></div>` : ""}
-      ${fd.referredByCompany ? `<div class="col"><span class="col-label">Company:</span> <span class="col-value">${esc(fd.referredByCompany)}</span></div>` : ""}
+  // Build right-column info for customer box
+  const rightLines: string[] = [];
+  if (fd.serviceType) rightLines.push(fd.serviceType);
+  rightLines.push(`Report Date: ${dateStr}`);
+
+  // Additional info rows for referred-by
+  const referredByRow = (fd.referredBy || fd.referredByCompany) ? `
+    <div class="customer-box" style="margin-top:-12px; margin-bottom:24px;">
+      ${fd.referredBy ? `
+      <div class="cbox-col">
+        <div class="cbox-label">Referred By</div>
+        <div class="cbox-detail">${esc(fd.referredBy)}</div>
+        ${fd.referredByCompany ? `<div class="cbox-detail">${esc(fd.referredByCompany)}</div>` : ""}
+      </div>` : ""}
+      ${fd.serviceType ? `
+      <div class="cbox-col">
+        <div class="cbox-label">Service Type</div>
+        <div class="cbox-detail">${esc(fd.serviceType)}</div>
+      </div>` : ""}
     </div>` : "";
 
-  // Equipment identification
-  const equipmentSections = fd.equipment.map((eq, i) => `
-    ${eq.unitLabel ? `<div class="scope-subhead">${esc(eq.unitLabel)}</div>` : (fd.equipment.length > 1 ? `<div class="scope-subhead">Unit ${i + 1}</div>` : "")}
-    <table class="data-table">
-      ${eq.manufacturer ? `<tr><td>Manufacturer</td><td>${esc(eq.manufacturer)}</td></tr>` : ""}
-      ${eq.model ? `<tr><td>Model</td><td>${esc(eq.model)}</td></tr>` : ""}
-      ${eq.serial ? `<tr><td>Serial Number</td><td>${esc(eq.serial)}</td></tr>` : ""}
-      ${eq.type ? `<tr><td>Type</td><td>${esc(eq.type)}</td></tr>` : ""}
-      ${eq.size ? `<tr><td>Size</td><td>${esc(eq.size)}</td></tr>` : ""}
-      ${eq.refrigerant ? `<tr><td>Refrigerant</td><td>${esc(eq.refrigerant)}</td></tr>` : ""}
-      ${eq.electricalSpecs ? `<tr><td>Electrical</td><td>${esc(eq.electricalSpecs)}</td></tr>` : ""}
-      ${eq.approxAge ? `<tr><td>Approximate Age</td><td>${esc(eq.approxAge)}</td></tr>` : ""}
-      ${eq.location ? `<tr><td>Location</td><td>${esc(eq.location)}</td></tr>` : ""}
-    </table>`).join("");
+  // Equipment identification — two-column grid per unit
+  const equipmentSections = fd.equipment.map((eq, i) => {
+    const unitTitle = eq.unitLabel || (fd.equipment.length > 1 ? `Unit ${i + 1}` : "");
+    const leftSpecs = [
+      eq.manufacturer ? ["Manufacturer", eq.manufacturer] : null,
+      eq.model ? ["Model", eq.model] : null,
+      eq.serial ? ["Serial Number", eq.serial] : null,
+      eq.type ? ["Type", eq.type] : null,
+      eq.size ? ["Size", eq.size] : null,
+    ].filter(Boolean) as string[][];
+    const rightSpecs = [
+      eq.refrigerant ? ["Refrigerant", eq.refrigerant] : null,
+      eq.voltage ? ["Voltage", eq.voltage] : null,
+      eq.electricalSpecs ? ["Electrical", eq.electricalSpecs] : null,
+      eq.minCircuitAmps ? ["Min Circuit Amps", eq.minCircuitAmps] : null,
+      eq.maxFuseBreaker ? ["Max Fuse/Breaker", eq.maxFuseBreaker] : null,
+      eq.approxAge ? ["Age", eq.approxAge] : null,
+      eq.location ? ["Location", eq.location] : null,
+    ].filter(Boolean) as string[][];
+
+    return `
+    ${unitTitle ? `<div class="scope-subhead" style="margin-bottom:10px;">${esc(unitTitle)}</div>` : ""}
+    <div class="equip-grid">
+      ${leftSpecs.map(([label, value]) => `
+        <div class="eg-row"><span class="eg-label">${esc(label)}</span><span class="eg-value">${esc(value)}</span></div>
+      `).join("")}
+      ${rightSpecs.map(([label, value]) => `
+        <div class="eg-row"><span class="eg-label">${esc(label)}</span><span class="eg-value">${esc(value)}</span></div>
+      `).join("")}
+    </div>`;
+  }).join("");
 
   // Inspection findings (numbered)
   const findings = fd.findings.length > 0 ? `
-    ${pdfSectionHeader("Inspection Findings")}
-    <ol class="scope-list" style="list-style-type:decimal;">
+    ${pdfNavyBanner("Inspection Findings")}
+    <ol class="numbered-list">
       ${fd.findings.map(f => `<li>${esc(f)}</li>`).join("")}
     </ol>` : "";
 
-  // Field measurements table
+  // Field measurements table with color-coded status
   const measurements = (fd.measurements && fd.measurements.length > 0) ? `
-    ${pdfSectionHeader("Field Measurements")}
+    ${pdfNavyBanner("Field Measurements")}
     <table class="ratings-table">
       <thead>
         <tr>
           <th>Parameter</th>
-          <th>Measured Value</th>
+          <th>Reading</th>
           <th>Normal Range</th>
           <th>Status</th>
         </tr>
       </thead>
       <tbody>
         ${fd.measurements.map(m => {
-          const statusColor = m.status === "OK" ? "#15803d" :
-            m.status === "ELEVATED" ? "#d97706" :
-            m.status === "LOW" ? "#2563eb" :
-            m.status === "CRITICAL" ? "#dc2626" : "#6B7280";
-          const statusBg = m.status === "OK" ? "#f0fdf4" :
-            m.status === "ELEVATED" ? "#fef3c7" :
-            m.status === "LOW" ? "#eff6ff" :
-            m.status === "CRITICAL" ? "#fef2f2" : "transparent";
+          const statusClass = m.status === "OK" ? "status-ok" :
+            m.status === "ELEVATED" ? "status-elevated" :
+            m.status === "LOW" ? "status-low" :
+            m.status === "CRITICAL" ? "status-critical" : "";
           return `
           <tr>
             <td>${esc(m.parameter)}</td>
             <td>${esc(m.value)}</td>
-            <td>${esc(m.normalRange || "—")}</td>
-            <td><span style="display:inline-block;padding:2px 8px;border-radius:3px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;background:${statusBg};color:${statusColor};">${esc(m.status || "—")}</span></td>
+            <td>${esc(m.normalRange || "\u2014")}</td>
+            <td><span class="${statusClass}">${esc(m.status || "\u2014")}</span></td>
           </tr>`;
         }).join("")}
       </tbody>
@@ -428,39 +448,40 @@ export function generateHailDamagePdfHtml(data: {
 
   // Repair attempt notes
   const repairNotes = fd.repairAttemptNotes ? `
-    ${pdfSectionHeader("Repair Attempt Notes")}
-    <p class="scope-text">${escNl(fd.repairAttemptNotes)}</p>` : "";
+    ${pdfNavyBanner("Repair Attempt")}
+    <ul class="scope-list">
+      ${fd.repairAttemptNotes.split("\n").filter(l => l.trim()).map(l => `<li>${esc(l.trim())}</li>`).join("")}
+    </ul>` : "";
 
   // Recommendations (numbered)
   const recommendations = fd.recommendations.length > 0 ? `
-    ${pdfSectionHeader("Recommendations")}
-    <ol class="scope-list" style="list-style-type:decimal;">
+    ${pdfNavyBanner("Recommendations")}
+    <ol class="numbered-list">
       ${fd.recommendations.map(r => `<li>${esc(r)}</li>`).join("")}
     </ol>` : "";
 
   // Cause of damage opinion
   const causeOfDamage = fd.causeOfDamage ? `
-    ${pdfSectionHeader("Professional Opinion — Cause of Damage")}
+    ${pdfBlueSubheader("Cause of Damage \u2014 Professional Opinion", true)}
     <p class="scope-text">${escNl(fd.causeOfDamage)}</p>` : "";
 
   // Disclaimer
-  const disclaimer = fd.disclaimer ? `
-    <div class="callout callout-amber" style="margin-top:24px;">
-      <div class="callout-title">Disclaimer</div>
-      <div class="callout-text">${escNl(fd.disclaimer)}</div>
-    </div>` : `
-    <div class="callout callout-amber" style="margin-top:24px;">
-      <div class="callout-title">Disclaimer</div>
-      <div class="callout-text">This report documents the operational status and physical condition of the HVAC equipment at the time of inspection. Findings are based on visual observation and standard field measurements. This report does not constitute a guarantee of future performance or a warranty of any kind. Recommendations are provided as professional guidance and should be reviewed with the property owner before any work is authorized.</div>
+  const disclaimerText = fd.disclaimer || "This report documents the operational status and physical condition of the HVAC equipment at the time of inspection. Findings are based on visual observation and standard field measurements. This report does not constitute a guarantee of future performance or a warranty of any kind. Recommendations are provided as professional guidance and should be reviewed with the property owner before any work is authorized.";
+  const disclaimer = `
+    <div class="disclaimer-box">
+      <div class="disc-title">Disclaimer \u2014 Informational Purposes Only</div>
+      <div class="disc-text">${escNl(disclaimerText)}</div>
     </div>`;
 
   const body = `
-    ${pdfHeader(dateStr)}
+    ${pdfHeader(dateStr, "INSPECTION<br>REPORT")}
     <div class="page-wrap">
-      ${pdfDocTitle("Hail Damage Inspection Report")}
-      ${pdfPreparedFor({ name: data.customerName, address: data.customerAddress, phone: data.customerPhone, email: data.customerEmail })}
-      ${referredBy}
-      ${pdfSectionHeader("Equipment Identification")}
+      ${pdfPreparedFor(
+        { name: data.customerName, address: data.customerAddress, phone: data.customerPhone, email: data.customerEmail },
+        { label: "Report Details", lines: rightLines }
+      )}
+      ${referredByRow}
+      ${pdfNavyBanner("Equipment Identification")}
       ${equipmentSections}
       ${findings}
       ${measurements}
@@ -468,7 +489,6 @@ export function generateHailDamagePdfHtml(data: {
       ${recommendations}
       ${causeOfDamage}
       ${disclaimer}
-      ${pdfSectionHeader("Acknowledgment")}
       ${pdfAuthBlock(data.customerName)}
       ${pdfFooter()}
     </div>`;
@@ -489,95 +509,92 @@ export function generateNewConstructionPdfHtml(data: {
   const { formData: fd, createdAt } = data;
   const dateStr = formatDate(createdAt);
 
-  // Project info
-  const projectInfo = (fd.projectName || fd.lotNumber || fd.builder) ? `
-    ${pdfSectionHeader("Project Information")}
-    <table class="data-table">
-      ${fd.projectName ? `<tr><td>Project Name</td><td>${esc(fd.projectName)}</td></tr>` : ""}
-      ${fd.projectAddress ? `<tr><td>Project Address</td><td>${esc(fd.projectAddress)}</td></tr>` : ""}
-      ${fd.lotNumber ? `<tr><td>Lot Number</td><td>${esc(fd.lotNumber)}</td></tr>` : ""}
-      ${fd.builder ? `<tr><td>Builder</td><td>${esc(fd.builder)}</td></tr>` : ""}
-    </table>` : "";
+  // Project right column
+  const projectLines: string[] = [];
+  if (fd.projectName) projectLines.push(`${fd.projectName}${fd.projectType ? ` \u2014 ${fd.projectType}` : ""}`);
+  if (fd.projectAddress) projectLines.push(fd.projectAddress);
+  if (fd.projectCity) projectLines.push(fd.projectCity);
+  if (fd.lotNumber) projectLines.push(`Lot: ${fd.lotNumber}`);
 
-  // Equipment specifications
-  const equipmentSpecs = (fd.equipmentSpecs && fd.equipmentSpecs.length > 0) ? `
-    ${pdfSectionHeader("Equipment Specifications")}
+  // Intro paragraph
+  const intro = fd.engineerDesigner ? `
+    <p class="intro-paragraph">Thank you for the opportunity to provide this proposal. Polar Air is pleased to submit the following estimate for the complete HVAC scope of work per the approved mechanical plan prepared by ${esc(fd.engineerDesigner)} for the ${esc(fd.projectName || "project")}${fd.projectType ? ` ${esc(fd.projectType)}` : ""}. Pricing includes complete installation, all ductwork, exhaust ventilation, and project closeout as detailed below.</p>` : "";
+
+  // Equipment description + card
+  const equipmentSection = (fd.equipmentSpecs && fd.equipmentSpecs.length > 0) ? `
+    ${pdfNavyBanner("Equipment Option")}
+    ${fd.equipmentDescription ? `<p class="scope-text">${escNl(fd.equipmentDescription)}</p>` : ""}
     ${fd.equipmentSpecs.map(eq => `
-      <div class="option-card">
-        <div class="option-card-header">
-          <div><span class="option-badge badge-better">${esc(eq.label)}</span></div>
-        </div>
-        <div class="option-card-body">
-          <table class="data-table mb-0">
-            <tr><td>Brand</td><td>${esc(eq.brand)}</td></tr>
-            <tr><td>Model</td><td>${esc(eq.model)}</td></tr>
-            <tr><td>Specifications</td><td>${esc(eq.specs)}</td></tr>
-          </table>
-        </div>
-      </div>`).join("")}` : "";
-
-  // Scope sections helper
-  const scopeSection = (title: string, items?: string[]) => {
-    if (!items || items.length === 0) return "";
-    return `
-      <div class="scope-subhead">${title}</div>
-      <ul class="scope-list">
-        ${items.map(s => `<li>${esc(s)}</li>`).join("")}
-      </ul>`;
-  };
-
-  const scopeOfWork = (fd.roughInScope || fd.trimOutScope || fd.startupScope || fd.testingScope) ? `
-    ${pdfSectionHeader("Scope of Work")}
-    ${scopeSection("Rough-In Phase", fd.roughInScope)}
-    ${scopeSection("Trim-Out Phase", fd.trimOutScope)}
-    ${scopeSection("Startup & Commissioning", fd.startupScope)}
-    ${scopeSection("Testing & Verification", fd.testingScope)}` : "";
-
-  // Materials included
-  const materials = (fd.materialsIncluded && fd.materialsIncluded.length > 0) ? `
-    ${pdfSectionHeader("Materials Included")}
-    <ul class="scope-list">
-      ${fd.materialsIncluded.map(m => `<li>${esc(m)}</li>`).join("")}
-    </ul>` : "";
-
-  // Pricing
-  const pricing = fd.lineItems && fd.lineItems.length > 0 ? `
-    ${pdfSectionHeader("Pricing")}
-    ${pdfPricingTable(
-      fd.lineItems.map(li => ({ description: li.description, qty: 1, unitPrice: li.amount, total: li.amount })),
-      fd.totalPrice
-    )}` : `
-    ${pdfSectionHeader("Pricing")}
-    <div style="text-align:center; padding:20px; background:#F5F7FA; border-radius:4px; margin-bottom:16px;">
-      <div style="font-size:11px; color:#6B7280; margin-bottom:4px;">Total Project Price</div>
-      <div style="font-size:28px; font-weight:800; color:#3D5A80;">${formatCurrency(fd.totalPrice)}</div>
+    <div class="equip-card">
+      <div class="equip-card-title">${esc(eq.brand)} \u2014 ${esc(eq.label)}</div>
+      <div class="equip-card-body">
+        <div class="spec-row"><span class="spec-label">${esc(eq.label)}:</span> ${esc(eq.model)}</div>
+        <div class="spec-row">${esc(eq.specs)}</div>
+      </div>
+      <div class="equip-card-price">
+        <div class="price-label">Lump Sum Total</div>
+        <div class="price-value">${formatCurrency(fd.totalPrice)}</div>
+      </div>
+    </div>`).join("")}` : `
+    ${pdfNavyBanner("Pricing")}
+    <div class="equip-card">
+      <div class="equip-card-price" style="border-top:none;">
+        <div class="price-label">Lump Sum Total</div>
+        <div class="price-value">${formatCurrency(fd.totalPrice)}</div>
+      </div>
     </div>`;
+
+  // Scope of work sections with blue sub-headers
+  const scopeItems = [
+    { title: "Rooftop Package Heat Pump Units", items: fd.roughInScope },
+    { title: "Ductwork", items: fd.ductworkScope || fd.trimOutScope },
+    { title: "Registers & Grilles", items: fd.registersScope },
+    { title: "Exhaust & Ventilation", items: fd.exhaustScope || fd.startupScope },
+    { title: "Flashing & Penetrations", items: fd.flashingScope },
+    { title: "Testing & Closeout", items: fd.testingScope },
+  ].filter(s => s.items && s.items.length > 0);
+
+  const scopeOfWork = scopeItems.length > 0 ? `
+    ${pdfNavyBanner("Scope of Work \u2014 Included")}
+    ${scopeItems.map(s => `
+      ${pdfBlueSubheader(s.title!)}
+      <ul class="scope-list">
+        ${s.items!.map(item => `<li>${esc(item)}</li>`).join("")}
+      </ul>
+    `).join("")}` : "";
+
+  // Warranty
+  const warranty = (fd.warrantyItems && fd.warrantyItems.length > 0) ? `
+    ${pdfNavyBanner("Warranty")}
+    <ul class="scope-list">
+      ${fd.warrantyItems.map(w => `<li>${esc(w)}</li>`).join("")}
+    </ul>` : "";
 
   // Exclusions
   const exclusions = (fd.exclusions && fd.exclusions.length > 0) ? `
-    ${pdfSectionHeader("Exclusions", true)}
-    ${pdfExclusionsBox(fd.exclusions)}` : "";
+    ${pdfNavyBanner("Exclusions")}
+    <ul class="scope-list">
+      ${fd.exclusions.map(e => `<li>${esc(e)}</li>`).join("")}
+    </ul>` : "";
 
   // Terms
   const terms = (fd.terms && fd.terms.length > 0) ? `
-    ${pdfSectionHeader("Terms & Conditions")}
-    <ul class="scope-list">
-      ${fd.terms.map(t => `<li>${esc(t)}</li>`).join("")}
-    </ul>` : "";
+    ${pdfBlueSubheader("Terms & Conditions", true)}
+    ${fd.terms.map(t => `<p class="scope-text">${escNl(t)}</p>`).join("")}` : "";
 
   const body = `
-    ${pdfHeader(dateStr)}
+    ${pdfHeader(dateStr, "ESTIMATE")}
     <div class="page-wrap">
-      ${pdfDocTitle("New Construction Bid")}
-      ${pdfPreparedFor({ name: data.customerName, address: data.customerAddress, phone: data.customerPhone, email: data.customerEmail })}
-      ${projectInfo}
-      ${equipmentSpecs}
+      ${pdfPreparedFor(
+        { name: data.customerName, address: data.customerAddress, phone: data.customerPhone, email: data.customerEmail },
+        projectLines.length > 0 ? { label: "Project", lines: projectLines } : undefined
+      )}
+      ${intro}
+      ${equipmentSection}
       ${scopeOfWork}
-      ${materials}
-      ${pricing}
+      ${warranty}
       ${exclusions}
       ${terms}
-      ${pdfSectionHeader("Authorization")}
       ${pdfAuthBlock(data.customerName)}
       ${pdfFooter()}
     </div>`;

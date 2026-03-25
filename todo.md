@@ -408,3 +408,20 @@
 - [x] Navigation integration (Documents section in sidebar)
 - [x] Draft save/load functionality
 - [x] PDF export/download
+
+## Document PDF Template Redesign v2 (Session 21)
+- [x] Study all 3 reference PDFs (duct cleaning, hail inspection, new construction)
+- [x] Rebuild Replacement Estimate PDF to match reference style exactly
+- [x] Rebuild Duct Cleaning Estimate PDF to match reference style exactly
+- [x] Rebuild Hail Damage Inspection PDF to match reference style exactly
+- [x] Rebuild New Construction Bid PDF to match reference style exactly
+- [x] Full-width header with large logo, company info left, doc type right
+- [x] Blue accent rule divider below header
+- [x] Gray card boxes for customer info with blue small-caps labels
+- [x] Navy section banner headers for major sections
+- [x] Side-by-side option cards with colored borders/badges (gold RECOMMENDED, gray NOT RECOMMENDED)
+- [x] Color-coded status indicators (red ELEVATED, amber LOW, green OK)
+- [x] Amber/gold bordered disclaimer/exclusions boxes
+- [x] Professional dual signature block
+- [x] Branded footer on every page
+- [x] Update tests for new template output

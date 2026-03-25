@@ -79,11 +79,11 @@ describe("Inspection PDF — Reference Design (Legacy)", () => {
     expect(html).toContain("</html>");
   });
 
-  it("includes dark navy header band with white logo", () => {
+  it("includes header with logo and company info", () => {
     const html = generateInspectionPdfHtml(legacyReport);
-    expect(html).toContain("header-band");
-    expect(html).toContain("polar-air-logo-white");
-    expect(html).toContain("ROC# 359982");
+    expect(html).toContain("header");
+    expect(html).toContain("polar-air-logo");
+    expect(html).toContain("ROC #359982");
     expect(html).toContain("(480) 788-1624");
   });
 
@@ -129,11 +129,11 @@ describe("Inspection PDF — Reference Design (Legacy)", () => {
     expect(html).toContain("cleaning the condenser coil");
   });
 
-  it("includes CTA and branded footer", () => {
+  it("includes branded footer", () => {
     const html = generateInspectionPdfHtml(legacyReport);
-    expect(html).toContain("Ready to Upgrade");
     expect(html).toContain("pdf-footer");
-    expect(html).toContain("Arizona state licensing requirements");
+    expect(html).toContain("ROC #359982");
+    expect(html).toContain("(480) 788-1624");
   });
 });
 

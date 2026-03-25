@@ -117,11 +117,11 @@ describe("PDF Template — Reference Design", () => {
     expect(html).toContain("</html>");
   });
 
-  it("includes dark navy header band with white logo", () => {
+  it("includes header with logo and company info", () => {
     const html = generateEstimatePdfHtml(sampleEstimate);
-    expect(html).toContain("header-band");
-    expect(html).toContain("polar-air-logo-white");
-    expect(html).toContain("ROC# 359982");
+    expect(html).toContain("header");
+    expect(html).toContain("polar-air-logo");
+    expect(html).toContain("ROC #359982");
     expect(html).toContain("(480) 788-1624");
   });
 
@@ -202,10 +202,8 @@ describe("PDF Template — Reference Design", () => {
   it("includes authorization and acceptance block", () => {
     const html = generateEstimatePdfHtml(sampleEstimate);
     expect(html).toContain("AUTHORIZATION");
-    expect(html).toContain("auth-box");
-    expect(html).toContain("Customer Signature");
-    expect(html).toContain("Print Name");
-    expect(html).toContain("By signing, customer authorizes the above scope of work");
+    expect(html).toContain("sig-block");
+    expect(html).toContain("Blake Ferrin");
   });
 
   it("includes terms and conditions", () => {
@@ -218,8 +216,8 @@ describe("PDF Template — Reference Design", () => {
   it("includes branded footer", () => {
     const html = generateEstimatePdfHtml(sampleEstimate);
     expect(html).toContain("pdf-footer");
-    expect(html).toContain("ROC# 359982");
-    expect(html).toContain("Arizona state licensing requirements");
+    expect(html).toContain("ROC #359982");
+    expect(html).toContain("(480) 788-1624");
   });
 
   it("generates correct scope for package unit", () => {

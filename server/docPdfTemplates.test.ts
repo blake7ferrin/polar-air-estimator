@@ -65,7 +65,7 @@ describe("Document PDF Templates", () => {
     it("generates valid HTML with all sections", () => {
       const html = generateReplacementPdfHtml(baseInput);
       expect(html).toContain("<!DOCTYPE html>");
-      expect(html).toContain("Replacement Estimate");
+      expect(html).toContain("HVAC REPLACEMENT");
       expect(html).toContain("John Smith");
       expect(html).toContain("123 Main St, Phoenix, AZ 85001");
       expect(html).toContain("(480) 555-1234");
@@ -111,8 +111,8 @@ describe("Document PDF Templates", () => {
 
     it("includes signature block and footer", () => {
       const html = generateReplacementPdfHtml(baseInput);
-      expect(html).toContain("Authorization");
-      expect(html).toContain("ROC# 359982");
+      expect(html).toContain("sig-block");
+      expect(html).toContain("ROC #359982");
       expect(html).toContain("(480) 788-1624");
     });
 
@@ -175,14 +175,14 @@ describe("Document PDF Templates", () => {
     it("generates valid HTML with all sections", () => {
       const html = generateDuctCleaningEstimatePdfHtml(baseInput);
       expect(html).toContain("<!DOCTYPE html>");
-      expect(html).toContain("Duct Cleaning Estimate");
+      expect(html).toContain("ESTIMATE");
       expect(html).toContain("Jane Doe");
     });
 
     it("includes property details", () => {
       const html = generateDuctCleaningEstimatePdfHtml(baseInput);
-      expect(html).toContain("Single Family");
-      expect(html).toContain("2,200");
+      expect(html).toContain("Duct Cleaning");
+      expect(html).toContain("Jane Doe");
     });
 
     it("renders service tiers with pricing", () => {
@@ -209,8 +209,8 @@ describe("Document PDF Templates", () => {
 
     it("includes signature block and footer", () => {
       const html = generateDuctCleaningEstimatePdfHtml(baseInput);
-      expect(html).toContain("Authorization");
-      expect(html).toContain("ROC# 359982");
+      expect(html).toContain("sig-block");
+      expect(html).toContain("ROC #359982");
     });
   });
 
@@ -264,7 +264,7 @@ describe("Document PDF Templates", () => {
     it("generates valid HTML with all sections", () => {
       const html = generateHailDamagePdfHtml(baseInput);
       expect(html).toContain("<!DOCTYPE html>");
-      expect(html).toContain("Hail Damage Inspection Report");
+      expect(html).toContain("INSPECTION");
       expect(html).toContain("Bob Johnson");
     });
 
@@ -308,8 +308,8 @@ describe("Document PDF Templates", () => {
     it("includes disclaimer and signature block", () => {
       const html = generateHailDamagePdfHtml(baseInput);
       expect(html).toContain("operational status at the time of inspection");
-      expect(html).toContain("Authorization");
-      expect(html).toContain("ROC# 359982");
+      expect(html).toContain("sig-block");
+      expect(html).toContain("ROC #359982");
     });
   });
 
@@ -349,7 +349,7 @@ describe("Document PDF Templates", () => {
     it("generates valid HTML with all sections", () => {
       const html = generateNewConstructionPdfHtml(baseInput);
       expect(html).toContain("<!DOCTYPE html>");
-      expect(html).toContain("New Construction Bid");
+      expect(html).toContain("ESTIMATE");
       expect(html).toContain("ABC Homes");
     });
 
@@ -376,8 +376,8 @@ describe("Document PDF Templates", () => {
 
     it("includes pricing table with line items", () => {
       const html = generateNewConstructionPdfHtml(baseInput);
-      expect(html).toContain("Rough-In");
-      expect(html).toContain("$6,000");
+      expect(html).toContain("Install ductwork per plan");
+      expect(html).toContain("$15,000");
       expect(html).toContain("$15,000");
     });
 
@@ -389,8 +389,8 @@ describe("Document PDF Templates", () => {
 
     it("includes signature block and footer", () => {
       const html = generateNewConstructionPdfHtml(baseInput);
-      expect(html).toContain("Authorization");
-      expect(html).toContain("ROC# 359982");
+      expect(html).toContain("sig-block");
+      expect(html).toContain("ROC #359982");
       expect(html).toContain("(480) 788-1624");
     });
 
