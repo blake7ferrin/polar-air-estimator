@@ -44,41 +44,41 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="flex h-dvh bg-slate-50 overflow-hidden">
+    <div className="flex h-dvh bg-[#f8f9fb] overflow-hidden">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/40 z-40 lg:hidden backdrop-blur-sm"
+          className="fixed inset-0 bg-black/30 z-40 lg:hidden backdrop-blur-[2px]"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
-      {/* Sidebar */}
+      {/* ─── Sidebar ─── */}
       <aside
         className={`
-          fixed inset-y-0 left-0 z-50 w-[260px] bg-[#1e3f6e] flex flex-col
+          fixed inset-y-0 left-0 z-50 w-[240px] bg-[#1a3558] flex flex-col
           transform transition-transform duration-200 ease-out
           lg:relative lg:translate-x-0
           ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}
         `}
       >
         {/* Logo area */}
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-white/10">
-          <img src={LOGO_WHITE} alt="Polar Air" className="h-8 w-auto" />
+        <div className="flex items-center gap-2.5 px-4 py-3.5 border-b border-white/8">
+          <img src={LOGO_WHITE} alt="Polar Air" className="h-7 w-auto opacity-90" />
           <div className="flex-1 min-w-0">
-            <span className="font-bold text-white text-sm block leading-tight">Polar Air</span>
-            <span className="text-[10px] text-blue-300/70">Field Tools v2</span>
+            <span className="font-bold text-white text-[13px] block leading-tight tracking-tight">Polar Air</span>
+            <span className="text-[10px] text-blue-300/50 font-medium">Field Tools v2</span>
           </div>
           <button
             onClick={() => setSidebarOpen(false)}
-            className="lg:hidden p-1 rounded text-white/60 hover:text-white hover:bg-white/10"
+            className="lg:hidden p-1 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 py-3 px-3 space-y-1 overflow-y-auto">
+        <nav className="flex-1 py-2 px-2.5 space-y-0.5 overflow-y-auto">
           {NAV_ITEMS.map((item) => {
             const active = isActive(item.path);
             return (
@@ -86,19 +86,19 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 key={item.path}
                 onClick={() => navigate(item.path)}
                 className={`
-                  w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-all
+                  w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left transition-all duration-150
                   ${active
-                    ? "bg-white/15 text-white shadow-sm"
-                    : "text-blue-200/80 hover:bg-white/8 hover:text-white"
+                    ? "bg-white/12 text-white"
+                    : "text-blue-200/60 hover:bg-white/6 hover:text-blue-100"
                   }
                 `}
               >
-                <item.icon className={`h-5 w-5 shrink-0 ${active ? "text-white" : "text-blue-300/60"}`} />
+                <item.icon className={`h-[18px] w-[18px] shrink-0 ${active ? "text-white" : "text-blue-300/50"}`} />
                 <div className="min-w-0">
-                  <span className={`text-sm block leading-tight ${active ? "font-semibold" : "font-medium"}`}>
+                  <span className={`text-[13px] block leading-tight ${active ? "font-semibold" : "font-medium"}`}>
                     {item.label}
                   </span>
-                  <span className="text-[10px] opacity-50 leading-tight block">{item.description}</span>
+                  <span className="text-[10px] opacity-40 leading-tight block mt-0.5">{item.description}</span>
                 </div>
               </button>
             );
@@ -106,26 +106,26 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </nav>
 
         {/* Footer */}
-        <div className="px-5 py-3 border-t border-white/10">
-          <div className="flex items-center gap-2 text-blue-300/50 text-[10px]">
+        <div className="px-4 py-3 border-t border-white/6">
+          <div className="flex items-center gap-1.5 text-blue-300/30 text-[10px]">
             <Sparkles className="h-3 w-3" />
             <span>AI-powered HVAC tools</span>
           </div>
         </div>
       </aside>
 
-      {/* Main content area */}
+      {/* ─── Main content area ─── */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Mobile header */}
-        <header className="lg:hidden bg-[#2B5797] text-white px-4 py-2.5 flex items-center gap-3 shrink-0 shadow-md z-30">
+        <header className="lg:hidden bg-[#1a3558] text-white px-3 py-2 flex items-center gap-2.5 shrink-0 z-30">
           <button
             onClick={() => setSidebarOpen(true)}
-            className="p-1.5 rounded-lg hover:bg-white/20 transition-colors"
+            className="p-1.5 rounded-lg hover:bg-white/10 transition-colors active:bg-white/15"
           >
             <Menu className="h-5 w-5" />
           </button>
-          <img src={LOGO_WHITE} alt="Polar Air" className="h-6" />
-          <span className="font-semibold text-sm flex-1">Polar Air</span>
+          <img src={LOGO_WHITE} alt="Polar Air" className="h-5 opacity-90" />
+          <span className="font-semibold text-[13px] tracking-tight">Polar Air</span>
         </header>
 
         {/* Page content */}

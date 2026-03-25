@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Send,
@@ -21,6 +20,7 @@ import {
   Wind,
   RefreshCw,
   Plus,
+  Paperclip,
 } from "lucide-react";
 import { Streamdown } from "streamdown";
 import { toast } from "sonner";
@@ -43,25 +43,25 @@ const JOB_TYPE_PROMPTS = [
   {
     icon: <Wrench className="h-5 w-5" />,
     label: "Repair",
-    color: "from-orange-500 to-amber-600",
+    color: "bg-orange-500",
     prompt: "I need to build a repair estimate for a customer.",
   },
   {
     icon: <ClipboardCheck className="h-5 w-5" />,
     label: "Inspection",
-    color: "from-purple-500 to-violet-600",
+    color: "bg-violet-500",
     prompt: "I need to do an inspection report for a customer.",
   },
   {
     icon: <Wind className="h-5 w-5" />,
     label: "Duct Cleaning",
-    color: "from-teal-500 to-cyan-600",
+    color: "bg-teal-500",
     prompt: "I need to build a duct cleaning estimate for a customer.",
   },
   {
     icon: <RefreshCw className="h-5 w-5" />,
     label: "Replacement",
-    color: "from-blue-500 to-indigo-600",
+    color: "bg-blue-600",
     prompt: "I need to build a system replacement estimate for a customer.",
   },
 ];
@@ -143,6 +143,18 @@ export default function NewJob() {
   useEffect(() => {
     scrollToBottom();
   }, [messages, scrollToBottom]);
+
+  // Auto-resize textarea
+  const autoResize = useCallback(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = Math.min(el.scrollHeight, 120) + "px";
+  }, []);
+
+  useEffect(() => {
+    autoResize();
+  }, [input, autoResize]);
 
   // Image upload mutation
   const uploadMutation = trpc.chat.uploadImage.useMutation();
@@ -284,155 +296,179 @@ export default function NewJob() {
 
   const isLoading = chatMutation.isPending || uploadingCount > 0;
 
+  // ─── RENDER ──────────────────────────────────────────────────────
   return (
-    <div className="flex flex-col h-full">
-      {/* Chat header bar */}
-      <div className="shrink-0 bg-white border-b px-4 py-2.5 flex items-center gap-3 z-10">
-        <div className="w-8 h-8 rounded-full bg-[#2B5797]/10 flex items-center justify-center">
-          <Sparkles className="h-4 w-4 text-[#2B5797]" />
+    <div className="flex flex-col h-full bg-[#f8f9fb]">
+      {/* ─── Chat header ─── */}
+      <div className="shrink-0 bg-white border-b border-slate-200/80 px-4 py-2 flex items-center gap-3 z-10">
+        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#2B5797] to-[#4472C4] flex items-center justify-center shadow-sm">
+          <Sparkles className="h-3.5 w-3.5 text-white" />
         </div>
         <div className="flex-1 min-w-0">
-          <h1 className="text-sm font-semibold text-slate-800 leading-tight">AI Job Assistant</h1>
-          <p className="text-[10px] text-slate-400 leading-tight">Photos, voice, pricebook, estimates</p>
+          <h1 className="text-[13px] font-semibold text-slate-800 leading-tight">AI Job Assistant</h1>
+          <p className="text-[10px] text-slate-400 leading-tight mt-0.5">Photos, voice, pricebook, estimates</p>
         </div>
         {messages.length > 0 && (
-          <div className="flex gap-1.5">
+          <div className="flex items-center gap-1">
             <Button
               variant="outline"
               size="sm"
-              className="h-8 text-xs gap-1.5 border-slate-200"
+              className="h-7 text-[11px] gap-1 px-2.5 border-slate-200 text-slate-600 hover:text-[#2B5797] hover:border-[#2B5797]/30 rounded-lg font-medium"
               onClick={handleNewJob}
             >
-              <Plus className="h-3.5 w-3.5" />
-              New Job
+              <Plus className="h-3 w-3" />
+              New
             </Button>
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-slate-400 hover:text-red-500"
+              className="h-7 w-7 text-slate-400 hover:text-red-500 rounded-lg"
               onClick={() => clearMutation.mutate({ sessionId })}
               title="Clear chat"
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2 className="h-3 w-3" />
             </Button>
           </div>
         )}
       </div>
 
-      {/* Messages area */}
+      {/* ─── Messages area ─── */}
       <div className="flex-1 overflow-y-auto min-h-0" ref={scrollRef}>
         {messages.length === 0 ? (
-          /* Empty state — job type selector */
-          <div className="flex flex-col items-center justify-center h-full px-4 py-8">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#2B5797] to-[#4472C4] flex items-center justify-center mb-5 shadow-lg">
-              <Sparkles className="h-8 w-8 text-white" />
+          /* ─── Empty state ─── */
+          <div className="flex flex-col items-center justify-center h-full px-5 py-6">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#2B5797] to-[#4472C4] flex items-center justify-center mb-4 shadow-lg shadow-[#2B5797]/20">
+              <Sparkles className="h-7 w-7 text-white" />
             </div>
-            <h2 className="text-lg font-bold text-slate-800 mb-1">What are we working on?</h2>
-            <p className="text-sm text-slate-500 mb-6 text-center max-w-xs">
+            <h2 className="text-[17px] font-bold text-slate-800 mb-1 tracking-tight">What are we working on?</h2>
+            <p className="text-[13px] text-slate-400 mb-5 text-center max-w-[260px] leading-relaxed">
               Pick a job type or just start talking. Drop photos anytime.
             </p>
 
-            <div className="grid grid-cols-2 gap-3 w-full max-w-sm mb-6">
+            <div className="grid grid-cols-2 gap-2.5 w-full max-w-[320px] mb-5">
               {JOB_TYPE_PROMPTS.map((jt, idx) => (
                 <button
                   key={idx}
                   onClick={() => handleSend(jt.prompt)}
                   disabled={isLoading}
-                  className="flex flex-col items-center gap-2 p-4 rounded-xl border border-slate-200 bg-white hover:shadow-md hover:border-slate-300 transition-all disabled:opacity-50 group"
+                  className="flex flex-col items-center gap-2 py-4 px-3 rounded-xl border border-slate-200/80 bg-white hover:shadow-md hover:border-slate-300 hover:-translate-y-0.5 transition-all duration-150 disabled:opacity-50 group active:scale-[0.97]"
                 >
-                  <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${jt.color} flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform`}>
+                  <div className={`w-10 h-10 rounded-xl ${jt.color} flex items-center justify-center text-white shadow-sm group-hover:shadow-md transition-shadow`}>
                     {jt.icon}
                   </div>
-                  <span className="text-sm font-semibold text-slate-700">{jt.label}</span>
+                  <span className="text-[13px] font-semibold text-slate-700">{jt.label}</span>
                 </button>
               ))}
             </div>
 
-            <p className="text-xs text-slate-400 text-center max-w-xs">
-              Or type anything — ask about pricing, search the pricebook, look up a customer, or drop a photo of a data plate.
+            <p className="text-[11px] text-slate-400 text-center max-w-[280px] leading-relaxed">
+              Or type anything — pricing, pricebook search, customer lookup, or drop a data plate photo.
             </p>
           </div>
         ) : (
-          /* Chat messages */
-          <div className="flex flex-col gap-4 p-4 pb-2">
+          /* ─── Chat messages ─── */
+          <div className="flex flex-col gap-3 px-3 sm:px-4 py-3 pb-2 max-w-3xl mx-auto">
             {messages.map((msg, idx) => (
               <div
                 key={idx}
-                className={`flex gap-2.5 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+                className={`flex gap-2 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
               >
+                {/* Assistant avatar */}
                 {msg.role === "assistant" && (
-                  <div className="shrink-0 w-7 h-7 rounded-full bg-[#2B5797]/10 flex items-center justify-center mt-1">
-                    <Sparkles className="h-3.5 w-3.5 text-[#2B5797]" />
+                  <div className="shrink-0 w-7 h-7 rounded-full bg-gradient-to-br from-[#2B5797] to-[#4472C4] flex items-center justify-center mt-0.5 shadow-sm">
+                    <Sparkles className="h-3 w-3 text-white" />
                   </div>
                 )}
+
+                {/* Message bubble */}
                 <div
-                  className={`max-w-[85%] rounded-2xl px-4 py-2.5 ${
+                  className={`max-w-[82%] sm:max-w-[75%] ${
                     msg.role === "user"
-                      ? "bg-[#2B5797] text-white rounded-br-md"
-                      : "bg-white border border-slate-200 text-slate-800 rounded-bl-md shadow-sm"
+                      ? "bg-[#2B5797] text-white rounded-2xl rounded-br-lg shadow-sm shadow-[#2B5797]/20"
+                      : "bg-white text-slate-800 rounded-2xl rounded-bl-lg shadow-sm border border-slate-100"
                   }`}
                 >
+                  {/* Attached images */}
                   {msg.imageUrls && msg.imageUrls.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 mb-2">
+                    <div className={`flex flex-wrap gap-1.5 p-2 ${msg.content ? "pb-0" : ""}`}>
                       {msg.imageUrls.map((url, imgIdx) => (
                         <a key={imgIdx} href={url} target="_blank" rel="noopener noreferrer">
                           <img
                             src={url}
                             alt={`Attached ${imgIdx + 1}`}
-                            className="w-20 h-20 object-cover rounded-lg border border-white/30"
+                            className={`w-20 h-20 object-cover rounded-lg ${
+                              msg.role === "user" ? "border border-white/20" : "border border-slate-200"
+                            }`}
                           />
                         </a>
                       ))}
                     </div>
                   )}
-                  {msg.role === "assistant" ? (
-                    <div className="prose prose-sm max-w-none prose-headings:text-[#2B5797] prose-a:text-[#4472C4] prose-strong:text-slate-800">
-                      <Streamdown>{msg.content}</Streamdown>
-                    </div>
-                  ) : (
-                    <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
-                  )}
+
+                  {/* Text content */}
+                  <div className="px-3.5 py-2.5">
+                    {msg.role === "assistant" ? (
+                      <div className="prose prose-sm max-w-none prose-headings:text-[#2B5797] prose-headings:font-semibold prose-headings:tracking-tight prose-a:text-[#4472C4] prose-strong:text-slate-700 prose-p:text-[13px] prose-p:leading-relaxed prose-li:text-[13px] prose-li:leading-relaxed prose-code:text-[12px] prose-code:bg-slate-100 prose-code:px-1 prose-code:py-0.5 prose-code:rounded">
+                        <Streamdown>{msg.content}</Streamdown>
+                      </div>
+                    ) : (
+                      <p className="text-[13.5px] leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                    )}
+                  </div>
                 </div>
+
+                {/* User avatar */}
                 {msg.role === "user" && (
-                  <div className="shrink-0 w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center mt-1">
-                    <User className="h-3.5 w-3.5 text-slate-600" />
+                  <div className="shrink-0 w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center mt-0.5">
+                    <User className="h-3 w-3 text-slate-500" />
                   </div>
                 )}
               </div>
             ))}
 
-            {/* Loading */}
+            {/* Loading indicator */}
             {isLoading && (
-              <div className="flex gap-2.5 justify-start">
-                <div className="shrink-0 w-7 h-7 rounded-full bg-[#2B5797]/10 flex items-center justify-center mt-1">
-                  <Sparkles className="h-3.5 w-3.5 text-[#2B5797]" />
+              <div className="flex gap-2 justify-start">
+                <div className="shrink-0 w-7 h-7 rounded-full bg-gradient-to-br from-[#2B5797] to-[#4472C4] flex items-center justify-center mt-0.5 shadow-sm">
+                  <Sparkles className="h-3 w-3 text-white" />
                 </div>
-                <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-md px-4 py-3 shadow-sm">
-                  <div className="flex items-center gap-2 text-sm text-slate-500">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>
-                      {uploadingCount > 0
-                        ? `Uploading ${uploadingCount} image${uploadingCount > 1 ? "s" : ""}...`
-                        : "Thinking..."}
-                    </span>
+                <div className="bg-white border border-slate-100 rounded-2xl rounded-bl-lg px-4 py-3 shadow-sm">
+                  <div className="flex items-center gap-2.5">
+                    {uploadingCount > 0 ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2B5797]" />
+                        <span className="text-[13px] text-slate-500">
+                          Uploading {uploadingCount} image{uploadingCount > 1 ? "s" : ""}...
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#2B5797] animate-bounce" style={{ animationDelay: "0ms" }} />
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#2B5797] animate-bounce" style={{ animationDelay: "150ms" }} />
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#2B5797] animate-bounce" style={{ animationDelay: "300ms" }} />
+                        </div>
+                        <span className="text-[13px] text-slate-400">Thinking...</span>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
             )}
 
-            {/* PDF link */}
+            {/* PDF link card */}
             {pdfUrl && (
-              <div className="mx-2 p-3 bg-green-50 border border-green-200 rounded-xl flex items-center gap-3">
-                <div className="shrink-0 w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
-                  <FileText className="h-5 w-5 text-green-700" />
+              <div className="mx-1 p-3 bg-emerald-50 border border-emerald-200/80 rounded-xl flex items-center gap-3">
+                <div className="shrink-0 w-9 h-9 rounded-lg bg-emerald-100 flex items-center justify-center">
+                  <FileText className="h-4.5 w-4.5 text-emerald-700" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-green-800">PDF Generated</p>
-                  <p className="text-xs text-green-600 truncate">Document ready to view</p>
+                  <p className="text-[13px] font-semibold text-emerald-800">PDF Ready</p>
+                  <p className="text-[11px] text-emerald-600">Tap to view or download</p>
                 </div>
                 <a href={pdfUrl} target="_blank" rel="noopener noreferrer">
-                  <Button size="sm" variant="outline" className="border-green-300 text-green-700 hover:bg-green-100">
-                    <ExternalLink className="h-3.5 w-3.5 mr-1.5" /> Open
+                  <Button size="sm" variant="outline" className="h-8 text-[12px] border-emerald-300 text-emerald-700 hover:bg-emerald-100 rounded-lg gap-1.5">
+                    <ExternalLink className="h-3.5 w-3.5" /> Open
                   </Button>
                 </a>
               </div>
@@ -441,18 +477,22 @@ export default function NewJob() {
         )}
       </div>
 
-      {/* Pending image previews */}
+      {/* ─── Pending image strip ─── */}
       {pendingImages.length > 0 && (
-        <div className="shrink-0 border-t bg-white px-3 pt-2 pb-1">
-          <div className="flex gap-2 overflow-x-auto max-w-3xl mx-auto">
+        <div className="shrink-0 bg-white border-t border-slate-200/80 px-3 pt-2 pb-1.5">
+          <div className="flex gap-2 overflow-x-auto max-w-3xl mx-auto scrollbar-none">
             {pendingImages.map((img) => (
-              <div key={img.id} className="relative shrink-0">
-                <img src={img.dataUri} alt="Pending" className="w-16 h-16 object-cover rounded-lg border border-slate-200" />
+              <div key={img.id} className="relative shrink-0 group">
+                <img
+                  src={img.dataUri}
+                  alt="Pending"
+                  className="w-14 h-14 object-cover rounded-lg border border-slate-200 shadow-sm"
+                />
                 <button
                   onClick={() => removePendingImage(img.id)}
-                  className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center shadow-sm hover:bg-red-600"
+                  className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-slate-700 text-white rounded-full flex items-center justify-center shadow-sm hover:bg-red-500 transition-colors"
                 >
-                  <X className="h-3 w-3" />
+                  <X className="h-2.5 w-2.5" />
                 </button>
               </div>
             ))}
@@ -460,27 +500,32 @@ export default function NewJob() {
         </div>
       )}
 
-      {/* Voice listening indicator */}
+      {/* ─── Voice listening bar ─── */}
       {voiceInput.state === "listening" && (
-        <div className="shrink-0 bg-red-50 border-t border-red-200 px-3 py-2">
-          <div className="flex items-center gap-2 max-w-3xl mx-auto">
+        <div className="shrink-0 bg-red-50/80 border-t border-red-200/60 px-3 py-2">
+          <div className="flex items-center gap-2.5 max-w-3xl mx-auto">
             <div className="relative flex items-center justify-center">
-              <div className="absolute w-6 h-6 bg-red-400 rounded-full animate-ping opacity-40" />
-              <Mic className="h-4 w-4 text-red-600 relative z-10" />
+              <div className="absolute w-5 h-5 bg-red-400 rounded-full animate-ping opacity-30" />
+              <Mic className="h-3.5 w-3.5 text-red-600 relative z-10" />
             </div>
-            <span className="text-sm text-red-700 font-medium">Listening...</span>
+            <span className="text-[12px] text-red-700 font-semibold">Listening...</span>
             {voiceInput.interimText && (
-              <span className="text-sm text-red-500 italic truncate flex-1">{voiceInput.interimText}</span>
+              <span className="text-[12px] text-red-500/80 italic truncate flex-1">{voiceInput.interimText}</span>
             )}
-            <Button variant="ghost" size="sm" className="text-red-600 hover:bg-red-100 h-7 px-2" onClick={voiceInput.stopListening}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-red-600 hover:bg-red-100 h-6 px-2 text-[11px] rounded-lg"
+              onClick={voiceInput.stopListening}
+            >
               Stop
             </Button>
           </div>
         </div>
       )}
 
-      {/* Input area */}
-      <div className="shrink-0 border-t bg-white p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+      {/* ─── Input area ─── */}
+      <div className="shrink-0 bg-white border-t border-slate-200/60 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-2px_12px_rgba(0,0,0,0.04)]">
         {/* Hidden file inputs */}
         <input
           ref={fileInputRef}
@@ -499,71 +544,71 @@ export default function NewJob() {
           onChange={(e) => { handleFileSelect(e.target.files); e.target.value = ""; }}
         />
 
-        <form
-          onSubmit={(e) => { e.preventDefault(); handleSend(input); }}
-          className="flex gap-1 items-end max-w-3xl mx-auto"
-        >
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="shrink-0 h-[38px] w-[38px] rounded-xl text-slate-500 hover:text-[#2B5797] hover:bg-blue-50"
-            onClick={() => cameraInputRef.current?.click()}
-            title="Take photo"
-            disabled={isLoading}
-          >
-            <Camera className="h-4.5 w-4.5" />
-          </Button>
+        <div className="max-w-3xl mx-auto">
+          <div className="flex items-end gap-1.5 bg-slate-50 rounded-2xl border border-slate-200 px-1.5 py-1.5 focus-within:border-[#4472C4]/50 focus-within:ring-2 focus-within:ring-[#2B5797]/10 transition-all">
+            {/* Attachment buttons */}
+            <div className="flex items-center shrink-0">
+              <button
+                type="button"
+                className="h-8 w-8 flex items-center justify-center rounded-xl text-slate-400 hover:text-[#2B5797] hover:bg-white transition-colors disabled:opacity-40"
+                onClick={() => cameraInputRef.current?.click()}
+                title="Take photo"
+                disabled={isLoading}
+              >
+                <Camera className="h-[18px] w-[18px]" />
+              </button>
+              <button
+                type="button"
+                className="h-8 w-8 flex items-center justify-center rounded-xl text-slate-400 hover:text-[#2B5797] hover:bg-white transition-colors disabled:opacity-40"
+                onClick={() => fileInputRef.current?.click()}
+                title="Attach photos"
+                disabled={isLoading}
+              >
+                <ImageIcon className="h-[18px] w-[18px]" />
+              </button>
+            </div>
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="shrink-0 h-[38px] w-[38px] rounded-xl text-slate-500 hover:text-[#2B5797] hover:bg-blue-50"
-            onClick={() => fileInputRef.current?.click()}
-            title="Attach photos"
-            disabled={isLoading}
-          >
-            <ImageIcon className="h-4.5 w-4.5" />
-          </Button>
+            {/* Textarea */}
+            <textarea
+              ref={textareaRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={pendingImages.length > 0 ? "Describe these photos..." : "Ask anything..."}
+              className="flex-1 bg-transparent border-0 outline-none resize-none text-[14px] text-slate-800 placeholder:text-slate-400 py-1.5 px-1 leading-relaxed max-h-[120px] min-h-[32px]"
+              rows={1}
+              style={{ height: "32px" }}
+            />
 
-          <Textarea
-            ref={textareaRef}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={pendingImages.length > 0 ? "Describe these photos..." : "Ask anything..."}
-            className="flex-1 max-h-24 resize-none min-h-[38px] rounded-xl border-slate-300 focus:border-[#4472C4] text-sm py-2"
-            rows={1}
-          />
+            {/* Right-side buttons */}
+            <div className="flex items-center shrink-0 gap-0.5">
+              {voiceInput.isSupported && (
+                <button
+                  type="button"
+                  className={`h-8 w-8 flex items-center justify-center rounded-xl transition-all ${
+                    voiceInput.state === "listening"
+                      ? "bg-red-100 text-red-500"
+                      : "text-slate-400 hover:text-[#2B5797] hover:bg-white"
+                  } disabled:opacity-40`}
+                  onClick={voiceInput.toggleListening}
+                  title={voiceInput.state === "listening" ? "Stop listening" : "Voice input"}
+                  disabled={isLoading}
+                >
+                  {voiceInput.state === "listening" ? <MicOff className="h-[18px] w-[18px]" /> : <Mic className="h-[18px] w-[18px]" />}
+                </button>
+              )}
 
-          {voiceInput.isSupported && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className={`shrink-0 h-[38px] w-[38px] rounded-xl transition-all ${
-                voiceInput.state === "listening"
-                  ? "bg-red-100 text-red-600 hover:bg-red-200"
-                  : "text-slate-500 hover:text-[#2B5797] hover:bg-blue-50"
-              }`}
-              onClick={voiceInput.toggleListening}
-              title={voiceInput.state === "listening" ? "Stop listening" : "Voice input"}
-              disabled={isLoading}
-            >
-              {voiceInput.state === "listening" ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
-            </Button>
-          )}
-
-          <Button
-            type="submit"
-            size="icon"
-            disabled={(!input.trim() && pendingImages.length === 0) || isLoading}
-            className="shrink-0 h-[38px] w-[38px] rounded-xl bg-[#2B5797] hover:bg-[#1e3f6e]"
-          >
-            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          </Button>
-        </form>
+              <button
+                type="button"
+                onClick={() => handleSend(input)}
+                disabled={(!input.trim() && pendingImages.length === 0) || isLoading}
+                className="h-8 w-8 flex items-center justify-center rounded-xl bg-[#2B5797] text-white hover:bg-[#1e3f6e] disabled:opacity-30 disabled:hover:bg-[#2B5797] transition-colors shadow-sm"
+              >
+                {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
