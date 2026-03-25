@@ -388,3 +388,6 @@
 - [x] Cohesive spacing, typography, and colors
 - [x] Mobile-optimized for field tech use on phones
 - [x] Overall premium feel without changing functionality
+
+## iPhone Safe Area Fix (Session 19)
+- [x] Fix chat input bar bottom padding for iPhone home indicator / rounded corners

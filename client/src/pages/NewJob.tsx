@@ -502,7 +502,7 @@ export default function NewJob() {
 
       {/* ─── Voice listening bar ─── */}
       {voiceInput.state === "listening" && (
-        <div className="shrink-0 bg-red-50/80 border-t border-red-200/60 px-3 py-2">
+        <div className="shrink-0 bg-red-50/80 border-t border-red-200/60 px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <div className="flex items-center gap-2.5 max-w-3xl mx-auto">
             <div className="relative flex items-center justify-center">
               <div className="absolute w-5 h-5 bg-red-400 rounded-full animate-ping opacity-30" />
@@ -525,7 +525,7 @@ export default function NewJob() {
       )}
 
       {/* ─── Input area ─── */}
-      <div className="shrink-0 bg-white border-t border-slate-200/60 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-2px_12px_rgba(0,0,0,0.04)]">
+      <div className="shrink-0 bg-white border-t border-slate-200/60 px-3 pt-2 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)+0.25rem))] shadow-[0_-2px_12px_rgba(0,0,0,0.04)]">
         {/* Hidden file inputs */}
         <input
           ref={fileInputRef}
