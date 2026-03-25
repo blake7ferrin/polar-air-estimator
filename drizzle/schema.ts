@@ -175,7 +175,7 @@ export const documents = mysqlTable("documents", {
 
   // Which estimate this document belongs to
   estimateId: varchar("estimateId", { length: 32 }).notNull(), // shareId of the estimate
-  estimateType: mysqlEnum("estimateType", ["install", "repair", "duct_cleaning", "inspection"]).notNull(),
+  estimateType: mysqlEnum("estimateType", ["install", "repair", "duct_cleaning", "inspection", "replacement", "hail_damage", "new_construction"]).notNull(),
 
   // Customer name for display (denormalized for quick listing)
   customerName: varchar("customerName", { length: 255 }),
@@ -191,6 +191,36 @@ export const documents = mysqlTable("documents", {
 
 export type Document = typeof documents.$inferSelect;
 export type InsertDocument = typeof documents.$inferInsert;
+
+// ============ Document Drafts (Document Generator) ============
+export const docDrafts = mysqlTable("doc_drafts", {
+  id: int("id").autoincrement().primaryKey(),
+  shareId: varchar("shareId", { length: 32 }).notNull().unique(),
+  userId: int("userId"),
+
+  // Document type
+  docType: mysqlEnum("docType", ["replacement", "duct_cleaning", "hail_damage", "new_construction"]).notNull(),
+
+  // Customer info (common to all types)
+  customerName: varchar("customerName", { length: 255 }),
+  customerAddress: text("customerAddress"),
+  customerPhone: varchar("customerPhone", { length: 32 }),
+  customerEmail: varchar("customerEmail", { length: 320 }),
+
+  // Document-specific data stored as JSON
+  formData: json("formData"),
+
+  // Status & output
+  status: varchar("status", { length: 32 }).default("draft"),
+  pdfUrl: text("pdfUrl"),
+  label: varchar("label", { length: 255 }),
+
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type DocDraft = typeof docDrafts.$inferSelect;
+export type InsertDocDraft = typeof docDrafts.$inferInsert;
 
 // ============ Chat Messages (AI Assistant) ============
 export const chatMessages = mysqlTable("chat_messages", {

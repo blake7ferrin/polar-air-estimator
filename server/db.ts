@@ -1,7 +1,7 @@
 import { eq, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { createPool } from "mysql2";
-import { InsertUser, users, estimates, type InsertEstimate, inspectionReports, type InsertInspectionReport, ductCleaningEstimates, type InsertDuctCleaningEstimate, documents, type InsertDocument } from "../drizzle/schema";
+import { InsertUser, users, estimates, type InsertEstimate, inspectionReports, type InsertInspectionReport, ductCleaningEstimates, type InsertDuctCleaningEstimate, documents, type InsertDocument, docDrafts, type InsertDocDraft } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -331,4 +331,34 @@ export async function updateBlueprintTile(id: number, data: Partial<InsertBluepr
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   await db.update(blueprintTiles).set(data).where(eq(blueprintTiles.id, id));
+}
+
+
+// ============ Document Drafts ============
+export async function createDocDraft(data: InsertDocDraft) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.insert(docDrafts).values(data);
+  return data;
+}
+export async function getDocDraftByShareId(shareId: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const rows = await db.select().from(docDrafts).where(eq(docDrafts.shareId, shareId));
+  return rows[0] || null;
+}
+export async function getAllDocDrafts() {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(docDrafts).orderBy(desc(docDrafts.updatedAt));
+}
+export async function updateDocDraft(id: number, data: Partial<InsertDocDraft>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(docDrafts).set(data).where(eq(docDrafts.id, id));
+}
+export async function deleteDocDraft(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.delete(docDrafts).where(eq(docDrafts.id, id));
 }

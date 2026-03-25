@@ -12,6 +12,7 @@ import DocumentsPage from "./pages/DocumentsPage";
 import CustomersPage from "./pages/CustomersPage";
 import PricebookPage from "./pages/PricebookPage";
 import SettingsPage from "./pages/SettingsPage";
+import DocumentGenerator from "./pages/DocumentGenerator";
 
 // Existing view pages (still needed for direct links / share URLs)
 import EstimateView from "./pages/EstimateView";
@@ -38,6 +39,9 @@ function AppRoutes() {
       </Route>
       <Route path="/settings">
         <AppLayout><SettingsPage /></AppLayout>
+      </Route>
+      <Route path="/generate">
+        <AppLayout><DocumentGenerator /></AppLayout>
       </Route>
 
       {/* Shareable view pages (no sidebar — standalone for customer links) */}

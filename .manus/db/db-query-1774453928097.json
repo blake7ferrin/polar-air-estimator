@@ -1,0 +1,9 @@
+{
+  "query": "ALTER TABLE `documents` MODIFY COLUMN `estimateType` enum('install','repair','duct_cleaning','inspection','replacement','hail_damage','new_construction') NOT NULL;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 3SD9BVFUB78siCC.5a5be016aa90 --database WSU5bBXxu8vE4M4CTxS7TM --execute ALTER TABLE `documents` MODIFY COLUMN `estimateType` enum('install','repair','duct_cleaning','inspection','replacement','hail_damage','new_construction') NOT NULL;",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 296
+}

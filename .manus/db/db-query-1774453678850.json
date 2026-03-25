@@ -1,0 +1,9 @@
+{
+  "query": "CREATE TABLE IF NOT EXISTS `doc_drafts` (\n  `id` int AUTO_INCREMENT NOT NULL,\n  `shareId` varchar(32) NOT NULL,\n  `userId` int,\n  `docType` enum('replacement','duct_cleaning','hail_damage','new_construction') NOT NULL,\n  `customerName` varchar(255),\n  `customerAddress` text,\n  `customerPhone` varchar(32),\n  `customerEmail` varchar(320),\n  `formData` json,\n  `status` varchar(32) DEFAULT 'draft',\n  `pdfUrl` text,\n  `label` varchar(255),\n  `createdAt` timestamp NOT NULL DEFAULT (now()),\n  `updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,\n  CONSTRAINT `doc_drafts_id` PRIMARY KEY(`id`),\n  CONSTRAINT `doc_drafts_shareId_unique` UNIQUE(`shareId`)\n);",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 3SD9BVFUB78siCC.5a5be016aa90 --database WSU5bBXxu8vE4M4CTxS7TM --execute CREATE TABLE IF NOT EXISTS `doc_drafts` (\n  `id` int AUTO_INCREMENT NOT NULL,\n  `shareId` varchar(32) NOT NULL,\n  `userId` int,\n  `docType` enum('replacement','duct_cleaning','hail_damage','new_construction') NOT NULL,\n  `customerName` varchar(255),\n  `customerAddress` text,\n  `customerPhone` varchar(32),\n  `customerEmail` varchar(320),\n  `formData` json,\n  `status` varchar(32) DEFAULT 'draft',\n  `pdfUrl` text,\n  `label` varchar(255),\n  `createdAt` timestamp NOT NULL DEFAULT (now()),\n  `updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,\n  CONSTRAINT `doc_drafts_id` PRIMARY KEY(`id`),\n  CONSTRAINT `doc_drafts_shareId_unique` UNIQUE(`shareId`)\n);",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 452
+}

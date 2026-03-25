@@ -391,3 +391,20 @@
 
 ## iPhone Safe Area Fix (Session 19)
 - [x] Fix chat input bar bottom padding for iPhone home indicator / rounded corners
+
+## Document Generation System (Session 20)
+- [x] Database schema for document drafts (all 4 types)
+- [x] Shared PDF template engine with Polar Air branding
+- [x] Replacement Estimate: smart form with pricebook integration
+- [x] Replacement Estimate: PDF template (Good/Better/Best, discounts, tax credits)
+- [x] Duct Cleaning Estimate: smart form with tiered options
+- [x] Duct Cleaning Estimate: PDF template (Basic/Standard/Premium cards)
+- [x] Hail Damage Inspection: smart form with equipment and findings
+- [x] Hail Damage Inspection: PDF template (findings, measurements, recommendations)
+- [x] New Construction Bid: smart form with scope sections
+- [x] New Construction Bid: PDF template (rough-in, trim-out, startup)
+- [x] Document type selector page
+- [x] tRPC procedures for CRUD, PDF generation, draft management
+- [x] Navigation integration (Documents section in sidebar)
+- [x] Draft save/load functionality
+- [x] PDF export/download

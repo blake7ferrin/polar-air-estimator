@@ -9,6 +9,7 @@ import {
   Menu,
   X,
   Sparkles,
+  FilePlus2,
 } from "lucide-react";
 import { LOGO_WHITE } from "../../../shared/logos";
 
@@ -17,6 +18,7 @@ const NAV_ITEMS = [
   { path: "/documents", icon: FileText, label: "Documents", description: "All PDFs & estimates" },
   { path: "/customers", icon: Users, label: "Customers", description: "HCP customer list" },
   { path: "/pricebook", icon: BookOpen, label: "Pricebook", description: "Search items & pricing" },
+  { path: "/generate", icon: FilePlus2, label: "Create Document", description: "Estimates, bids & reports" },
   { path: "/settings", icon: Settings, label: "Settings", description: "HCP & preferences" },
 ];
 

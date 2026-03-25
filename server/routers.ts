@@ -27,6 +27,8 @@ import { getEquipmentDescription } from "../shared/equipmentDescriptions";
 import * as hcp from "./housecallpro";
 import { runChatAgent } from "./chatAgent";
 import { createChatMessage, getChatMessagesBySession, deleteChatSession } from "./db";
+import { createDocDraft, getDocDraftByShareId, getAllDocDrafts, updateDocDraft, deleteDocDraft } from "./db";
+import { generateReplacementPdfHtml, generateDuctCleaningEstimatePdfHtml, generateHailDamagePdfHtml, generateNewConstructionPdfHtml } from "./docPdfTemplates";
 import { runBlueprintAnalysis } from "./blueprintAnalyzer";
 import { createBlueprintAnalysis, getBlueprintAnalysisByShareId, getAllBlueprintAnalyses, deleteBlueprintAnalysis, getBlueprintTilesByAnalysisId, updateBlueprintAnalysis } from "./db";
 
@@ -1784,6 +1786,129 @@ ${catalogText}`;
       .mutation(async ({ input }) => {
         await deleteChatSession(input.sessionId).catch(() => {});
         return { success: true };
+      }),
+  }),
+
+  // ============ Document Generator ============
+  docDrafts: router({
+    list: publicProcedure.query(async () => {
+      return getAllDocDrafts();
+    }),
+
+    get: publicProcedure
+      .input(z.object({ shareId: z.string() }))
+      .query(async ({ input }) => {
+        const draft = await getDocDraftByShareId(input.shareId);
+        if (!draft) throw new Error("Document draft not found");
+        return draft;
+      }),
+
+    create: publicProcedure
+      .input(z.object({
+        docType: z.enum(["replacement", "duct_cleaning", "hail_damage", "new_construction"]),
+        customerName: z.string().optional(),
+        customerAddress: z.string().optional(),
+        customerPhone: z.string().optional(),
+        customerEmail: z.string().optional(),
+        formData: z.any(),
+        label: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const shareId = nanoid(12);
+        await createDocDraft({
+          shareId,
+          docType: input.docType,
+          customerName: input.customerName || null,
+          customerAddress: input.customerAddress || null,
+          customerPhone: input.customerPhone || null,
+          customerEmail: input.customerEmail || null,
+          formData: input.formData,
+          label: input.label || null,
+          status: "draft",
+        });
+        return { shareId };
+      }),
+
+    update: publicProcedure
+      .input(z.object({
+        shareId: z.string(),
+        customerName: z.string().optional(),
+        customerAddress: z.string().optional(),
+        customerPhone: z.string().optional(),
+        customerEmail: z.string().optional(),
+        formData: z.any().optional(),
+        label: z.string().optional(),
+        status: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const draft = await getDocDraftByShareId(input.shareId);
+        if (!draft) throw new Error("Document draft not found");
+        const { shareId, ...updates } = input;
+        const cleanUpdates: Record<string, any> = {};
+        for (const [k, v] of Object.entries(updates)) {
+          if (v !== undefined) cleanUpdates[k] = v;
+        }
+        await updateDocDraft(draft.id, cleanUpdates);
+        return { success: true };
+      }),
+
+    delete: publicProcedure
+      .input(z.object({ shareId: z.string() }))
+      .mutation(async ({ input }) => {
+        const draft = await getDocDraftByShareId(input.shareId);
+        if (!draft) throw new Error("Document draft not found");
+        await deleteDocDraft(draft.id);
+        return { success: true };
+      }),
+
+    generatePdf: publicProcedure
+      .input(z.object({ shareId: z.string() }))
+      .mutation(async ({ input }) => {
+        const draft = await getDocDraftByShareId(input.shareId);
+        if (!draft) throw new Error("Document draft not found");
+        const fd = draft.formData as any;
+        const common = {
+          customerName: draft.customerName,
+          customerAddress: draft.customerAddress,
+          customerPhone: draft.customerPhone,
+          customerEmail: draft.customerEmail,
+          formData: fd,
+          createdAt: draft.createdAt,
+        };
+        let html: string;
+        let labelPrefix: string;
+        switch (draft.docType) {
+          case "replacement":
+            html = generateReplacementPdfHtml(common);
+            labelPrefix = "Replacement Estimate";
+            break;
+          case "duct_cleaning":
+            html = generateDuctCleaningEstimatePdfHtml(common);
+            labelPrefix = "Duct Cleaning Estimate";
+            break;
+          case "hail_damage":
+            html = generateHailDamagePdfHtml(common);
+            labelPrefix = "Hail Damage Inspection";
+            break;
+          case "new_construction":
+            html = generateNewConstructionPdfHtml(common);
+            labelPrefix = "New Construction Bid";
+            break;
+          default:
+            throw new Error("Unknown document type");
+        }
+        const fileKey = `doc-gen/${draft.shareId}-${Date.now()}.html`;
+        const { url } = await storagePut(fileKey, html, "text/html");
+        await updateDocDraft(draft.id, { pdfUrl: url, status: "generated" });
+        // Also create a document record for the Documents page
+        await createDocument({
+          estimateId: draft.shareId,
+          estimateType: draft.docType,
+          customerName: draft.customerName || undefined,
+          pdfUrl: url,
+          label: `${labelPrefix} — ${draft.customerName || "Customer"}`,
+        });
+        return { url };
       }),
   }),
 });
