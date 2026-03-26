@@ -14,7 +14,7 @@ import {
   FileText, Phone, ClipboardCheck, Minus, Plus, Package, Wrench,
   DollarSign, Info
 } from "lucide-react";
-import GlacierIcon from "@/components/GlacierIcon";
+import { LARRY_AVATAR } from "../../../shared/larry";
 import CustomerInfoScanner, { type ScannedCustomerInfo } from "@/components/CustomerInfoScanner";
 import HCPCustomerLookup from "@/components/HCPCustomerLookup";
 import { LOGO_WHITE } from "../../../shared/logos";
@@ -476,7 +476,7 @@ export default function DuctCleaningEstimate() {
                           <span className="text-sm font-bold">{pkg.name}</span>
                           {"recommended" in pkg && pkg.recommended && (
                             <span className="text-[10px] bg-[#2B5797] text-white px-1.5 py-0.5 rounded-full font-bold flex items-center gap-0.5">
-                              <GlacierIcon size={10} rounded="none" className="opacity-90" /> {pkg.badge}
+                              <img src={LARRY_AVATAR} alt="Larry" className="w-2.5 h-2.5 rounded-full object-cover" /> {pkg.badge}
                             </span>
                           )}
                           {(!("recommended" in pkg) || !pkg.recommended) && pkg.badge && (

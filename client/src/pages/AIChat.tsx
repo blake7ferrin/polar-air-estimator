@@ -27,7 +27,7 @@ import { toast } from "sonner";
 import { LOGO_WHITE } from "../../../shared/logos";
 import { nanoid } from "nanoid";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
-import GlacierIcon from "@/components/GlacierIcon";
+import { LARRY_AVATAR, LARRY_FULL, LARRY_THINKING } from "../../../shared/larry";
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -70,7 +70,7 @@ const SUGGESTED_PROMPTS = [
       "I need a custom estimate for a ductwork remodel — all flex, 8 runs with register boxes, for John Smith at 123 Main St, Phoenix AZ. What's a good price and can you build me something professional?",
   },
   {
-    icon: <GlacierIcon size={16} rounded="sm" />,
+    icon: <img src={LARRY_AVATAR} alt="Larry" className="w-4 h-4 rounded-full object-cover" />,
     label: "Pricing help",
     prompt:
       "How does the pricing formula work? Walk me through a 3-ton gas split install calculation.",
@@ -305,10 +305,10 @@ export default function AIChat() {
         <img src={LOGO_WHITE} alt="Polar Air" className="h-7" />
         <div className="flex-1">
           <h1 className="text-base font-semibold leading-tight">
-            AI Assistant
+            Larry
           </h1>
           <p className="text-xs text-blue-200 leading-tight">
-            Pricebook, estimates, photos, voice
+            Your AI field assistant
           </p>
         </div>
         <Button
@@ -327,12 +327,12 @@ export default function AIChat() {
         {messages.length === 0 ? (
           <div className="flex flex-col h-full overflow-auto">
             <div className="flex-1 flex flex-col items-center justify-center px-4 py-6">
-              <GlacierIcon size={64} rounded="xl" className="mb-4 shadow-md" />
+              <img src={LARRY_FULL} alt="Larry" className="h-[200px] w-auto object-contain mb-4 drop-shadow-lg" />
               <h2 className="text-lg font-semibold text-slate-800 mb-1">
-                Polar Air AI Assistant
+                Hey, I'm Larry!
               </h2>
               <p className="text-sm text-slate-500 text-center max-w-sm mb-6">
-                Ask anything, snap a photo of a data plate, or use voice to talk
+                Ask me anything, snap a photo of a data plate, or use voice to talk
                 hands-free.
               </p>
 
@@ -366,7 +366,7 @@ export default function AIChat() {
                   }`}
                 >
                   {msg.role === "assistant" && (
-                    <GlacierIcon size={32} rounded="full" className="shrink-0 mt-1 shadow-sm" />
+                    <img src={LARRY_AVATAR} alt="Larry" className="w-8 h-8 rounded-full object-cover shrink-0 mt-1 shadow-sm ring-1 ring-slate-200" />
                   )}
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-2.5 ${
@@ -416,14 +416,14 @@ export default function AIChat() {
               {/* Loading indicator */}
               {isLoading && (
                 <div className="flex gap-2.5 justify-start">
-                  <GlacierIcon size={32} rounded="full" className="shrink-0 mt-1 shadow-sm" />
+                  <img src={LARRY_THINKING} alt="Larry thinking" className="w-8 h-8 rounded-full object-cover shrink-0 mt-1 shadow-sm ring-1 ring-slate-200" />
                   <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-md px-4 py-3 shadow-sm">
                     <div className="flex items-center gap-2 text-sm text-slate-500">
                       <Loader2 className="h-4 w-4 animate-spin" />
                       <span>
                         {uploadingCount > 0
                           ? `Uploading ${uploadingCount} image${uploadingCount > 1 ? "s" : ""}...`
-                          : "Thinking..."}
+                          : "Larry is thinking..."}
                       </span>
                     </div>
                   </div>
@@ -584,7 +584,7 @@ export default function AIChat() {
             placeholder={
               pendingImages.length > 0
                 ? "Describe these photos..."
-                : "Ask anything..."
+                : "Ask Larry anything..."
             }
             className="flex-1 max-h-24 resize-none min-h-[38px] rounded-xl border-slate-300 focus:border-[#4472C4] text-sm py-2"
             rows={1}

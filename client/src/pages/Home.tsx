@@ -10,7 +10,7 @@ import {
   TrendingUp, TrendingDown, BarChart3,
   ChevronRight, ArrowUpRight, FileText,
 } from "lucide-react";
-import GlacierIcon from "@/components/GlacierIcon";
+import { LARRY_AVATAR } from "../../../shared/larry";
 import { LOGO_WHITE } from "../../../shared/logos";
 
 const fmt = (n: number) => {
@@ -69,15 +69,15 @@ export default function Home() {
       </header>
 
       <main className="container py-4 flex-1 max-w-lg mx-auto space-y-4">
-        {/* AI Assistant Card */}
+        {/* Larry Card */}
         <Card
           className="cursor-pointer bg-gradient-to-r from-[#2B5797] to-[#4472C4] border-0 hover:shadow-lg transition-all group"
           onClick={() => navigate("/ai-chat")}
         >
           <CardContent className="p-4 flex items-center gap-3">
-            <GlacierIcon size={44} rounded="full" className="shrink-0 group-hover:scale-110 transition-transform" />
+            <img src={LARRY_AVATAR} alt="Larry" className="w-11 h-11 rounded-full object-cover shrink-0 group-hover:scale-110 transition-transform ring-2 ring-white/30" />
             <div className="flex-1 min-w-0">
-              <h3 className="font-bold text-sm text-white">AI Assistant</h3>
+              <h3 className="font-bold text-sm text-white">Ask Larry</h3>
               <p className="text-[11px] text-blue-200 leading-tight mt-0.5">
                 Snap a data plate, search pricebook, build custom PDFs, voice commands
               </p>

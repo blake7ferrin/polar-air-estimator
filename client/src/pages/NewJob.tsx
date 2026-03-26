@@ -29,7 +29,7 @@ import { nanoid } from "nanoid";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { useConversations } from "@/hooks/useConversations";
 import ConversationSidebar from "@/components/ConversationSidebar";
-import GlacierIcon from "@/components/GlacierIcon";
+import { LARRY_AVATAR, LARRY_FULL, LARRY_THINKING } from "../../../shared/larry";
 import type { StoredMessage, FileAttachment } from "@/lib/conversationDB";
 
 /* ─── Types ─── */
@@ -440,11 +440,11 @@ export default function NewJob() {
               )}
             </button>
 
-            {/* AI icon + title */}
-            <GlacierIcon size={26} rounded="full" className="shadow-sm shrink-0" />
+            {/* Larry avatar + title */}
+            <img src={LARRY_AVATAR} alt="Larry" className="w-[28px] h-[28px] rounded-full object-cover shadow-sm shrink-0 ring-1 ring-slate-200" />
             <div className="flex-1 min-w-0">
-              <h1 className="text-[13px] font-semibold text-slate-800 leading-tight">AI Job Assistant</h1>
-              <p className="text-[10px] text-slate-400 leading-tight">Photos, voice, pricebook, estimates</p>
+              <h1 className="text-[13px] font-semibold text-slate-800 leading-tight">Larry</h1>
+              <p className="text-[10px] text-slate-400 leading-tight">Your AI field assistant</p>
             </div>
 
             {/* New Chat button */}
@@ -465,7 +465,7 @@ export default function NewJob() {
           {messages.length === 0 ? (
             /* Empty state */
             <div className="flex flex-col items-center justify-center h-full px-4 py-8">
-              <GlacierIcon size={56} rounded="xl" className="mb-4 shadow-lg shadow-[#2B5797]/20" />
+              <img src={LARRY_FULL} alt="Larry" className="h-[220px] w-auto object-contain mb-4 drop-shadow-lg" />
               <h2 className="text-[17px] font-bold text-slate-800 mb-1 tracking-tight">What are we working on?</h2>
               <p className="text-[13px] text-slate-400 mb-5 text-center max-w-[260px] leading-relaxed">
                 Pick a job type or just start talking. Drop photos anytime.
@@ -511,7 +511,7 @@ export default function NewJob() {
               {messages.map((msg, idx) => (
                 <div key={idx} className={`flex gap-2 ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
                   {msg.role === "assistant" && (
-                    <GlacierIcon size={28} rounded="full" className="shrink-0 mt-0.5 shadow-sm" />
+                    <img src={LARRY_AVATAR} alt="Larry" className="w-7 h-7 rounded-full object-cover shrink-0 mt-0.5 shadow-sm ring-1 ring-slate-200" />
                   )}
 
                   <div className={`max-w-[82%] sm:max-w-[75%] ${
@@ -591,7 +591,7 @@ export default function NewJob() {
               {/* Loading indicator */}
               {isLoading && (
                 <div className="flex gap-2 justify-start">
-                  <GlacierIcon size={28} rounded="full" className="shrink-0 mt-0.5 shadow-sm" />
+                  <img src={LARRY_THINKING} alt="Larry thinking" className="w-7 h-7 rounded-full object-cover shrink-0 mt-0.5 shadow-sm ring-1 ring-slate-200" />
                   <div className="bg-white border border-slate-100 rounded-2xl rounded-bl-lg px-4 py-3 shadow-sm">
                     <div className="flex items-center gap-2.5">
                       {uploadingCount > 0 ? (
@@ -608,7 +608,7 @@ export default function NewJob() {
                             <span className="w-1.5 h-1.5 rounded-full bg-[#2B5797] animate-bounce" style={{ animationDelay: "150ms" }} />
                             <span className="w-1.5 h-1.5 rounded-full bg-[#2B5797] animate-bounce" style={{ animationDelay: "300ms" }} />
                           </div>
-                          <span className="text-[13px] text-slate-400">Thinking...</span>
+                          <span className="text-[13px] text-slate-400">Larry is thinking...</span>
                         </>
                       )}
                     </div>
@@ -743,7 +743,7 @@ export default function NewJob() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder={pendingFiles.length > 0 ? "Describe these files..." : "Ask anything..."}
+                placeholder={pendingFiles.length > 0 ? "Describe these files..." : "Ask Larry anything..."}
                 className="flex-1 bg-transparent border-0 outline-none resize-none text-[14px] text-slate-800 placeholder:text-slate-400 py-1.5 px-1 leading-relaxed max-h-[120px] min-h-[32px]"
                 rows={1}
                 style={{ height: "32px" }}

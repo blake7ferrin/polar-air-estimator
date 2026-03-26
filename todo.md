@@ -456,3 +456,23 @@
 - [x] Add persistent sidebar toggle on desktop (always-visible left panel or labeled button)
 - [x] Make chat history prominent on mobile (labeled tab/button, easy to tap)
 - [x] Show conversation count badge on the history button
+
+## Larry Mascot Integration (Session 25)
+- [x] Upload all 5 Larry images to CDN
+- [x] Create shared/larry.ts constants file
+- [x] Replace GlacierIcon chat avatar with Larry avatar in NewJob.tsx
+- [x] Replace empty state hero with Larry full-body in NewJob.tsx
+- [x] Add Larry thinking image for loading/thinking states in NewJob.tsx
+- [x] Replace icons in AIChat.tsx with Larry images
+- [x] Replace icons in Home.tsx with Larry images
+- [x] Replace icons in AppLayout.tsx sidebar with Larry avatar
+- [x] Replace icons in AIRepairEstimate.tsx with Larry images
+- [x] Replace icons in NewInspection.tsx with Larry images
+- [x] Replace icons in InspectionView.tsx with Larry images
+- [x] Replace icons in DuctCleaningEstimate.tsx with Larry images
+- [x] Replace icons in DuctCleaningView.tsx with Larry images
+- [x] Replace icons in RepairPathSelection.tsx with Larry images
+- [x] Rename "AI Assistant" / "AI Job Assistant" to "Larry" throughout
+- [x] Update loading text to "Larry is thinking..." style
+- [x] Update placeholder text to "Ask Larry..." style
+- [x] Remove GlacierIcon component (no longer needed — kept as unused file)

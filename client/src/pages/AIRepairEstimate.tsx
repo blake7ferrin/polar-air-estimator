@@ -12,7 +12,7 @@ import {
   CheckCircle2, Plus, Minus, X, Trash2, FileText,
   AlertCircle, ChevronDown, ChevronUp, Edit3, ImagePlus
 } from "lucide-react";
-import GlacierIcon from "@/components/GlacierIcon";
+import { LARRY_AVATAR, LARRY_THINKING, LARRY_ESTIMATE } from "../../../shared/larry";
 import CustomerInfoScanner, { type ScannedCustomerInfo } from "@/components/CustomerInfoScanner";
 import HCPCustomerLookup from "@/components/HCPCustomerLookup";
 import { LOGO_WHITE } from "../../../shared/logos";
@@ -260,8 +260,8 @@ export default function AIRepairEstimate() {
             <span className="text-[10px] opacity-70">Smart Diagnostic Quote Builder</span>
           </div>
           <div className="ml-auto flex items-center gap-1.5">
-            <GlacierIcon size={20} rounded="md" />
-            <span className="text-xs text-blue-200 font-medium">AI-Powered</span>
+            <img src={LARRY_AVATAR} alt="Larry" className="w-5 h-5 rounded-full object-cover ring-1 ring-white/30" />
+            <span className="text-xs text-blue-200 font-medium">Larry</span>
           </div>
         </div>
         {/* Step progress */}
@@ -476,7 +476,7 @@ export default function AIRepairEstimate() {
                 className="flex-1 bg-gradient-to-r from-[#2B5797] to-[#4472C4] hover:from-[#1e3f6e] hover:to-[#2B5797] text-white font-semibold"
                 onClick={handleAnalyze}
               >
-                <GlacierIcon size={16} rounded="sm" className="mr-2" /> Generate AI Estimate
+                <img src={LARRY_ESTIMATE} alt="Larry" className="w-4 h-4 rounded-full object-cover mr-2" /> Generate Estimate with Larry
               </Button>
             </div>
           </>
@@ -486,13 +486,11 @@ export default function AIRepairEstimate() {
         {step === "analyzing" && (
           <div className="flex flex-col items-center justify-center py-16 gap-6">
             <div className="relative">
-              <div className="w-20 h-20 rounded-full bg-[#2B5797]/10 flex items-center justify-center">
-                <Wrench className="h-10 w-10 text-[#2B5797]" />
-              </div>
+              <img src={LARRY_THINKING} alt="Larry thinking" className="w-20 h-20 rounded-full object-cover shadow-lg ring-2 ring-[#2B5797]/20" />
               <div className="absolute inset-0 rounded-full border-4 border-[#2B5797]/20 border-t-[#2B5797] animate-spin" />
             </div>
             <div className="text-center space-y-1">
-              <p className="font-bold text-[#2B5797] text-lg">AI Analyzing...</p>
+              <p className="font-bold text-[#2B5797] text-lg">Larry is analyzing...</p>
               <p className="text-sm text-muted-foreground">Reviewing photos and notes</p>
               <p className="text-xs text-muted-foreground">Generating Good / Better / Best repair options</p>
             </div>

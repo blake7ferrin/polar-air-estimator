@@ -9,7 +9,7 @@ import {
   Pencil, X, Save, ShieldAlert, Eye, ChevronDown, ChevronUp,
   Hammer, TrendingUp
 } from "lucide-react";
-import GlacierIcon from "@/components/GlacierIcon";
+import { LARRY_AVATAR } from "../../../shared/larry";
 import { toast } from "sonner";
 
 import { LOGO_WHITE } from "../../../shared/logos";
@@ -273,7 +273,7 @@ export default function InspectionView() {
           <Card className="border-[#2B5797] border-2">
             <CardContent className="p-4">
               <h3 className="text-sm font-bold text-[#2B5797] mb-2 flex items-center gap-2">
-                <GlacierIcon size={16} rounded="sm" /> Overall Assessment
+                <img src={LARRY_AVATAR} alt="Larry" className="w-4 h-4 rounded-full object-cover" /> Larry's Overall Assessment
               </h3>
               <p className="text-xs text-gray-700 leading-relaxed whitespace-pre-wrap">{enrichedAnalysis.overallAssessment}</p>
             </CardContent>
@@ -439,7 +439,7 @@ export default function InspectionView() {
           <Card className="border-[#2B5797]/20">
             <CardContent className="p-4">
               <h3 className="text-sm font-bold text-[#2B5797] mb-2 flex items-center gap-2">
-                <GlacierIcon size={16} rounded="sm" /> Performance Analysis
+                <img src={LARRY_AVATAR} alt="Larry" className="w-4 h-4 rounded-full object-cover" /> Larry's Performance Analysis
               </h3>
               <p className="text-xs text-gray-700 leading-relaxed whitespace-pre-wrap">{enrichedAnalysis.performanceAnalysis}</p>
             </CardContent>

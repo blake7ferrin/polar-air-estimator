@@ -11,7 +11,7 @@ import {
   FilePlus2,
   Wind,
 } from "lucide-react";
-import GlacierIcon from "./GlacierIcon";
+import { LARRY_AVATAR } from "../../../shared/larry";
 import { LOGO_WHITE } from "../../../shared/logos";
 
 const NAV_ITEMS = [
@@ -112,8 +112,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         {/* Footer */}
         <div className="px-4 py-3 border-t border-white/6">
           <div className="flex items-center gap-1.5 text-blue-300/40 text-[10px]">
-            <GlacierIcon size={14} rounded="sm" className="opacity-60" />
-            <span>AI-powered HVAC tools</span>
+            <img src={LARRY_AVATAR} alt="Larry" className="w-3.5 h-3.5 rounded-full object-cover opacity-60" />
+            <span>Powered by Larry</span>
           </div>
         </div>
       </aside>

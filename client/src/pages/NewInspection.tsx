@@ -13,7 +13,7 @@ import {
   Shield, Star, User, MapPin, Phone, Mail, Home as HomeIcon,
   Wrench, Eye, FileText
 } from "lucide-react";
-import GlacierIcon from "@/components/GlacierIcon";
+import { LARRY_AVATAR, LARRY_THINKING } from "../../../shared/larry";
 
 import { LOGO_WHITE } from "../../../shared/logos";
 import HCPCustomerLookup from "@/components/HCPCustomerLookup";
@@ -460,7 +460,7 @@ export default function NewInspection() {
               {analyzing ? (
                 <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Analyzing {photos.length} photos...</>
               ) : (
-                <><GlacierIcon size={16} rounded="sm" className="mr-2" /> Analyze Photos with AI</>
+                <><img src={LARRY_THINKING} alt="Larry" className="w-4 h-4 rounded-full object-cover mr-2" /> Larry, Analyze Photos</>
               )}
             </Button>
 
@@ -470,7 +470,7 @@ export default function NewInspection() {
                 <CardContent className="p-4 space-y-3">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="h-5 w-5 text-green-600" />
-                    <span className="font-semibold text-green-700 text-sm">AI Analysis Complete</span>
+                    <span className="font-semibold text-green-700 text-sm">Larry's Analysis Complete</span>
                   </div>
 
                   {aiAnalysisResult.observations?.length > 0 && (
@@ -676,7 +676,7 @@ export default function NewInspection() {
               {generatingAnalysis ? (
                 <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Generating Analysis...</>
               ) : (
-                <><GlacierIcon size={16} rounded="sm" className="mr-2" /> Generate AI Analysis & Recommendations</>
+                <><img src={LARRY_THINKING} alt="Larry" className="w-4 h-4 rounded-full object-cover mr-2" /> Larry, Generate Analysis</>
               )}
             </Button>
 
@@ -692,8 +692,8 @@ export default function NewInspection() {
                 <Card className="border-[#2B5797]/20">
                   <CardContent className="p-4 space-y-3">
                     <div className="flex items-center gap-2 mb-1">
-                      <GlacierIcon size={16} rounded="sm" />
-                      <span className="text-xs font-bold text-[#2B5797]">AI-Generated Report Preview</span>
+                      <img src={LARRY_AVATAR} alt="Larry" className="w-4 h-4 rounded-full object-cover" />
+                      <span className="text-xs font-bold text-[#2B5797]">Larry's Report Preview</span>
                     </div>
                     {enrichedAnalysis?.overallAssessment && (
                       <div className="bg-[#E8EFF7] rounded-lg p-3">
@@ -823,7 +823,7 @@ export default function NewInspection() {
                 <Card className="border-[#2B5797]/20">
                   <CardContent className="p-4">
                     <h3 className="text-sm font-bold text-[#2B5797] mb-2 flex items-center gap-2">
-                      <GlacierIcon size={16} rounded="sm" /> AI Analysis
+                      <img src={LARRY_AVATAR} alt="Larry" className="w-4 h-4 rounded-full object-cover" /> Larry's Analysis
                     </h3>
                     <p className="text-xs text-muted-foreground leading-relaxed">{previewText.substring(0, 300)}...</p>
                     {enriched?.physicalObservations?.length > 0 && (
