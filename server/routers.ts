@@ -1781,6 +1781,24 @@ ${catalogText}`;
         return { url };
       }),
 
+    uploadFile: publicProcedure
+      .input(z.object({
+        fileData: z.string(), // base64 data URI or raw base64
+        mimeType: z.string(),
+        fileName: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        let base64 = input.fileData;
+        if (base64.startsWith("data:")) {
+          base64 = base64.split(",")[1] || base64;
+        }
+        const buffer = Buffer.from(base64, "base64");
+        const ext = input.fileName.split(".").pop() || "bin";
+        const key = `chat-files/${nanoid(12)}-${Date.now()}.${ext}`;
+        const { url } = await storagePut(key, buffer, input.mimeType);
+        return { url, fileName: input.fileName };
+      }),
+
     clearHistory: publicProcedure
       .input(z.object({ sessionId: z.string() }))
       .mutation(async ({ input }) => {

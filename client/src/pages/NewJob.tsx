@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Send,
   Loader2,
@@ -21,68 +20,46 @@ import {
   RefreshCw,
   Plus,
   Paperclip,
+  History,
+  File,
+  FileSpreadsheet,
 } from "lucide-react";
 import { Streamdown } from "streamdown";
 import { toast } from "sonner";
 import { nanoid } from "nanoid";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
+import { useConversations } from "@/hooks/useConversations";
+import ConversationSidebar from "@/components/ConversationSidebar";
+import type { StoredMessage, FileAttachment } from "@/lib/conversationDB";
 
+/* ─── Types ─── */
 type ChatMessage = {
   role: "user" | "assistant";
   content: string;
   imageUrls?: string[];
+  fileAttachments?: FileAttachment[];
 };
 
-type PendingImage = {
+type PendingFile = {
   id: string;
-  dataUri: string;
   file: File;
+  dataUri: string;
+  isImage: boolean;
 };
+
+/* ─── Constants ─── */
+const ACCEPTED_TYPES = "image/*,.pdf,.xlsx,.xls,.csv,.heic,.heif";
+const MAX_FILES_PER_MESSAGE = 10;
+const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
 
 const JOB_TYPE_PROMPTS = [
-  {
-    icon: <Wrench className="h-5 w-5" />,
-    label: "Repair",
-    color: "bg-orange-500",
-    prompt: "I need to build a repair estimate for a customer.",
-  },
-  {
-    icon: <ClipboardCheck className="h-5 w-5" />,
-    label: "Inspection",
-    color: "bg-violet-500",
-    prompt: "I need to do an inspection report for a customer.",
-  },
-  {
-    icon: <Wind className="h-5 w-5" />,
-    label: "Duct Cleaning",
-    color: "bg-teal-500",
-    prompt: "I need to build a duct cleaning estimate for a customer.",
-  },
-  {
-    icon: <RefreshCw className="h-5 w-5" />,
-    label: "Replacement",
-    color: "bg-blue-600",
-    prompt: "I need to build a system replacement estimate for a customer.",
-  },
+  { icon: <Wrench className="h-5 w-5" />, label: "Repair", color: "bg-orange-500", prompt: "I need to build a repair estimate for a customer." },
+  { icon: <ClipboardCheck className="h-5 w-5" />, label: "Inspection", color: "bg-violet-500", prompt: "I need to do an inspection report for a customer." },
+  { icon: <Wind className="h-5 w-5" />, label: "Duct Cleaning", color: "bg-teal-500", prompt: "I need to build a duct cleaning estimate for a customer." },
+  { icon: <RefreshCw className="h-5 w-5" />, label: "Replacement", color: "bg-blue-600", prompt: "I need to build a system replacement estimate for a customer." },
 ];
 
-function getSessionId(): string {
-  const key = "polar-air-chat-session";
-  let id = localStorage.getItem(key);
-  if (!id) {
-    id = nanoid(16);
-    localStorage.setItem(key, id);
-  }
-  return id;
-}
-
-function newSession(): string {
-  const key = "polar-air-chat-session";
-  const id = nanoid(16);
-  localStorage.setItem(key, id);
-  return id;
-}
-
+/* ─── Helpers ─── */
 function readFileAsDataUri(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -92,17 +69,46 @@ function readFileAsDataUri(file: File): Promise<string> {
   });
 }
 
+function isImageFile(file: File): boolean {
+  return file.type.startsWith("image/") || /\.(heic|heif)$/i.test(file.name);
+}
+
+function getFileIcon(file: File | FileAttachment) {
+  const name = "name" in file ? file.name : "";
+  const type = "type" in file ? file.type : "";
+  if (/\.(xlsx?|csv)$/i.test(name) || type.includes("spreadsheet") || type.includes("csv")) {
+    return <FileSpreadsheet className="h-5 w-5 text-emerald-600" />;
+  }
+  if (/\.pdf$/i.test(name) || type === "application/pdf") {
+    return <FileText className="h-5 w-5 text-red-500" />;
+  }
+  return <File className="h-5 w-5 text-slate-500" />;
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/* ─── Component ─── */
 export default function NewJob() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
-  const [sessionId, setSessionId] = useState(getSessionId);
+  const [sessionId, setSessionId] = useState(() => nanoid(16));
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
-  const [pendingImages, setPendingImages] = useState<PendingImage[]>([]);
+  const [pendingFiles, setPendingFiles] = useState<PendingFile[]>([]);
   const [uploadingCount, setUploadingCount] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  const dragCounterRef = useRef(0);
+
+  // Conversation management
+  const convos = useConversations();
 
   // Voice input
   const voiceInput = useVoiceInput({
@@ -110,24 +116,37 @@ export default function NewJob() {
     autoSendDelay: 0,
   });
 
-  // Load history on mount
+  // Load history from server for the current session
   const { data: history } = trpc.chat.getHistory.useQuery(
     { sessionId },
-    { refetchOnWindowFocus: false }
+    { refetchOnWindowFocus: false, enabled: !!sessionId }
   );
 
+  // When switching conversations, load messages from IndexedDB
   useEffect(() => {
-    if (history && history.length > 0 && messages.length === 0) {
-      setMessages(
-        history
-          .filter((m) => m.role === "user" || m.role === "assistant")
-          .map((m) => ({
-            role: m.role as "user" | "assistant",
+    if (convos.activeId) {
+      convos.getMessages(convos.activeId).then((stored) => {
+        if (stored.length > 0) {
+          setMessages(stored.map((m) => ({
+            role: m.role,
             content: m.content,
-          }))
-      );
+            imageUrls: m.imageUrls,
+            fileAttachments: m.fileAttachments,
+          })));
+          // Use the conversation ID as session ID for server-side history
+          setSessionId(convos.activeId!);
+        }
+      });
     }
-  }, [history]);
+  }, [convos.activeId]);
+
+  // On mount, start with a fresh conversation
+  useEffect(() => {
+    if (convos.loaded && !convos.activeId) {
+      const id = convos.createNew();
+      setSessionId(id);
+    }
+  }, [convos.loaded]);
 
   // Auto-scroll
   const scrollToBottom = useCallback(() => {
@@ -140,9 +159,7 @@ export default function NewJob() {
     }
   }, []);
 
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages, scrollToBottom]);
+  useEffect(() => { scrollToBottom(); }, [messages, scrollToBottom]);
 
   // Auto-resize textarea
   const autoResize = useCallback(() => {
@@ -152,140 +169,212 @@ export default function NewJob() {
     el.style.height = Math.min(el.scrollHeight, 120) + "px";
   }, []);
 
+  useEffect(() => { autoResize(); }, [input, autoResize]);
+
+  // Save messages to IndexedDB whenever they change
   useEffect(() => {
-    autoResize();
-  }, [input, autoResize]);
+    if (convos.activeId && messages.length > 0) {
+      const stored: StoredMessage[] = messages.map((m) => ({
+        role: m.role,
+        content: m.content,
+        imageUrls: m.imageUrls,
+        fileAttachments: m.fileAttachments,
+        timestamp: Date.now(),
+      }));
+      convos.saveMessages(convos.activeId, stored);
+    }
+  }, [messages]);
 
-  // Image upload mutation
-  const uploadMutation = trpc.chat.uploadImage.useMutation();
+  // Mutations
+  const uploadImageMutation = trpc.chat.uploadImage.useMutation();
+  const uploadFileMutation = trpc.chat.uploadFile.useMutation();
 
-  // Chat mutation
   const chatMutation = trpc.chat.send.useMutation({
     onSuccess: (result) => {
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: result.reply },
-      ]);
+      setMessages((prev) => [...prev, { role: "assistant", content: result.reply }]);
       if (result.pdfUrl) setPdfUrl(result.pdfUrl);
       scrollToBottom();
     },
     onError: (err) => {
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: `Sorry, I ran into an error: ${err.message}. Try again?`,
-        },
-      ]);
+      setMessages((prev) => [...prev, { role: "assistant", content: `Sorry, I ran into an error: ${err.message}. Try again?` }]);
     },
   });
 
-  const clearMutation = trpc.chat.clearHistory.useMutation({
-    onSuccess: () => {
-      setMessages([]);
-      setPdfUrl(null);
-      setPendingImages([]);
-      toast.success("Chat cleared");
-    },
-  });
+  const clearMutation = trpc.chat.clearHistory.useMutation();
 
-  const handleNewJob = () => {
-    clearMutation.mutate({ sessionId });
-    const newId = newSession();
-    setSessionId(newId);
-    setMessages([]);
-    setPdfUrl(null);
-    setPendingImages([]);
-  };
+  /* ─── File handling ─── */
+  const handleFileSelect = useCallback(async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
 
-  const handleFileSelect = useCallback(
-    async (files: FileList | null) => {
-      if (!files) return;
-      const newImages: PendingImage[] = [];
-      for (let i = 0; i < Math.min(files.length, 5); i++) {
-        const file = files[i];
-        if (!file.type.startsWith("image/")) continue;
-        if (file.size > 10 * 1024 * 1024) {
-          toast.error(`${file.name} is too large (max 10MB)`);
-          continue;
-        }
-        const dataUri = await readFileAsDataUri(file);
-        newImages.push({ id: nanoid(8), dataUri, file });
+    const newFiles: PendingFile[] = [];
+    for (let i = 0; i < files.length; i++) {
+      if (newFiles.length + pendingFiles.length >= MAX_FILES_PER_MESSAGE) {
+        toast.error(`Max ${MAX_FILES_PER_MESSAGE} files per message`);
+        break;
       }
-      setPendingImages((prev) => {
-        const combined = [...prev, ...newImages];
-        if (combined.length > 5) {
-          toast.error("Max 5 images per message");
-          return combined.slice(0, 5);
-        }
-        return combined;
+      const file = files[i];
+      if (file.size > MAX_FILE_SIZE) {
+        toast.error(`${file.name} is too large (max 20MB)`);
+        continue;
+      }
+      const dataUri = await readFileAsDataUri(file);
+      newFiles.push({
+        id: nanoid(8),
+        file,
+        dataUri,
+        isImage: isImageFile(file),
       });
-    },
-    []
-  );
+    }
 
-  const removePendingImage = useCallback((id: string) => {
-    setPendingImages((prev) => prev.filter((img) => img.id !== id));
+    setPendingFiles((prev) => {
+      const combined = [...prev, ...newFiles];
+      return combined.slice(0, MAX_FILES_PER_MESSAGE);
+    });
+  }, [pendingFiles.length]);
+
+  const removePendingFile = useCallback((id: string) => {
+    setPendingFiles((prev) => prev.filter((f) => f.id !== id));
   }, []);
 
-  const handleSend = useCallback(
-    async (content: string) => {
-      const trimmed = content.trim();
-      if ((!trimmed && pendingImages.length === 0) || chatMutation.isPending) return;
+  /* ─── Drag and drop ─── */
+  const handleDragEnter = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounterRef.current++;
+    if (e.dataTransfer.types.includes("Files")) {
+      setIsDragging(true);
+    }
+  }, []);
 
-      if (voiceInput.state === "listening") voiceInput.stopListening();
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounterRef.current--;
+    if (dragCounterRef.current === 0) {
+      setIsDragging(false);
+    }
+  }, []);
 
-      const messageText = trimmed || "What do you see in this image?";
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  }, []);
 
-      let imageUrls: string[] = [];
-      if (pendingImages.length > 0) {
-        setUploadingCount(pendingImages.length);
-        try {
-          const uploadPromises = pendingImages.map(async (img) => {
-            const result = await uploadMutation.mutateAsync({
-              imageData: img.dataUri,
-              mimeType: img.file.type || "image/jpeg",
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounterRef.current = 0;
+    setIsDragging(false);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      handleFileSelect(e.dataTransfer.files);
+    }
+  }, [handleFileSelect]);
+
+  /* ─── New chat ─── */
+  const handleNewChat = useCallback(() => {
+    const id = convos.createNew();
+    setSessionId(id);
+    setMessages([]);
+    setPdfUrl(null);
+    setPendingFiles([]);
+    setInput("");
+    setSidebarOpen(false);
+    clearMutation.mutate({ sessionId });
+  }, [convos, clearMutation, sessionId]);
+
+  /* ─── Switch conversation ─── */
+  const handleSelectConversation = useCallback(async (id: string) => {
+    convos.switchTo(id);
+    setSidebarOpen(false);
+  }, [convos]);
+
+  /* ─── Send message ─── */
+  const handleSend = useCallback(async (content: string) => {
+    const trimmed = content.trim();
+    if ((!trimmed && pendingFiles.length === 0) || chatMutation.isPending) return;
+    if (voiceInput.state === "listening") voiceInput.stopListening();
+
+    const messageText = trimmed || (pendingFiles.some((f) => f.isImage) ? "What do you see in these files?" : "I've attached some files.");
+
+    let imageUrls: string[] = [];
+    let fileAttachments: FileAttachment[] = [];
+
+    if (pendingFiles.length > 0) {
+      setUploadingCount(pendingFiles.length);
+      try {
+        const uploadPromises = pendingFiles.map(async (pf) => {
+          if (pf.isImage) {
+            const result = await uploadImageMutation.mutateAsync({
+              imageData: pf.dataUri,
+              mimeType: pf.file.type || "image/jpeg",
             });
-            return result.url;
-          });
-          imageUrls = await Promise.all(uploadPromises);
-        } catch (err: any) {
-          toast.error(`Image upload failed: ${err.message}`);
-          setUploadingCount(0);
-          return;
+            return { type: "image" as const, url: result.url, file: pf.file };
+          } else {
+            const result = await uploadFileMutation.mutateAsync({
+              fileData: pf.dataUri,
+              mimeType: pf.file.type || "application/octet-stream",
+              fileName: pf.file.name,
+            });
+            return { type: "file" as const, url: result.url, file: pf.file };
+          }
+        });
+        const results = await Promise.all(uploadPromises);
+        for (const r of results) {
+          if (r.type === "image") {
+            imageUrls.push(r.url);
+          } else {
+            fileAttachments.push({
+              name: r.file.name,
+              type: r.file.type,
+              size: r.file.size,
+              url: r.url,
+              isImage: false,
+            });
+          }
         }
+      } catch (err: any) {
+        toast.error(`Upload failed: ${err.message}`);
         setUploadingCount(0);
+        return;
       }
+      setUploadingCount(0);
+    }
 
-      const newUserMsg: ChatMessage = {
-        role: "user",
-        content: messageText,
-        imageUrls: imageUrls.length > 0 ? imageUrls : undefined,
-      };
-      const newMessages = [...messages, newUserMsg];
-      setMessages(newMessages);
-      setInput("");
-      setPendingImages([]);
-      setPdfUrl(null);
+    const newUserMsg: ChatMessage = {
+      role: "user",
+      content: messageText,
+      imageUrls: imageUrls.length > 0 ? imageUrls : undefined,
+      fileAttachments: fileAttachments.length > 0 ? fileAttachments : undefined,
+    };
+    const newMessages = [...messages, newUserMsg];
+    setMessages(newMessages);
+    setInput("");
+    setPendingFiles([]);
+    setPdfUrl(null);
 
-      const historyForApi = newMessages.slice(-20, -1).map((m) => ({
-        role: m.role,
-        content: m.content,
-        imageUrls: m.imageUrls,
-      }));
+    // Include file URLs in the message text for the AI
+    let aiMessage = messageText;
+    if (fileAttachments.length > 0) {
+      const fileList = fileAttachments.map((f) => `[Attached file: ${f.name} (${f.type})]`).join("\n");
+      aiMessage = `${messageText}\n\n${fileList}`;
+    }
 
-      chatMutation.mutate({
-        sessionId,
-        message: messageText,
-        imageUrls: imageUrls.length > 0 ? imageUrls : undefined,
-        history: historyForApi,
-      });
+    const historyForApi = newMessages.slice(-20, -1).map((m) => ({
+      role: m.role,
+      content: m.content,
+      imageUrls: m.imageUrls,
+    }));
 
-      scrollToBottom();
-      textareaRef.current?.focus();
-    },
-    [messages, pendingImages, chatMutation, uploadMutation, sessionId, scrollToBottom, voiceInput]
-  );
+    chatMutation.mutate({
+      sessionId,
+      message: aiMessage,
+      imageUrls: imageUrls.length > 0 ? imageUrls : undefined,
+      history: historyForApi,
+    });
+
+    scrollToBottom();
+    textareaRef.current?.focus();
+  }, [messages, pendingFiles, chatMutation, uploadImageMutation, uploadFileMutation, sessionId, scrollToBottom, voiceInput]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -295,317 +384,382 @@ export default function NewJob() {
   };
 
   const isLoading = chatMutation.isPending || uploadingCount > 0;
+  const pendingImageCount = pendingFiles.filter((f) => f.isImage).length;
+  const pendingFileCount = pendingFiles.filter((f) => !f.isImage).length;
 
-  // ─── RENDER ──────────────────────────────────────────────────────
+  /* ─── RENDER ─── */
   return (
-    <div className="flex flex-col h-full bg-[#f8f9fb]">
-      {/* ─── Chat header ─── */}
-      <div className="shrink-0 bg-white border-b border-slate-200/80 px-4 py-2 flex items-center gap-3 z-10">
-        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#2B5797] to-[#4472C4] flex items-center justify-center shadow-sm">
-          <Sparkles className="h-3.5 w-3.5 text-white" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <h1 className="text-[13px] font-semibold text-slate-800 leading-tight">AI Job Assistant</h1>
-          <p className="text-[10px] text-slate-400 leading-tight mt-0.5">Photos, voice, pricebook, estimates</p>
-        </div>
-        {messages.length > 0 && (
-          <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-7 text-[11px] gap-1 px-2.5 border-slate-200 text-slate-600 hover:text-[#2B5797] hover:border-[#2B5797]/30 rounded-lg font-medium"
-              onClick={handleNewJob}
-            >
-              <Plus className="h-3 w-3" />
-              New
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 text-slate-400 hover:text-red-500 rounded-lg"
-              onClick={() => clearMutation.mutate({ sessionId })}
-              title="Clear chat"
-            >
-              <Trash2 className="h-3 w-3" />
-            </Button>
+    <div
+      className="flex h-full"
+      onDragEnter={handleDragEnter}
+      onDragLeave={handleDragLeave}
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
+    >
+      {/* Conversation sidebar */}
+      <ConversationSidebar
+        conversations={convos.conversations}
+        activeId={convos.activeId}
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        onNewChat={handleNewChat}
+        onSelect={handleSelectConversation}
+        onDelete={convos.deleteConversation}
+        onRename={convos.renameConversation}
+      />
+
+      {/* Main chat area */}
+      <div className="flex-1 flex flex-col min-w-0 bg-[#f8f9fb] relative">
+        {/* Drag overlay */}
+        {isDragging && (
+          <div className="absolute inset-0 z-50 bg-[#2B5797]/10 border-2 border-dashed border-[#2B5797] rounded-xl m-2 flex items-center justify-center backdrop-blur-[1px]">
+            <div className="text-center">
+              <Paperclip className="h-8 w-8 text-[#2B5797] mx-auto mb-2" />
+              <p className="text-[15px] font-semibold text-[#2B5797]">Drop files here</p>
+              <p className="text-[12px] text-[#2B5797]/60 mt-1">Images, PDFs, Excel files</p>
+            </div>
           </div>
         )}
-      </div>
 
-      {/* ─── Messages area ─── */}
-      <div className="flex-1 overflow-y-auto min-h-0" ref={scrollRef}>
-        {messages.length === 0 ? (
-          /* ─── Empty state ─── */
-          <div className="flex flex-col items-center justify-center h-full px-5 py-6">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#2B5797] to-[#4472C4] flex items-center justify-center mb-4 shadow-lg shadow-[#2B5797]/20">
-              <Sparkles className="h-7 w-7 text-white" />
-            </div>
-            <h2 className="text-[17px] font-bold text-slate-800 mb-1 tracking-tight">What are we working on?</h2>
-            <p className="text-[13px] text-slate-400 mb-5 text-center max-w-[260px] leading-relaxed">
-              Pick a job type or just start talking. Drop photos anytime.
-            </p>
-
-            <div className="grid grid-cols-2 gap-2.5 w-full max-w-[320px] mb-5">
-              {JOB_TYPE_PROMPTS.map((jt, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => handleSend(jt.prompt)}
-                  disabled={isLoading}
-                  className="flex flex-col items-center gap-2 py-4 px-3 rounded-xl border border-slate-200/80 bg-white hover:shadow-md hover:border-slate-300 hover:-translate-y-0.5 transition-all duration-150 disabled:opacity-50 group active:scale-[0.97]"
-                >
-                  <div className={`w-10 h-10 rounded-xl ${jt.color} flex items-center justify-center text-white shadow-sm group-hover:shadow-md transition-shadow`}>
-                    {jt.icon}
-                  </div>
-                  <span className="text-[13px] font-semibold text-slate-700">{jt.label}</span>
-                </button>
-              ))}
-            </div>
-
-            <p className="text-[11px] text-slate-400 text-center max-w-[280px] leading-relaxed">
-              Or type anything — pricing, pricebook search, customer lookup, or drop a data plate photo.
-            </p>
+        {/* Chat header */}
+        <div className="shrink-0 bg-white border-b border-slate-200/80 px-3 py-2 flex items-center gap-2.5 z-10">
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="h-8 w-8 flex items-center justify-center rounded-xl text-slate-400 hover:text-[#2B5797] hover:bg-slate-100 transition-colors"
+            title="Chat history"
+          >
+            <History className="h-[18px] w-[18px]" />
+          </button>
+          <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#2B5797] to-[#4472C4] flex items-center justify-center shadow-sm">
+            <Sparkles className="h-3 w-3 text-white" />
           </div>
-        ) : (
-          /* ─── Chat messages ─── */
-          <div className="flex flex-col gap-3 px-3 sm:px-4 py-3 pb-2 max-w-3xl mx-auto">
-            {messages.map((msg, idx) => (
-              <div
-                key={idx}
-                className={`flex gap-2 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+          <div className="flex-1 min-w-0">
+            <h1 className="text-[13px] font-semibold text-slate-800 leading-tight">AI Job Assistant</h1>
+            <p className="text-[10px] text-slate-400 leading-tight mt-0.5">Photos, voice, pricebook, estimates</p>
+          </div>
+          {messages.length > 0 && (
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 text-[11px] gap-1 px-2.5 border-slate-200 text-slate-600 hover:text-[#2B5797] hover:border-[#2B5797]/30 rounded-lg font-medium"
+                onClick={handleNewChat}
               >
-                {/* Assistant avatar */}
-                {msg.role === "assistant" && (
-                  <div className="shrink-0 w-7 h-7 rounded-full bg-gradient-to-br from-[#2B5797] to-[#4472C4] flex items-center justify-center mt-0.5 shadow-sm">
-                    <Sparkles className="h-3 w-3 text-white" />
-                  </div>
-                )}
+                <Plus className="h-3 w-3" />
+                New
+              </Button>
+            </div>
+          )}
+        </div>
 
-                {/* Message bubble */}
-                <div
-                  className={`max-w-[82%] sm:max-w-[75%] ${
-                    msg.role === "user"
-                      ? "bg-[#2B5797] text-white rounded-2xl rounded-br-lg shadow-sm shadow-[#2B5797]/20"
-                      : "bg-white text-slate-800 rounded-2xl rounded-bl-lg shadow-sm border border-slate-100"
-                  }`}
-                >
-                  {/* Attached images */}
-                  {msg.imageUrls && msg.imageUrls.length > 0 && (
-                    <div className={`flex flex-wrap gap-1.5 p-2 ${msg.content ? "pb-0" : ""}`}>
-                      {msg.imageUrls.map((url, imgIdx) => (
-                        <a key={imgIdx} href={url} target="_blank" rel="noopener noreferrer">
-                          <img
-                            src={url}
-                            alt={`Attached ${imgIdx + 1}`}
-                            className={`w-20 h-20 object-cover rounded-lg ${
-                              msg.role === "user" ? "border border-white/20" : "border border-slate-200"
-                            }`}
-                          />
-                        </a>
-                      ))}
+        {/* Messages area */}
+        <div className="flex-1 overflow-y-auto min-h-0" ref={scrollRef}>
+          {messages.length === 0 ? (
+            /* Empty state */
+            <div className="flex flex-col items-center justify-center h-full px-4 py-8">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#2B5797] to-[#4472C4] flex items-center justify-center mb-4 shadow-lg shadow-[#2B5797]/20">
+                <Sparkles className="h-7 w-7 text-white" />
+              </div>
+              <h2 className="text-[17px] font-bold text-slate-800 mb-1 tracking-tight">What are we working on?</h2>
+              <p className="text-[13px] text-slate-400 mb-5 text-center max-w-[260px] leading-relaxed">
+                Pick a job type or just start talking. Drop photos anytime.
+              </p>
+
+              <div className="grid grid-cols-2 gap-2.5 w-full max-w-[320px] mb-5">
+                {JOB_TYPE_PROMPTS.map((jt, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => handleSend(jt.prompt)}
+                    disabled={isLoading}
+                    className="flex flex-col items-center gap-2 py-4 px-3 rounded-xl border border-slate-200/80 bg-white hover:shadow-md hover:border-slate-300 hover:-translate-y-0.5 transition-all duration-150 disabled:opacity-50 group active:scale-[0.97]"
+                  >
+                    <div className={`w-10 h-10 rounded-xl ${jt.color} flex items-center justify-center text-white shadow-sm group-hover:shadow-md transition-shadow`}>
+                      {jt.icon}
+                    </div>
+                    <span className="text-[13px] font-semibold text-slate-700">{jt.label}</span>
+                  </button>
+                ))}
+              </div>
+
+              <p className="text-[11px] text-slate-400 text-center max-w-[280px] leading-relaxed">
+                Or type anything — pricing, pricebook search, customer lookup, or drop a data plate photo.
+              </p>
+            </div>
+          ) : (
+            /* Chat messages */
+            <div className="flex flex-col gap-3 px-3 sm:px-4 py-3 pb-2 max-w-3xl mx-auto">
+              {messages.map((msg, idx) => (
+                <div key={idx} className={`flex gap-2 ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+                  {msg.role === "assistant" && (
+                    <div className="shrink-0 w-7 h-7 rounded-full bg-gradient-to-br from-[#2B5797] to-[#4472C4] flex items-center justify-center mt-0.5 shadow-sm">
+                      <Sparkles className="h-3 w-3 text-white" />
                     </div>
                   )}
 
-                  {/* Text content */}
-                  <div className="px-3.5 py-2.5">
-                    {msg.role === "assistant" ? (
-                      <div className="prose prose-sm max-w-none prose-headings:text-[#2B5797] prose-headings:font-semibold prose-headings:tracking-tight prose-a:text-[#4472C4] prose-strong:text-slate-700 prose-p:text-[13px] prose-p:leading-relaxed prose-li:text-[13px] prose-li:leading-relaxed prose-code:text-[12px] prose-code:bg-slate-100 prose-code:px-1 prose-code:py-0.5 prose-code:rounded">
-                        <Streamdown>{msg.content}</Streamdown>
+                  <div className={`max-w-[82%] sm:max-w-[75%] ${
+                    msg.role === "user"
+                      ? "bg-[#2B5797] text-white rounded-2xl rounded-br-lg shadow-sm shadow-[#2B5797]/20"
+                      : "bg-white text-slate-800 rounded-2xl rounded-bl-lg shadow-sm border border-slate-100"
+                  }`}>
+                    {/* Attached images */}
+                    {msg.imageUrls && msg.imageUrls.length > 0 && (
+                      <div className={`flex flex-wrap gap-1.5 p-2 ${msg.content || (msg.fileAttachments && msg.fileAttachments.length > 0) ? "pb-0" : ""}`}>
+                        {msg.imageUrls.map((url, imgIdx) => (
+                          <a key={imgIdx} href={url} target="_blank" rel="noopener noreferrer">
+                            <img
+                              src={url}
+                              alt={`Attached ${imgIdx + 1}`}
+                              className={`w-20 h-20 object-cover rounded-lg ${
+                                msg.role === "user" ? "border border-white/20" : "border border-slate-200"
+                              }`}
+                            />
+                          </a>
+                        ))}
                       </div>
-                    ) : (
-                      <p className="text-[13.5px] leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                    )}
+
+                    {/* Attached files (non-image) */}
+                    {msg.fileAttachments && msg.fileAttachments.length > 0 && (
+                      <div className={`flex flex-col gap-1 p-2 ${msg.content ? "pb-0" : ""}`}>
+                        {msg.fileAttachments.map((fa, faIdx) => (
+                          <a
+                            key={faIdx}
+                            href={fa.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
+                              msg.role === "user"
+                                ? "bg-white/10 hover:bg-white/20"
+                                : "bg-slate-50 hover:bg-slate-100 border border-slate-200/50"
+                            }`}
+                          >
+                            {getFileIcon(fa)}
+                            <div className="flex-1 min-w-0">
+                              <p className={`text-[12px] font-medium truncate ${msg.role === "user" ? "text-white" : "text-slate-700"}`}>
+                                {fa.name}
+                              </p>
+                              <p className={`text-[10px] ${msg.role === "user" ? "text-white/60" : "text-slate-400"}`}>
+                                {formatFileSize(fa.size)}
+                              </p>
+                            </div>
+                            <ExternalLink className={`h-3 w-3 shrink-0 ${msg.role === "user" ? "text-white/40" : "text-slate-400"}`} />
+                          </a>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Text content */}
+                    {msg.content && (
+                      <div className="px-3.5 py-2.5">
+                        {msg.role === "assistant" ? (
+                          <div className="prose prose-sm max-w-none prose-headings:text-[#2B5797] prose-headings:font-semibold prose-headings:tracking-tight prose-a:text-[#4472C4] prose-strong:text-slate-700 prose-p:text-[13px] prose-p:leading-relaxed prose-li:text-[13px] prose-li:leading-relaxed prose-code:text-[12px] prose-code:bg-slate-100 prose-code:px-1 prose-code:py-0.5 prose-code:rounded">
+                            <Streamdown>{msg.content}</Streamdown>
+                          </div>
+                        ) : (
+                          <p className="text-[13.5px] leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                        )}
+                      </div>
                     )}
                   </div>
-                </div>
 
-                {/* User avatar */}
-                {msg.role === "user" && (
-                  <div className="shrink-0 w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center mt-0.5">
-                    <User className="h-3 w-3 text-slate-500" />
+                  {msg.role === "user" && (
+                    <div className="shrink-0 w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center mt-0.5">
+                      <User className="h-3 w-3 text-slate-500" />
+                    </div>
+                  )}
+                </div>
+              ))}
+
+              {/* Loading indicator */}
+              {isLoading && (
+                <div className="flex gap-2 justify-start">
+                  <div className="shrink-0 w-7 h-7 rounded-full bg-gradient-to-br from-[#2B5797] to-[#4472C4] flex items-center justify-center mt-0.5 shadow-sm">
+                    <Sparkles className="h-3 w-3 text-white" />
                   </div>
-                )}
-              </div>
-            ))}
-
-            {/* Loading indicator */}
-            {isLoading && (
-              <div className="flex gap-2 justify-start">
-                <div className="shrink-0 w-7 h-7 rounded-full bg-gradient-to-br from-[#2B5797] to-[#4472C4] flex items-center justify-center mt-0.5 shadow-sm">
-                  <Sparkles className="h-3 w-3 text-white" />
-                </div>
-                <div className="bg-white border border-slate-100 rounded-2xl rounded-bl-lg px-4 py-3 shadow-sm">
-                  <div className="flex items-center gap-2.5">
-                    {uploadingCount > 0 ? (
-                      <>
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2B5797]" />
-                        <span className="text-[13px] text-slate-500">
-                          Uploading {uploadingCount} image{uploadingCount > 1 ? "s" : ""}...
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <div className="flex gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#2B5797] animate-bounce" style={{ animationDelay: "0ms" }} />
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#2B5797] animate-bounce" style={{ animationDelay: "150ms" }} />
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#2B5797] animate-bounce" style={{ animationDelay: "300ms" }} />
-                        </div>
-                        <span className="text-[13px] text-slate-400">Thinking...</span>
-                      </>
-                    )}
+                  <div className="bg-white border border-slate-100 rounded-2xl rounded-bl-lg px-4 py-3 shadow-sm">
+                    <div className="flex items-center gap-2.5">
+                      {uploadingCount > 0 ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2B5797]" />
+                          <span className="text-[13px] text-slate-500">
+                            Uploading {uploadingCount} file{uploadingCount > 1 ? "s" : ""}...
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#2B5797] animate-bounce" style={{ animationDelay: "0ms" }} />
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#2B5797] animate-bounce" style={{ animationDelay: "150ms" }} />
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#2B5797] animate-bounce" style={{ animationDelay: "300ms" }} />
+                          </div>
+                          <span className="text-[13px] text-slate-400">Thinking...</span>
+                        </>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
-
-            {/* PDF link card */}
-            {pdfUrl && (
-              <div className="mx-1 p-3 bg-emerald-50 border border-emerald-200/80 rounded-xl flex items-center gap-3">
-                <div className="shrink-0 w-9 h-9 rounded-lg bg-emerald-100 flex items-center justify-center">
-                  <FileText className="h-4.5 w-4.5 text-emerald-700" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-[13px] font-semibold text-emerald-800">PDF Ready</p>
-                  <p className="text-[11px] text-emerald-600">Tap to view or download</p>
-                </div>
-                <a href={pdfUrl} target="_blank" rel="noopener noreferrer">
-                  <Button size="sm" variant="outline" className="h-8 text-[12px] border-emerald-300 text-emerald-700 hover:bg-emerald-100 rounded-lg gap-1.5">
-                    <ExternalLink className="h-3.5 w-3.5" /> Open
-                  </Button>
-                </a>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* ─── Pending image strip ─── */}
-      {pendingImages.length > 0 && (
-        <div className="shrink-0 bg-white border-t border-slate-200/80 px-3 pt-2 pb-1.5">
-          <div className="flex gap-2 overflow-x-auto max-w-3xl mx-auto scrollbar-none">
-            {pendingImages.map((img) => (
-              <div key={img.id} className="relative shrink-0 group">
-                <img
-                  src={img.dataUri}
-                  alt="Pending"
-                  className="w-14 h-14 object-cover rounded-lg border border-slate-200 shadow-sm"
-                />
-                <button
-                  onClick={() => removePendingImage(img.id)}
-                  className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-slate-700 text-white rounded-full flex items-center justify-center shadow-sm hover:bg-red-500 transition-colors"
-                >
-                  <X className="h-2.5 w-2.5" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ─── Voice listening bar ─── */}
-      {voiceInput.state === "listening" && (
-        <div className="shrink-0 bg-red-50/80 border-t border-red-200/60 px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          <div className="flex items-center gap-2.5 max-w-3xl mx-auto">
-            <div className="relative flex items-center justify-center">
-              <div className="absolute w-5 h-5 bg-red-400 rounded-full animate-ping opacity-30" />
-              <Mic className="h-3.5 w-3.5 text-red-600 relative z-10" />
-            </div>
-            <span className="text-[12px] text-red-700 font-semibold">Listening...</span>
-            {voiceInput.interimText && (
-              <span className="text-[12px] text-red-500/80 italic truncate flex-1">{voiceInput.interimText}</span>
-            )}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-red-600 hover:bg-red-100 h-6 px-2 text-[11px] rounded-lg"
-              onClick={voiceInput.stopListening}
-            >
-              Stop
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* ─── Input area ─── */}
-      <div className="shrink-0 bg-white border-t border-slate-200/60 px-3 pt-2 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)+0.25rem))] shadow-[0_-2px_12px_rgba(0,0,0,0.04)]">
-        {/* Hidden file inputs */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          multiple
-          className="hidden"
-          onChange={(e) => { handleFileSelect(e.target.files); e.target.value = ""; }}
-        />
-        <input
-          ref={cameraInputRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="hidden"
-          onChange={(e) => { handleFileSelect(e.target.files); e.target.value = ""; }}
-        />
-
-        <div className="max-w-3xl mx-auto">
-          <div className="flex items-end gap-1.5 bg-slate-50 rounded-2xl border border-slate-200 px-1.5 py-1.5 focus-within:border-[#4472C4]/50 focus-within:ring-2 focus-within:ring-[#2B5797]/10 transition-all">
-            {/* Attachment buttons */}
-            <div className="flex items-center shrink-0">
-              <button
-                type="button"
-                className="h-8 w-8 flex items-center justify-center rounded-xl text-slate-400 hover:text-[#2B5797] hover:bg-white transition-colors disabled:opacity-40"
-                onClick={() => cameraInputRef.current?.click()}
-                title="Take photo"
-                disabled={isLoading}
-              >
-                <Camera className="h-[18px] w-[18px]" />
-              </button>
-              <button
-                type="button"
-                className="h-8 w-8 flex items-center justify-center rounded-xl text-slate-400 hover:text-[#2B5797] hover:bg-white transition-colors disabled:opacity-40"
-                onClick={() => fileInputRef.current?.click()}
-                title="Attach photos"
-                disabled={isLoading}
-              >
-                <ImageIcon className="h-[18px] w-[18px]" />
-              </button>
-            </div>
-
-            {/* Textarea */}
-            <textarea
-              ref={textareaRef}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder={pendingImages.length > 0 ? "Describe these photos..." : "Ask anything..."}
-              className="flex-1 bg-transparent border-0 outline-none resize-none text-[14px] text-slate-800 placeholder:text-slate-400 py-1.5 px-1 leading-relaxed max-h-[120px] min-h-[32px]"
-              rows={1}
-              style={{ height: "32px" }}
-            />
-
-            {/* Right-side buttons */}
-            <div className="flex items-center shrink-0 gap-0.5">
-              {voiceInput.isSupported && (
-                <button
-                  type="button"
-                  className={`h-8 w-8 flex items-center justify-center rounded-xl transition-all ${
-                    voiceInput.state === "listening"
-                      ? "bg-red-100 text-red-500"
-                      : "text-slate-400 hover:text-[#2B5797] hover:bg-white"
-                  } disabled:opacity-40`}
-                  onClick={voiceInput.toggleListening}
-                  title={voiceInput.state === "listening" ? "Stop listening" : "Voice input"}
-                  disabled={isLoading}
-                >
-                  {voiceInput.state === "listening" ? <MicOff className="h-[18px] w-[18px]" /> : <Mic className="h-[18px] w-[18px]" />}
-                </button>
               )}
 
-              <button
-                type="button"
-                onClick={() => handleSend(input)}
-                disabled={(!input.trim() && pendingImages.length === 0) || isLoading}
-                className="h-8 w-8 flex items-center justify-center rounded-xl bg-[#2B5797] text-white hover:bg-[#1e3f6e] disabled:opacity-30 disabled:hover:bg-[#2B5797] transition-colors shadow-sm"
+              {/* PDF link card */}
+              {pdfUrl && (
+                <div className="mx-1 p-3 bg-emerald-50 border border-emerald-200/80 rounded-xl flex items-center gap-3">
+                  <div className="shrink-0 w-9 h-9 rounded-lg bg-emerald-100 flex items-center justify-center">
+                    <FileText className="h-4.5 w-4.5 text-emerald-700" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[13px] font-semibold text-emerald-800">PDF Ready</p>
+                    <p className="text-[11px] text-emerald-600">Tap to view or download</p>
+                  </div>
+                  <a href={pdfUrl} target="_blank" rel="noopener noreferrer">
+                    <Button size="sm" variant="outline" className="h-8 text-[12px] border-emerald-300 text-emerald-700 hover:bg-emerald-100 rounded-lg gap-1.5">
+                      <ExternalLink className="h-3.5 w-3.5" /> Open
+                    </Button>
+                  </a>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Pending files strip */}
+        {pendingFiles.length > 0 && (
+          <div className="shrink-0 bg-white border-t border-slate-200/80 px-3 pt-2 pb-1.5">
+            <div className="flex gap-2 overflow-x-auto max-w-3xl mx-auto scrollbar-none pb-[max(0.25rem,env(safe-area-inset-bottom))]">
+              {pendingFiles.map((pf) => (
+                <div key={pf.id} className="relative shrink-0 group">
+                  {pf.isImage ? (
+                    <img
+                      src={pf.dataUri}
+                      alt="Pending"
+                      className="w-14 h-14 object-cover rounded-lg border border-slate-200 shadow-sm"
+                    />
+                  ) : (
+                    <div className="w-14 h-14 rounded-lg border border-slate-200 shadow-sm bg-slate-50 flex flex-col items-center justify-center gap-0.5 px-1">
+                      {getFileIcon(pf.file)}
+                      <span className="text-[8px] text-slate-500 truncate w-full text-center leading-tight">
+                        {pf.file.name.length > 8 ? pf.file.name.slice(0, 6) + "..." : pf.file.name}
+                      </span>
+                    </div>
+                  )}
+                  <button
+                    onClick={() => removePendingFile(pf.id)}
+                    className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-slate-700 text-white rounded-full flex items-center justify-center shadow-sm hover:bg-red-500 transition-colors"
+                  >
+                    <X className="h-2.5 w-2.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Voice listening bar */}
+        {voiceInput.state === "listening" && (
+          <div className="shrink-0 bg-red-50/80 border-t border-red-200/60 px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+            <div className="flex items-center gap-2.5 max-w-3xl mx-auto">
+              <div className="relative flex items-center justify-center">
+                <div className="absolute w-5 h-5 bg-red-400 rounded-full animate-ping opacity-30" />
+                <Mic className="h-3.5 w-3.5 text-red-600 relative z-10" />
+              </div>
+              <span className="text-[12px] text-red-700 font-semibold">Listening...</span>
+              {voiceInput.interimText && (
+                <span className="text-[12px] text-red-500/80 italic truncate flex-1">{voiceInput.interimText}</span>
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-red-600 hover:bg-red-100 h-6 px-2 text-[11px] rounded-lg"
+                onClick={voiceInput.stopListening}
               >
-                {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              </button>
+                Stop
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Input area */}
+        <div className="shrink-0 bg-white border-t border-slate-200/60 px-3 pt-2 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)+0.25rem))] shadow-[0_-2px_12px_rgba(0,0,0,0.04)]">
+          {/* Hidden file inputs */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={ACCEPTED_TYPES}
+            multiple
+            className="hidden"
+            onChange={(e) => { handleFileSelect(e.target.files); e.target.value = ""; }}
+          />
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={(e) => { handleFileSelect(e.target.files); e.target.value = ""; }}
+          />
+
+          <div className="max-w-3xl mx-auto">
+            <div className="flex items-end gap-1.5 bg-slate-50 rounded-2xl border border-slate-200 px-1.5 py-1.5 focus-within:border-[#4472C4]/50 focus-within:ring-2 focus-within:ring-[#2B5797]/10 transition-all">
+              {/* Attachment buttons */}
+              <div className="flex items-center shrink-0">
+                <button
+                  type="button"
+                  className="h-8 w-8 flex items-center justify-center rounded-xl text-slate-400 hover:text-[#2B5797] hover:bg-white transition-colors disabled:opacity-40"
+                  onClick={() => cameraInputRef.current?.click()}
+                  title="Take photo"
+                  disabled={isLoading}
+                >
+                  <Camera className="h-[18px] w-[18px]" />
+                </button>
+                <button
+                  type="button"
+                  className="h-8 w-8 flex items-center justify-center rounded-xl text-slate-400 hover:text-[#2B5797] hover:bg-white transition-colors disabled:opacity-40"
+                  onClick={() => fileInputRef.current?.click()}
+                  title="Attach files"
+                  disabled={isLoading}
+                >
+                  <Paperclip className="h-[18px] w-[18px]" />
+                </button>
+              </div>
+
+              {/* Textarea */}
+              <textarea
+                ref={textareaRef}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={pendingFiles.length > 0 ? "Describe these files..." : "Ask anything..."}
+                className="flex-1 bg-transparent border-0 outline-none resize-none text-[14px] text-slate-800 placeholder:text-slate-400 py-1.5 px-1 leading-relaxed max-h-[120px] min-h-[32px]"
+                rows={1}
+                style={{ height: "32px" }}
+              />
+
+              {/* Right-side buttons */}
+              <div className="flex items-center shrink-0 gap-0.5">
+                {voiceInput.isSupported && (
+                  <button
+                    type="button"
+                    className={`h-8 w-8 flex items-center justify-center rounded-xl transition-all ${
+                      voiceInput.state === "listening"
+                        ? "bg-red-100 text-red-500"
+                        : "text-slate-400 hover:text-[#2B5797] hover:bg-white"
+                    } disabled:opacity-40`}
+                    onClick={voiceInput.toggleListening}
+                    title={voiceInput.state === "listening" ? "Stop listening" : "Voice input"}
+                    disabled={isLoading}
+                  >
+                    {voiceInput.state === "listening" ? <MicOff className="h-[18px] w-[18px]" /> : <Mic className="h-[18px] w-[18px]" />}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => handleSend(input)}
+                  disabled={(!input.trim() && pendingFiles.length === 0) || isLoading}
+                  className="h-8 w-8 flex items-center justify-center rounded-xl bg-[#2B5797] text-white hover:bg-[#1e3f6e] disabled:opacity-30 disabled:hover:bg-[#2B5797] transition-colors shadow-sm"
+                >
+                  {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
           </div>
         </div>

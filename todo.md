@@ -425,3 +425,19 @@
 - [x] Professional dual signature block
 - [x] Branded footer on every page
 - [x] Update tests for new template output
+
+## Bulk File Upload & Conversation Sidebar (Session 22)
+- [x] Bulk file upload: multiple attribute on file input
+- [x] Bulk file upload: drag and drop multiple files
+- [x] Bulk file upload: show thumbnails for images, file icons for non-images
+- [x] Bulk file upload: support jpg, png, heic, pdf, xlsx
+- [x] Conversation sidebar: IndexedDB persistence layer
+- [x] Conversation sidebar: "New Chat" button
+- [x] Conversation sidebar: list all conversations with titles
+- [x] Conversation sidebar: auto-generate title from first message
+- [x] Conversation sidebar: click to load and continue conversation
+- [x] Conversation sidebar: current conversation highlighted
+- [x] Conversation sidebar: rename conversations
+- [x] Conversation sidebar: delete conversations
+- [x] Conversation sidebar: mobile collapsible drawer
+- [x] Conversation sidebar: fresh chat on app open, previous chats accessible
