@@ -120,23 +120,37 @@ export default function ConversationSidebar({
           fixed inset-y-0 left-0 z-[70] w-[280px] bg-[#0f2440] flex flex-col
           transform transition-transform duration-200 ease-out shadow-2xl
           lg:relative lg:translate-x-0 lg:shadow-none lg:z-auto
-          ${isOpen ? "translate-x-0" : "-translate-x-full lg:-translate-x-full"}
+          ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
         `}
       >
         {/* Header */}
-        <div className="shrink-0 flex items-center gap-2 px-3 py-3 border-b border-white/8">
+        <div className="shrink-0 px-3 pt-3 pb-2.5 border-b border-white/8">
+          {/* Title row */}
+          <div className="flex items-center justify-between mb-2.5">
+            <div className="flex items-center gap-2">
+              <MessageSquare className="h-4 w-4 text-white/50" />
+              <span className="text-[13px] font-semibold text-white/80 tracking-tight">Chat History</span>
+              {conversations.length > 0 && (
+                <span className="text-[10px] font-bold bg-[#2B5797]/70 text-blue-200 px-1.5 py-0.5 rounded-full leading-none">
+                  {conversations.length}
+                </span>
+              )}
+            </div>
+            {/* Close button — mobile only */}
+            <button
+              onClick={onClose}
+              className="lg:hidden h-7 w-7 flex items-center justify-center rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+          </div>
+          {/* New Chat button */}
           <button
             onClick={onNewChat}
-            className="flex-1 flex items-center justify-center gap-2 h-9 bg-[#2B5797] hover:bg-[#3468b0] text-white text-[13px] font-semibold rounded-xl transition-colors active:scale-[0.97]"
+            className="w-full flex items-center justify-center gap-2 h-9 bg-[#2B5797] hover:bg-[#3468b0] text-white text-[13px] font-semibold rounded-xl transition-colors active:scale-[0.97]"
           >
             <Plus className="h-4 w-4" />
             New Chat
-          </button>
-          <button
-            onClick={onClose}
-            className="h-9 w-9 flex items-center justify-center rounded-xl text-white/40 hover:text-white hover:bg-white/10 transition-colors"
-          >
-            <ChevronLeft className="h-4 w-4" />
           </button>
         </div>
 

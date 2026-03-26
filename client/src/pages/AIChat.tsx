@@ -8,7 +8,6 @@ import {
   ArrowLeft,
   Send,
   Loader2,
-  Sparkles,
   User,
   FileText,
   Trash2,
@@ -28,6 +27,7 @@ import { toast } from "sonner";
 import { LOGO_WHITE } from "../../../shared/logos";
 import { nanoid } from "nanoid";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
+import GlacierIcon from "@/components/GlacierIcon";
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -70,7 +70,7 @@ const SUGGESTED_PROMPTS = [
       "I need a custom estimate for a ductwork remodel — all flex, 8 runs with register boxes, for John Smith at 123 Main St, Phoenix AZ. What's a good price and can you build me something professional?",
   },
   {
-    icon: <Sparkles className="h-4 w-4" />,
+    icon: <GlacierIcon size={16} rounded="sm" />,
     label: "Pricing help",
     prompt:
       "How does the pricing formula work? Walk me through a 3-ton gas split install calculation.",
@@ -327,9 +327,7 @@ export default function AIChat() {
         {messages.length === 0 ? (
           <div className="flex flex-col h-full overflow-auto">
             <div className="flex-1 flex flex-col items-center justify-center px-4 py-6">
-              <div className="w-16 h-16 rounded-full bg-[#2B5797]/10 flex items-center justify-center mb-4">
-                <Sparkles className="h-8 w-8 text-[#2B5797]" />
-              </div>
+              <GlacierIcon size={64} rounded="xl" className="mb-4 shadow-md" />
               <h2 className="text-lg font-semibold text-slate-800 mb-1">
                 Polar Air AI Assistant
               </h2>
@@ -368,9 +366,7 @@ export default function AIChat() {
                   }`}
                 >
                   {msg.role === "assistant" && (
-                    <div className="shrink-0 w-8 h-8 rounded-full bg-[#2B5797]/10 flex items-center justify-center mt-1">
-                      <Sparkles className="h-4 w-4 text-[#2B5797]" />
-                    </div>
+                    <GlacierIcon size={32} rounded="full" className="shrink-0 mt-1 shadow-sm" />
                   )}
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-2.5 ${
@@ -420,9 +416,7 @@ export default function AIChat() {
               {/* Loading indicator */}
               {isLoading && (
                 <div className="flex gap-2.5 justify-start">
-                  <div className="shrink-0 w-8 h-8 rounded-full bg-[#2B5797]/10 flex items-center justify-center mt-1">
-                    <Sparkles className="h-4 w-4 text-[#2B5797]" />
-                  </div>
+                  <GlacierIcon size={32} rounded="full" className="shrink-0 mt-1 shadow-sm" />
                   <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-md px-4 py-3 shadow-sm">
                     <div className="flex items-center gap-2 text-sm text-slate-500">
                       <Loader2 className="h-4 w-4 animate-spin" />

@@ -450,3 +450,9 @@
 - [x] Duct cleaning estimator page with mode toggle
 - [x] Wire into sidebar navigation and document creation flow
 - [x] Tests for pricing calculations (23 tests)
+
+## Chat History Discoverability (Session 24)
+- [x] Replace tiny clock icon with clearly labeled "Chat History" button in chat header
+- [x] Add persistent sidebar toggle on desktop (always-visible left panel or labeled button)
+- [x] Make chat history prominent on mobile (labeled tab/button, easy to tap)
+- [x] Show conversation count badge on the history button

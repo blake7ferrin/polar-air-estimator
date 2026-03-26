@@ -10,10 +10,11 @@ import { useLocation } from "wouter";
 import { toast } from "sonner";
 import {
   ArrowLeft, ArrowRight, User, Home as HomeIcon, BarChart3,
-  Loader2, Check, Wind, AlertTriangle, Star, Shield, Sparkles,
+  Loader2, Check, Wind, AlertTriangle, Star, Shield,
   FileText, Phone, ClipboardCheck, Minus, Plus, Package, Wrench,
   DollarSign, Info
 } from "lucide-react";
+import GlacierIcon from "@/components/GlacierIcon";
 import CustomerInfoScanner, { type ScannedCustomerInfo } from "@/components/CustomerInfoScanner";
 import HCPCustomerLookup from "@/components/HCPCustomerLookup";
 import { LOGO_WHITE } from "../../../shared/logos";
@@ -475,7 +476,7 @@ export default function DuctCleaningEstimate() {
                           <span className="text-sm font-bold">{pkg.name}</span>
                           {"recommended" in pkg && pkg.recommended && (
                             <span className="text-[10px] bg-[#2B5797] text-white px-1.5 py-0.5 rounded-full font-bold flex items-center gap-0.5">
-                              <Sparkles className="h-2.5 w-2.5" /> {pkg.badge}
+                              <GlacierIcon size={10} rounded="none" className="opacity-90" /> {pkg.badge}
                             </span>
                           )}
                           {(!("recommended" in pkg) || !pkg.recommended) && pkg.badge && (

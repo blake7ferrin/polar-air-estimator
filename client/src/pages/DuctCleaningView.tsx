@@ -17,8 +17,9 @@ import { toast } from "sonner";
 import {
   ArrowLeft, Loader2, Check, Star, Shield, Download,
   Send, ThumbsUp, ThumbsDown, FileText, AlertTriangle,
-  Sparkles, Wind, Trash2, Copy, Pencil, X, Save
+  Wind, Trash2, Copy, Pencil, X, Save
 } from "lucide-react";
+import GlacierIcon from "@/components/GlacierIcon";
 import { LOGO_WHITE } from "../../../shared/logos";
 import type { DuctCleaningTier } from "../../../shared/pricing";
 import PdfDocumentsSection from "@/components/PdfPreviewModal";
@@ -280,7 +281,7 @@ export default function DuctCleaningView() {
                     <span className="text-sm font-semibold text-gray-700">{tier.label}</span>
                     {tier.recommended && (
                       <span className="inline-flex items-center gap-0.5 bg-[#2B5797] text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">
-                        <Sparkles className="h-2.5 w-2.5" /> REC
+                        <GlacierIcon size={10} rounded="none" className="opacity-90" /> REC
                       </span>
                     )}
                     {isSelected && (

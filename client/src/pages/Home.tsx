@@ -6,10 +6,11 @@ import { useLocation } from "wouter";
 import {
   Loader2, ClipboardCheck, DollarSign,
   Wrench, Wind, FolderOpen,
-  Settings, Sparkles, MessageCircle,
+  Settings, MessageCircle,
   TrendingUp, TrendingDown, BarChart3,
   ChevronRight, ArrowUpRight, FileText,
 } from "lucide-react";
+import GlacierIcon from "@/components/GlacierIcon";
 import { LOGO_WHITE } from "../../../shared/logos";
 
 const fmt = (n: number) => {
@@ -74,9 +75,7 @@ export default function Home() {
           onClick={() => navigate("/ai-chat")}
         >
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-              <Sparkles className="h-5 w-5 text-white" />
-            </div>
+            <GlacierIcon size={44} rounded="full" className="shrink-0 group-hover:scale-110 transition-transform" />
             <div className="flex-1 min-w-0">
               <h3 className="font-bold text-sm text-white">AI Assistant</h3>
               <p className="text-[11px] text-blue-200 leading-tight mt-0.5">

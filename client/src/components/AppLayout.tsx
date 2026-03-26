@@ -8,10 +8,10 @@ import {
   Settings,
   Menu,
   X,
-  Sparkles,
   FilePlus2,
   Wind,
 } from "lucide-react";
+import GlacierIcon from "./GlacierIcon";
 import { LOGO_WHITE } from "../../../shared/logos";
 
 const NAV_ITEMS = [
@@ -111,8 +111,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
         {/* Footer */}
         <div className="px-4 py-3 border-t border-white/6">
-          <div className="flex items-center gap-1.5 text-blue-300/30 text-[10px]">
-            <Sparkles className="h-3 w-3" />
+          <div className="flex items-center gap-1.5 text-blue-300/40 text-[10px]">
+            <GlacierIcon size={14} rounded="sm" className="opacity-60" />
             <span>AI-powered HVAC tools</span>
           </div>
         </div>

@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import {
   Send,
   Loader2,
-  Sparkles,
   User,
   FileText,
   Trash2,
@@ -30,6 +29,7 @@ import { nanoid } from "nanoid";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { useConversations } from "@/hooks/useConversations";
 import ConversationSidebar from "@/components/ConversationSidebar";
+import GlacierIcon from "@/components/GlacierIcon";
 import type { StoredMessage, FileAttachment } from "@/lib/conversationDB";
 
 /* ─── Types ─── */
@@ -422,34 +422,42 @@ export default function NewJob() {
         )}
 
         {/* Chat header */}
-        <div className="shrink-0 bg-white border-b border-slate-200/80 px-3 py-2 flex items-center gap-2.5 z-10">
-          <button
-            onClick={() => setSidebarOpen(true)}
-            className="h-8 w-8 flex items-center justify-center rounded-xl text-slate-400 hover:text-[#2B5797] hover:bg-slate-100 transition-colors"
-            title="Chat history"
-          >
-            <History className="h-[18px] w-[18px]" />
-          </button>
-          <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#2B5797] to-[#4472C4] flex items-center justify-center shadow-sm">
-            <Sparkles className="h-3 w-3 text-white" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <h1 className="text-[13px] font-semibold text-slate-800 leading-tight">AI Job Assistant</h1>
-            <p className="text-[10px] text-slate-400 leading-tight mt-0.5">Photos, voice, pricebook, estimates</p>
-          </div>
-          {messages.length > 0 && (
-            <div className="flex items-center gap-1">
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7 text-[11px] gap-1 px-2.5 border-slate-200 text-slate-600 hover:text-[#2B5797] hover:border-[#2B5797]/30 rounded-lg font-medium"
-                onClick={handleNewChat}
-              >
-                <Plus className="h-3 w-3" />
-                New
-              </Button>
+        <div className="shrink-0 bg-white border-b border-slate-200/80 px-3 py-2.5 z-10">
+          {/* Top row: history button + title + new chat */}
+          <div className="flex items-center gap-2">
+            {/* Chat History button — prominent, labeled, mobile-friendly */}
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden flex items-center gap-1.5 h-8 px-2.5 rounded-xl bg-slate-100 hover:bg-[#E8EFF7] hover:text-[#2B5797] text-slate-600 transition-colors active:scale-[0.97] shrink-0"
+              title="Chat history"
+            >
+              <History className="h-3.5 w-3.5" />
+              <span className="text-[12px] font-semibold leading-none">History</span>
+              {convos.conversations.length > 0 && (
+                <span className="text-[10px] font-bold bg-[#2B5797] text-white px-1.5 py-0.5 rounded-full leading-none">
+                  {convos.conversations.length}
+                </span>
+              )}
+            </button>
+
+            {/* AI icon + title */}
+            <GlacierIcon size={26} rounded="full" className="shadow-sm shrink-0" />
+            <div className="flex-1 min-w-0">
+              <h1 className="text-[13px] font-semibold text-slate-800 leading-tight">AI Job Assistant</h1>
+              <p className="text-[10px] text-slate-400 leading-tight">Photos, voice, pricebook, estimates</p>
             </div>
-          )}
+
+            {/* New Chat button */}
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 text-[12px] gap-1.5 px-3 border-slate-200 text-slate-600 hover:text-[#2B5797] hover:border-[#2B5797]/40 hover:bg-[#E8EFF7] rounded-xl font-semibold shrink-0"
+              onClick={handleNewChat}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              New Chat
+            </Button>
+          </div>
         </div>
 
         {/* Messages area */}
@@ -457,9 +465,7 @@ export default function NewJob() {
           {messages.length === 0 ? (
             /* Empty state */
             <div className="flex flex-col items-center justify-center h-full px-4 py-8">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#2B5797] to-[#4472C4] flex items-center justify-center mb-4 shadow-lg shadow-[#2B5797]/20">
-                <Sparkles className="h-7 w-7 text-white" />
-              </div>
+              <GlacierIcon size={56} rounded="xl" className="mb-4 shadow-lg shadow-[#2B5797]/20" />
               <h2 className="text-[17px] font-bold text-slate-800 mb-1 tracking-tight">What are we working on?</h2>
               <p className="text-[13px] text-slate-400 mb-5 text-center max-w-[260px] leading-relaxed">
                 Pick a job type or just start talking. Drop photos anytime.
@@ -484,6 +490,20 @@ export default function NewJob() {
               <p className="text-[11px] text-slate-400 text-center max-w-[280px] leading-relaxed">
                 Or type anything — pricing, pricebook search, customer lookup, or drop a data plate photo.
               </p>
+
+              {/* Mobile: previous chats hint */}
+              {convos.conversations.filter(c => c.messages.length > 0).length > 0 && (
+                <button
+                  onClick={() => setSidebarOpen(true)}
+                  className="lg:hidden mt-4 flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-[#E8EFF7] hover:border-[#2B5797]/30 transition-all active:scale-[0.97] shadow-sm"
+                >
+                  <History className="h-4 w-4 text-[#2B5797]" />
+                  <span className="text-[12px] font-semibold text-slate-700">
+                    {convos.conversations.filter(c => c.messages.length > 0).length} previous chat{convos.conversations.filter(c => c.messages.length > 0).length !== 1 ? "s" : ""}
+                  </span>
+                  <span className="text-[11px] text-slate-400">— tap to view</span>
+                </button>
+              )}
             </div>
           ) : (
             /* Chat messages */
@@ -491,9 +511,7 @@ export default function NewJob() {
               {messages.map((msg, idx) => (
                 <div key={idx} className={`flex gap-2 ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
                   {msg.role === "assistant" && (
-                    <div className="shrink-0 w-7 h-7 rounded-full bg-gradient-to-br from-[#2B5797] to-[#4472C4] flex items-center justify-center mt-0.5 shadow-sm">
-                      <Sparkles className="h-3 w-3 text-white" />
-                    </div>
+                    <GlacierIcon size={28} rounded="full" className="shrink-0 mt-0.5 shadow-sm" />
                   )}
 
                   <div className={`max-w-[82%] sm:max-w-[75%] ${
@@ -573,9 +591,7 @@ export default function NewJob() {
               {/* Loading indicator */}
               {isLoading && (
                 <div className="flex gap-2 justify-start">
-                  <div className="shrink-0 w-7 h-7 rounded-full bg-gradient-to-br from-[#2B5797] to-[#4472C4] flex items-center justify-center mt-0.5 shadow-sm">
-                    <Sparkles className="h-3 w-3 text-white" />
-                  </div>
+                  <GlacierIcon size={28} rounded="full" className="shrink-0 mt-0.5 shadow-sm" />
                   <div className="bg-white border border-slate-100 rounded-2xl rounded-bl-lg px-4 py-3 shadow-sm">
                     <div className="flex items-center gap-2.5">
                       {uploadingCount > 0 ? (

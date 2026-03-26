@@ -9,9 +9,10 @@ import { useLocation } from "wouter";
 import { toast } from "sonner";
 import {
   ArrowLeft, ArrowRight, Camera, Loader2, Wrench, User,
-  CheckCircle2, Plus, Minus, X, Trash2, FileText, Sparkles,
+  CheckCircle2, Plus, Minus, X, Trash2, FileText,
   AlertCircle, ChevronDown, ChevronUp, Edit3, ImagePlus
 } from "lucide-react";
+import GlacierIcon from "@/components/GlacierIcon";
 import CustomerInfoScanner, { type ScannedCustomerInfo } from "@/components/CustomerInfoScanner";
 import HCPCustomerLookup from "@/components/HCPCustomerLookup";
 import { LOGO_WHITE } from "../../../shared/logos";
@@ -258,9 +259,9 @@ export default function AIRepairEstimate() {
             <span className="font-bold text-sm block leading-tight">AI Repair Estimate</span>
             <span className="text-[10px] opacity-70">Smart Diagnostic Quote Builder</span>
           </div>
-          <div className="ml-auto flex items-center gap-1">
-            <Sparkles className="h-4 w-4 text-yellow-300" />
-            <span className="text-xs text-yellow-300 font-medium">AI-Powered</span>
+          <div className="ml-auto flex items-center gap-1.5">
+            <GlacierIcon size={20} rounded="md" />
+            <span className="text-xs text-blue-200 font-medium">AI-Powered</span>
           </div>
         </div>
         {/* Step progress */}
@@ -475,7 +476,7 @@ export default function AIRepairEstimate() {
                 className="flex-1 bg-gradient-to-r from-[#2B5797] to-[#4472C4] hover:from-[#1e3f6e] hover:to-[#2B5797] text-white font-semibold"
                 onClick={handleAnalyze}
               >
-                <Sparkles className="h-4 w-4 mr-2" /> Generate AI Estimate
+                <GlacierIcon size={16} rounded="sm" className="mr-2" /> Generate AI Estimate
               </Button>
             </div>
           </>

@@ -6,9 +6,10 @@ import { useState, useMemo } from "react";
 import {
   ArrowLeft, Download, Share2, Loader2, CheckCircle2, AlertTriangle,
   XCircle, Wrench, Star, User, FileText, ClipboardCopy, ExternalLink,
-  Pencil, X, Save, Sparkles, ShieldAlert, Eye, ChevronDown, ChevronUp,
+  Pencil, X, Save, ShieldAlert, Eye, ChevronDown, ChevronUp,
   Hammer, TrendingUp
 } from "lucide-react";
+import GlacierIcon from "@/components/GlacierIcon";
 import { toast } from "sonner";
 
 import { LOGO_WHITE } from "../../../shared/logos";
@@ -272,7 +273,7 @@ export default function InspectionView() {
           <Card className="border-[#2B5797] border-2">
             <CardContent className="p-4">
               <h3 className="text-sm font-bold text-[#2B5797] mb-2 flex items-center gap-2">
-                <Sparkles className="h-4 w-4" /> Overall Assessment
+                <GlacierIcon size={16} rounded="sm" /> Overall Assessment
               </h3>
               <p className="text-xs text-gray-700 leading-relaxed whitespace-pre-wrap">{enrichedAnalysis.overallAssessment}</p>
             </CardContent>
@@ -438,7 +439,7 @@ export default function InspectionView() {
           <Card className="border-[#2B5797]/20">
             <CardContent className="p-4">
               <h3 className="text-sm font-bold text-[#2B5797] mb-2 flex items-center gap-2">
-                <Sparkles className="h-4 w-4" /> Performance Analysis
+                <GlacierIcon size={16} rounded="sm" /> Performance Analysis
               </h3>
               <p className="text-xs text-gray-700 leading-relaxed whitespace-pre-wrap">{enrichedAnalysis.performanceAnalysis}</p>
             </CardContent>

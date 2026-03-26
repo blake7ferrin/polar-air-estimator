@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { useLocation } from "wouter";
-import { ArrowLeft, Sparkles, List, ArrowRight, Camera, Brain, Wrench, FileText } from "lucide-react";
+import { ArrowLeft, List, ArrowRight, Camera, Brain, Wrench, FileText } from "lucide-react";
+import GlacierIcon from "@/components/GlacierIcon";
 import { LOGO_WHITE } from "../../../shared/logos";
 
 export default function RepairPathSelection() {
@@ -38,9 +39,7 @@ export default function RepairPathSelection() {
         >
           <CardContent className="p-0">
             <div className="bg-gradient-to-r from-[#2B5797] to-[#4472C4] p-4 flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center flex-shrink-0">
-                <Sparkles className="h-6 w-6 text-yellow-300" />
-              </div>
+              <GlacierIcon size={48} rounded="xl" className="flex-shrink-0" />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <h2 className="font-bold text-white">AI-Assisted</h2>
