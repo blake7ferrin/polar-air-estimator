@@ -10,6 +10,7 @@ import {
   X,
   FilePlus2,
   Wind,
+  Home,
 } from "lucide-react";
 import { LARRY_AVATAR } from "../../../shared/larry";
 import { LOGO_WHITE } from "../../../shared/logos";
@@ -68,11 +69,17 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       >
         {/* Logo area */}
         <div className="flex items-center gap-2.5 px-4 py-3.5 border-b border-white/8">
-          <img src={LOGO_WHITE} alt="Polar Air" className="h-7 w-auto opacity-90" />
-          <div className="flex-1 min-w-0">
-            <span className="font-bold text-white text-[13px] block leading-tight tracking-tight">Polar Air</span>
-            <span className="text-[10px] text-blue-300/50 font-medium">Field Tools v2</span>
-          </div>
+          <button
+            onClick={() => navigate("/")}
+            className="flex items-center gap-2 flex-1 min-w-0 text-left hover:opacity-80 transition-opacity"
+            title="Go home"
+          >
+            <img src={LOGO_WHITE} alt="Polar Air" className="h-7 w-auto opacity-90 shrink-0" />
+            <div className="flex-1 min-w-0">
+              <span className="font-bold text-white text-[13px] block leading-tight tracking-tight">Polar Air</span>
+              <span className="text-[10px] text-blue-300/50 font-medium">Field Tools v2</span>
+            </div>
+          </button>
           <button
             onClick={() => setSidebarOpen(false)}
             className="lg:hidden p-1 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors"
@@ -129,7 +136,17 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <Menu className="h-5 w-5" />
           </button>
           <img src={LOGO_WHITE} alt="Polar Air" className="h-5 opacity-90" />
-          <span className="font-semibold text-[13px] tracking-tight">Polar Air</span>
+          <span className="font-semibold text-[13px] tracking-tight flex-1">Polar Air</span>
+          {/* Home button — always accessible on mobile */}
+          {location !== "/" && (
+            <button
+              onClick={() => navigate("/")}
+              className="p-1.5 rounded-lg hover:bg-white/10 transition-colors active:bg-white/15"
+              title="Go home"
+            >
+              <Home className="h-5 w-5" />
+            </button>
+          )}
         </header>
 
         {/* Page content */}

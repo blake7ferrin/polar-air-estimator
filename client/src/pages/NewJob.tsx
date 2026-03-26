@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { useLocation, useRoute } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,11 +53,13 @@ const ACCEPTED_TYPES = "image/*,.pdf,.xlsx,.xls,.csv,.heic,.heif";
 const MAX_FILES_PER_MESSAGE = 10;
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
 
-const JOB_TYPE_PROMPTS = [
-  { icon: <Wrench className="h-5 w-5" />, label: "Repair", color: "bg-orange-500", prompt: "I need to build a repair estimate for a customer." },
-  { icon: <ClipboardCheck className="h-5 w-5" />, label: "Inspection", color: "bg-violet-500", prompt: "I need to do an inspection report for a customer." },
-  { icon: <Wind className="h-5 w-5" />, label: "Duct Cleaning", color: "bg-teal-500", prompt: "I need to build a duct cleaning estimate for a customer." },
-  { icon: <RefreshCw className="h-5 w-5" />, label: "Replacement", color: "bg-blue-600", prompt: "I need to build a system replacement estimate for a customer." },
+const SUGGESTION_CHIPS = [
+  { icon: <Wrench className="h-3.5 w-3.5" />, label: "Repair Estimate", prompt: "I need to build a repair estimate for a customer.", navigate: null },
+  { icon: <Wind className="h-3.5 w-3.5" />, label: "Duct Cleaning", prompt: null, navigate: "/duct-estimate" },
+  { icon: <ClipboardCheck className="h-3.5 w-3.5" />, label: "Inspection Report", prompt: "I need to do an inspection report for a customer.", navigate: null },
+  { icon: <RefreshCw className="h-3.5 w-3.5" />, label: "Replacement Quote", prompt: "I need to build a system replacement quote for a customer.", navigate: null },
+  { icon: <FileText className="h-3.5 w-3.5" />, label: "Pricebook Search", prompt: "Search the pricebook for me.", navigate: null },
+  { icon: <User className="h-3.5 w-3.5" />, label: "Customer Lookup", prompt: "Look up a customer for me.", navigate: null },
 ];
 
 /* ─── Helpers ─── */
@@ -93,6 +96,7 @@ function formatFileSize(bytes: number): string {
 
 /* ─── Component ─── */
 export default function NewJob() {
+  const [, navigate] = useLocation();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [sessionId, setSessionId] = useState(() => nanoid(16));
@@ -467,28 +471,8 @@ export default function NewJob() {
             <div className="flex flex-col items-center justify-center h-full px-4 py-8">
               <img src={LARRY_ESTIMATE} alt="Larry" className="h-[220px] w-auto object-contain mb-4 drop-shadow-lg" />
               <h2 className="text-[17px] font-bold text-slate-800 mb-1 tracking-tight">What are we working on?</h2>
-              <p className="text-[13px] text-slate-400 mb-5 text-center max-w-[260px] leading-relaxed">
-                Pick a job type or just start talking. Drop photos anytime.
-              </p>
-
-              <div className="grid grid-cols-2 gap-2.5 w-full max-w-[320px] mb-5">
-                {JOB_TYPE_PROMPTS.map((jt, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => handleSend(jt.prompt)}
-                    disabled={isLoading}
-                    className="flex flex-col items-center gap-2 py-4 px-3 rounded-xl border border-slate-200/80 bg-white hover:shadow-md hover:border-slate-300 hover:-translate-y-0.5 transition-all duration-150 disabled:opacity-50 group active:scale-[0.97]"
-                  >
-                    <div className={`w-10 h-10 rounded-xl ${jt.color} flex items-center justify-center text-white shadow-sm group-hover:shadow-md transition-shadow`}>
-                      {jt.icon}
-                    </div>
-                    <span className="text-[13px] font-semibold text-slate-700">{jt.label}</span>
-                  </button>
-                ))}
-              </div>
-
-              <p className="text-[11px] text-slate-400 text-center max-w-[280px] leading-relaxed">
-                Or type anything — pricing, pricebook search, customer lookup, or drop a data plate photo.
+              <p className="text-[13px] text-slate-400 mb-3 text-center max-w-[260px] leading-relaxed">
+                Type anything, drop photos, or pick a suggestion below.
               </p>
 
               {/* Mobile: previous chats hint */}
@@ -691,8 +675,34 @@ export default function NewJob() {
           </div>
         )}
 
+        {/* Suggestion chips — shown only on empty state */}
+        {messages.length === 0 && (
+          <div className="shrink-0 bg-white border-t border-slate-200/40 px-3 pt-2 pb-1">
+            <div className="flex gap-2 overflow-x-auto scrollbar-none max-w-3xl mx-auto">
+              {SUGGESTION_CHIPS.map((chip, idx) => (
+                <button
+                  key={idx}
+                  disabled={isLoading}
+                  onClick={() => {
+                    if (chip.navigate) {
+                      navigate(chip.navigate);
+                    } else if (chip.prompt) {
+                      handleSend(chip.prompt);
+                    }
+                  }}
+                  className="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-[#E8EFF7] hover:border-[#2B5797]/30 hover:text-[#2B5797] text-slate-600 transition-all active:scale-[0.97] disabled:opacity-50 text-[12px] font-medium whitespace-nowrap"
+                >
+                  {chip.icon}
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Input area */}
         <div className="shrink-0 bg-white border-t border-slate-200/60 px-3 pt-2 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)+0.25rem))] shadow-[0_-2px_12px_rgba(0,0,0,0.04)]">
+
           {/* Hidden file inputs */}
           <input
             ref={fileInputRef}
