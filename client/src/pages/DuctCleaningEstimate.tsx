@@ -273,7 +273,7 @@ export default function DuctCleaningEstimate() {
                     ? "border-[#2B5797] bg-[#E8EFF7] shadow-md"
                     : "border-gray-200 hover:border-gray-300 hover:shadow-sm"
                 }`}
-                onClick={() => setMode("onsite")}
+                onClick={() => { setMode("onsite"); handleNext(); }}
               >
                 <div className="flex items-start gap-3">
                   <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${mode === "onsite" ? "bg-[#2B5797] text-white" : "bg-gray-100 text-gray-500"}`}>
@@ -297,7 +297,7 @@ export default function DuctCleaningEstimate() {
                     ? "border-amber-400 bg-amber-50 shadow-md"
                     : "border-gray-200 hover:border-gray-300 hover:shadow-sm"
                 }`}
-                onClick={() => setMode("remote")}
+                onClick={() => { setMode("remote"); handleNext(); }}
               >
                 <div className="flex items-start gap-3">
                   <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${mode === "remote" ? "bg-amber-500 text-white" : "bg-gray-100 text-gray-500"}`}>
@@ -823,22 +823,25 @@ export default function DuctCleaningEstimate() {
           </div>
         )}
 
-        {/* Navigation */}
-        {step !== "review" && (
-          <div className="mt-6 flex gap-3">
-            <Button variant="outline" onClick={handleBack} className="flex-1">
-              <ArrowLeft className="h-4 w-4 mr-1" /> Back
-            </Button>
-            <Button
-              className="flex-1 bg-[#2B5797] hover:bg-[#1e3f6e] text-white"
-              disabled={!canProceed()}
-              onClick={handleNext}
-            >
-              Next <ArrowRight className="h-4 w-4 ml-1" />
-            </Button>
-          </div>
-        )}
+        {/* Spacer so sticky nav doesn't cover content */}
+        {step !== "review" && step !== "mode" && <div className="h-20" />}
       </main>
+
+      {/* Sticky bottom navigation — visible on customer and details steps */}
+      {step !== "review" && step !== "mode" && (
+        <div className="sticky bottom-0 z-40 bg-white border-t shadow-lg px-4 py-3 flex gap-3">
+          <Button variant="outline" onClick={handleBack} className="flex-1">
+            <ArrowLeft className="h-4 w-4 mr-1" /> Back
+          </Button>
+          <Button
+            className="flex-1 bg-[#2B5797] hover:bg-[#1e3f6e] text-white"
+            disabled={!canProceed()}
+            onClick={handleNext}
+          >
+            Next <ArrowRight className="h-4 w-4 ml-1" />
+          </Button>
+        </div>
+      )}
 
       <footer className="py-3 text-center text-xs text-muted-foreground border-t bg-white">
         Polar Air &middot; ROC# 359982 &middot; (480) 788-1624
