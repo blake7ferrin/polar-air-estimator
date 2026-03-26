@@ -441,3 +441,12 @@
 - [x] Conversation sidebar: delete conversations
 - [x] Conversation sidebar: mobile collapsible drawer
 - [x] Conversation sidebar: fresh chat on app open, previous chats accessible
+
+## Duct Cleaning Pricing Engine (Session 23)
+- [x] Import duct cleaning pricebook JSON into shared data
+- [x] Build pricing calculation engine (onsite + remote modes)
+- [x] Onsite Inspection Mode: supply vents, returns, condition, package, add-ons, surcharges
+- [x] Remote Estimate Mode: sqft, systems, duct type → price range
+- [x] Duct cleaning estimator page with mode toggle
+- [x] Wire into sidebar navigation and document creation flow
+- [x] Tests for pricing calculations (23 tests)

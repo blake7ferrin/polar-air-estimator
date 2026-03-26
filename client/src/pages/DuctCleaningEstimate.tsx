@@ -11,33 +11,66 @@ import { toast } from "sonner";
 import {
   ArrowLeft, ArrowRight, User, Home as HomeIcon, BarChart3,
   Loader2, Check, Wind, AlertTriangle, Star, Shield, Sparkles,
-  FileText, Download
+  FileText, Phone, ClipboardCheck, Minus, Plus, Package, Wrench,
+  DollarSign, Info
 } from "lucide-react";
 import CustomerInfoScanner, { type ScannedCustomerInfo } from "@/components/CustomerInfoScanner";
 import HCPCustomerLookup from "@/components/HCPCustomerLookup";
 import { LOGO_WHITE } from "../../../shared/logos";
 import {
-  calculateDuctCleaningPricing,
-  type DuctCleaningPropertyDetails,
-  type DuctCleaningTier,
-} from "../../../shared/pricing";
+  calculateOnsitePricing,
+  calculateRemotePricing,
+  PACKAGES,
+  ADD_ONS,
+  SURCHARGES,
+  type OnsiteInput,
+  type RemoteInput,
+  type ConditionLevel,
+} from "../../../shared/ductCleaningPricing";
 
-type Step = "customer" | "property" | "review";
-const STEPS: { key: Step; label: string; icon: React.ReactNode }[] = [
-  { key: "customer", label: "Customer", icon: <User className="h-4 w-4" /> },
-  { key: "property", label: "Property", icon: <HomeIcon className="h-4 w-4" /> },
-  { key: "review", label: "Review", icon: <BarChart3 className="h-4 w-4" /> },
+type EstimateMode = "onsite" | "remote";
+
+// ── Number Stepper ──
+function NumberStepper({ value, onChange, min = 0, max = 50, label }: {
+  value: number; onChange: (v: number) => void; min?: number; max?: number; label: string;
+}) {
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-sm font-medium text-gray-700">{label}</span>
+      <div className="flex items-center gap-2">
+        <button
+          className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center text-gray-500 hover:bg-gray-100 disabled:opacity-30"
+          onClick={() => onChange(Math.max(min, value - 1))}
+          disabled={value <= min}
+        >
+          <Minus className="h-3.5 w-3.5" />
+        </button>
+        <span className="w-8 text-center font-bold text-[#2B5797]">{value}</span>
+        <button
+          className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center text-gray-500 hover:bg-gray-100 disabled:opacity-30"
+          onClick={() => onChange(Math.min(max, value + 1))}
+          disabled={value >= max}
+        >
+          <Plus className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ── Condition Selector ──
+const CONDITIONS: { value: ConditionLevel; label: string; desc: string; color: string }[] = [
+  { value: "clean", label: "Clean", desc: "Minimal dust, routine maintenance", color: "border-green-300 bg-green-50 text-green-700" },
+  { value: "moderate", label: "Moderate", desc: "Visible dust buildup, pet hair", color: "border-amber-300 bg-amber-50 text-amber-700" },
+  { value: "heavy", label: "Heavy", desc: "Significant debris, construction dust", color: "border-orange-300 bg-orange-50 text-orange-700" },
+  { value: "mold", label: "Mold Present", desc: "Visible mold growth detected", color: "border-red-300 bg-red-50 text-red-700" },
 ];
-
-const TIER_COLORS = {
-  good: { bg: "bg-emerald-50", border: "border-emerald-200", accent: "text-emerald-700", badge: "bg-emerald-100 text-emerald-800", icon: <Check className="h-5 w-5" /> },
-  better: { bg: "bg-blue-50", border: "border-blue-200", accent: "text-blue-700", badge: "bg-blue-100 text-blue-800", icon: <Star className="h-5 w-5" /> },
-  best: { bg: "bg-amber-50", border: "border-amber-200", accent: "text-amber-700", badge: "bg-amber-100 text-amber-800", icon: <Shield className="h-5 w-5" /> },
-};
 
 export default function DuctCleaningEstimate() {
   const [, navigate] = useLocation();
-  const [step, setStep] = useState<Step>("customer");
+
+  // Mode
+  const [mode, setMode] = useState<EstimateMode>("onsite");
 
   // Customer info
   const [customerName, setCustomerName] = useState("");
@@ -46,17 +79,26 @@ export default function DuctCleaningEstimate() {
   const [customerEmail, setCustomerEmail] = useState("");
   const [referralSource, setReferralSource] = useState("");
 
-  // Property details
-  const [squareFootage, setSquareFootage] = useState(2000);
+  // Onsite fields
+  const [supplyVents, setSupplyVents] = useState(12);
+  const [standardReturns, setStandardReturns] = useState(2);
+  const [largeReturns, setLargeReturns] = useState(0);
+  const [condition, setCondition] = useState<ConditionLevel>("moderate");
+  const [selectedPackage, setSelectedPackage] = useState<string | null>("standard");
+  const [selectedAddOns, setSelectedAddOns] = useState<string[]>([]);
+  const [selectedSurcharges, setSelectedSurcharges] = useState<string[]>([]);
   const [numSystems, setNumSystems] = useState(1);
-  const [numStories, setNumStories] = useState(1);
-  const [numBedrooms, setNumBedrooms] = useState(3);
-  const [postMoldRemediation, setPostMoldRemediation] = useState(false);
-  const [pets, setPets] = useState(false);
-  const [recentRenovation, setRecentRenovation] = useState(false);
-  const [smokerHousehold, setSmokerHousehold] = useState(false);
-  const [neverBeenCleaned, setNeverBeenCleaned] = useState(false);
-  const [onsiteInspection, setOnsiteInspection] = useState(false);
+
+  // Remote fields
+  const [squareFootage, setSquareFootage] = useState(2000);
+  const [remoteSystems, setRemoteSystems] = useState(1);
+  const [ductType, setDuctType] = useState<"flex" | "hard_pipe" | "unknown">("unknown");
+
+  // Step management
+  const [step, setStep] = useState<"mode" | "customer" | "details" | "review">("mode");
+  const [saving, setSaving] = useState(false);
+
+  const saveMutation = trpc.ductCleaning.save.useMutation();
 
   const handleScanned = (info: ScannedCustomerInfo) => {
     if (info.name) setCustomerName(info.name);
@@ -65,78 +107,105 @@ export default function DuctCleaningEstimate() {
     if (info.email) setCustomerEmail(info.email);
   };
 
-  // Selection
-  const [selectedTier, setSelectedTier] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [generatingPdf, setGeneratingPdf] = useState(false);
+  const toggleAddOn = (id: string) => {
+    setSelectedAddOns(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
 
-  const saveMutation = trpc.ductCleaning.save.useMutation();
-  const pdfMutation = trpc.ductCleaning.generatePdf.useMutation();
+  const toggleSurcharge = (id: string) => {
+    setSelectedSurcharges(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
 
-  // Calculate pricing
-  const pricingResult = useMemo(() => {
-    const property: DuctCleaningPropertyDetails = {
-      squareFootage,
+  // Onsite pricing
+  const onsiteResult = useMemo(() => {
+    const input: OnsiteInput = {
+      mode: "onsite",
+      supplyVents,
+      standardReturns,
+      largeReturns,
+      condition,
+      packageId: selectedPackage,
+      addOnIds: selectedAddOns,
+      surchargeIds: selectedSurcharges,
       numSystems,
-      numStories,
-      numBedrooms,
-      postMoldRemediation,
-      pets,
-      recentRenovation,
-      smokerHousehold,
-      neverBeenCleaned,
     };
-    return calculateDuctCleaningPricing(property, onsiteInspection, false);
-  }, [squareFootage, numSystems, numStories, numBedrooms, postMoldRemediation, pets, recentRenovation, smokerHousehold, neverBeenCleaned, onsiteInspection]);
+    return calculateOnsitePricing(input);
+  }, [supplyVents, standardReturns, largeReturns, condition, selectedPackage, selectedAddOns, selectedSurcharges, numSystems]);
+
+  // Remote pricing
+  const remoteResult = useMemo(() => {
+    const input: RemoteInput = {
+      mode: "remote",
+      squareFootage,
+      numSystems: remoteSystems,
+      ductType,
+    };
+    return calculateRemotePricing(input);
+  }, [squareFootage, remoteSystems, ductType]);
+
+  const STEPS = mode === "onsite"
+    ? [
+        { key: "mode" as const, label: "Mode", icon: <Wind className="h-4 w-4" /> },
+        { key: "customer" as const, label: "Customer", icon: <User className="h-4 w-4" /> },
+        { key: "details" as const, label: "Details", icon: <ClipboardCheck className="h-4 w-4" /> },
+        { key: "review" as const, label: "Estimate", icon: <DollarSign className="h-4 w-4" /> },
+      ]
+    : [
+        { key: "mode" as const, label: "Mode", icon: <Wind className="h-4 w-4" /> },
+        { key: "customer" as const, label: "Customer", icon: <User className="h-4 w-4" /> },
+        { key: "details" as const, label: "Details", icon: <HomeIcon className="h-4 w-4" /> },
+        { key: "review" as const, label: "Range", icon: <DollarSign className="h-4 w-4" /> },
+      ];
 
   const currentStepIdx = STEPS.findIndex(s => s.key === step);
 
   const canProceed = () => {
+    if (step === "mode") return true;
     if (step === "customer") return customerName.trim().length > 0;
-    if (step === "property") return squareFootage > 0 && numSystems >= 1;
+    if (step === "details") {
+      if (mode === "onsite") return supplyVents > 0;
+      return squareFootage > 0;
+    }
     return true;
   };
 
   const handleNext = () => {
-    const idx = currentStepIdx;
-    if (idx < STEPS.length - 1) setStep(STEPS[idx + 1].key);
+    if (currentStepIdx < STEPS.length - 1) setStep(STEPS[currentStepIdx + 1].key);
   };
 
   const handleBack = () => {
-    const idx = currentStepIdx;
-    if (idx > 0) setStep(STEPS[idx - 1].key);
+    if (currentStepIdx > 0) setStep(STEPS[currentStepIdx - 1].key);
     else navigate("/");
   };
 
   const handleSave = async () => {
-    if (!selectedTier) {
-      toast.error("Please select a tier before saving");
-      return;
-    }
     setSaving(true);
     try {
-      const selected = pricingResult.tiers.find(t => t.tier === selectedTier);
+      // Build the tier data from the pricing result for backward compat
+      const goodTier = { tier: "good" as const, label: "Basic", basePrice: 695, price: onsiteResult.total, modifiers: [], includes: ["See line items"], recommended: false };
+      const betterTier = { tier: "better" as const, label: "Standard", basePrice: 1195, price: onsiteResult.total, modifiers: [], includes: ["See line items"], recommended: true };
+      const bestTier = { tier: "best" as const, label: "Premium", basePrice: 1795, price: onsiteResult.total, modifiers: [], includes: ["See line items"], recommended: false };
+
       const result = await saveMutation.mutateAsync({
         customerName: customerName || undefined,
         customerAddress: customerAddress || undefined,
         customerPhone: customerPhone || undefined,
         customerEmail: customerEmail || undefined,
-        squareFootage,
-        numSystems,
-        numStories,
-        numBedrooms,
-        postMoldRemediation,
-        pets,
-        recentRenovation,
-        smokerHousehold,
-        neverBeenCleaned,
-        onsiteInspection,
+        squareFootage: mode === "remote" ? squareFootage : supplyVents * 175,
+        numSystems: mode === "onsite" ? numSystems : remoteSystems,
+        numStories: 1,
+        numBedrooms: 3,
+        postMoldRemediation: condition === "mold",
+        pets: condition === "heavy",
+        recentRenovation: false,
+        smokerHousehold: false,
+        neverBeenCleaned: false,
+        onsiteInspection: mode === "onsite",
         hasPhotos: false,
-        goodTier: pricingResult.tiers[0],
-        betterTier: pricingResult.tiers[1],
-        bestTier: pricingResult.tiers[2],
-        selectedTier: selectedTier,
-        customerPrice: selected?.price || 0,
+        goodTier,
+        betterTier,
+        bestTier,
+        selectedTier: "better",
+        customerPrice: mode === "onsite" ? onsiteResult.total : remoteResult.priceRange.high,
         referralSource: referralSource || undefined,
       });
       toast.success("Duct cleaning estimate saved!");
@@ -158,7 +227,7 @@ export default function DuctCleaningEstimate() {
           </button>
           <div className="flex items-center gap-2">
             <img src={LOGO_WHITE} alt="Polar Air" className="h-6 w-auto" />
-            <span className="font-bold text-sm">Duct Cleaning</span>
+            <span className="font-bold text-sm">Duct Cleaning Estimate</span>
           </div>
           <div className="w-16" />
         </div>
@@ -188,13 +257,73 @@ export default function DuctCleaningEstimate() {
       </div>
 
       <main className="container py-4 flex-1 max-w-lg mx-auto">
-        {/* Step 1: Customer Info */}
+        {/* ── Step 1: Mode Selection ── */}
+        {step === "mode" && (
+          <div className="space-y-4">
+            <h2 className="text-lg font-bold text-[#2B5797] flex items-center gap-2">
+              <Wind className="h-5 w-5" /> Estimation Mode
+            </h2>
+            <p className="text-sm text-muted-foreground">Choose how you're building this estimate.</p>
+
+            <div className="grid grid-cols-1 gap-3">
+              <button
+                className={`p-5 rounded-xl border-2 text-left transition-all ${
+                  mode === "onsite"
+                    ? "border-[#2B5797] bg-[#E8EFF7] shadow-md"
+                    : "border-gray-200 hover:border-gray-300 hover:shadow-sm"
+                }`}
+                onClick={() => setMode("onsite")}
+              >
+                <div className="flex items-start gap-3">
+                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${mode === "onsite" ? "bg-[#2B5797] text-white" : "bg-gray-100 text-gray-500"}`}>
+                    <ClipboardCheck className="h-5 w-5" />
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-sm">Onsite Inspection</span>
+                      <span className="text-[10px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded font-medium">Exact Price</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      You're at the house. Count vents, assess condition, pick a package and add-ons. Produces an exact estimate with line items.
+                    </p>
+                  </div>
+                </div>
+              </button>
+
+              <button
+                className={`p-5 rounded-xl border-2 text-left transition-all ${
+                  mode === "remote"
+                    ? "border-amber-400 bg-amber-50 shadow-md"
+                    : "border-gray-200 hover:border-gray-300 hover:shadow-sm"
+                }`}
+                onClick={() => setMode("remote")}
+              >
+                <div className="flex items-start gap-3">
+                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${mode === "remote" ? "bg-amber-500 text-white" : "bg-gray-100 text-gray-500"}`}>
+                    <Phone className="h-5 w-5" />
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-sm">Remote Estimate</span>
+                      <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-medium">Price Range</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Phone call from the office. Collect sqft and system count to give the customer a ballpark before rolling a truck.
+                    </p>
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ── Step 2: Customer Info ── */}
         {step === "customer" && (
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-[#2B5797] flex items-center gap-2">
               <User className="h-5 w-5" /> Customer Information
             </h2>
-            {/* HCP Search — primary method */}
+
             <Card className="border-orange-200 bg-orange-50/50">
               <CardContent className="p-4 space-y-2">
                 <div className="flex items-center gap-2">
@@ -204,7 +333,6 @@ export default function DuctCleaningEstimate() {
                   <p className="text-sm font-semibold text-foreground">Search Housecall Pro</p>
                   <span className="text-[10px] bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded font-medium">Recommended</span>
                 </div>
-                <p className="text-xs text-muted-foreground">Type a name to search HCP and auto-fill all fields.</p>
                 <Input
                   value={customerName}
                   onChange={e => setCustomerName(e.target.value)}
@@ -221,7 +349,9 @@ export default function DuctCleaningEstimate() {
                 />
               </CardContent>
             </Card>
+
             <CustomerInfoScanner onScanned={handleScanned} />
+
             <Card>
               <CardContent className="p-4 space-y-3">
                 <div>
@@ -251,130 +381,288 @@ export default function DuctCleaningEstimate() {
           </div>
         )}
 
-        {/* Step 2: Property Details */}
-        {step === "property" && (
+        {/* ── Step 3: Details (Onsite) ── */}
+        {step === "details" && mode === "onsite" && (
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-[#2B5797] flex items-center gap-2">
-              <HomeIcon className="h-5 w-5" /> Property Details
+              <ClipboardCheck className="h-5 w-5" /> Onsite Details
             </h2>
 
+            {/* Vent Counts */}
             <Card>
               <CardContent className="p-4 space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label className="text-xs font-medium">Square Footage *</Label>
-                    <Input type="number" value={squareFootage} onChange={e => setSquareFootage(Number(e.target.value))} className="mt-1" min={100} />
-                  </div>
-                  <div>
-                    <Label className="text-xs font-medium">Number of AC Systems *</Label>
-                    <Select value={String(numSystems)} onValueChange={v => setNumSystems(Number(v))}>
-                      <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="1">1 System</SelectItem>
-                        <SelectItem value="2">2 Systems</SelectItem>
-                        <SelectItem value="3">3 Systems</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label className="text-xs font-medium">Number of Stories</Label>
-                    <Select value={String(numStories)} onValueChange={v => setNumStories(Number(v))}>
-                      <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="1">1 Story</SelectItem>
-                        <SelectItem value="2">2 Stories</SelectItem>
-                        <SelectItem value="3">3+ Stories</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label className="text-xs font-medium">Bedrooms</Label>
-                    <Select value={String(numBedrooms)} onValueChange={v => setNumBedrooms(Number(v))}>
-                      <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="1">1</SelectItem>
-                        <SelectItem value="2">2</SelectItem>
-                        <SelectItem value="3">3</SelectItem>
-                        <SelectItem value="4">4</SelectItem>
-                        <SelectItem value="5">5+</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
+                <h3 className="text-sm font-bold text-[#2B5797] flex items-center gap-2">
+                  <Wind className="h-4 w-4" /> Vent Count
+                </h3>
+                <NumberStepper label="Supply Vents" value={supplyVents} onChange={setSupplyVents} min={1} max={50} />
+                <NumberStepper label="Standard Returns" value={standardReturns} onChange={setStandardReturns} min={0} max={10} />
+                <NumberStepper label="Large/Main Returns" value={largeReturns} onChange={setLargeReturns} min={0} max={5} />
+                <NumberStepper label="HVAC Systems" value={numSystems} onChange={setNumSystems} min={1} max={4} />
               </CardContent>
             </Card>
 
-            {/* Special Conditions */}
+            {/* Condition */}
             <Card>
               <CardContent className="p-4">
                 <h3 className="text-sm font-bold text-[#2B5797] mb-3 flex items-center gap-2">
-                  <AlertTriangle className="h-4 w-4" /> Special Conditions
+                  <AlertTriangle className="h-4 w-4" /> Duct Condition
                 </h3>
-                <div className="space-y-3">
-                  {[
-                    { id: "mold", label: "Post-mold remediation", desc: "Mold treatment was recently performed", checked: postMoldRemediation, set: setPostMoldRemediation },
-                    { id: "pets", label: "Pets in home", desc: "Dogs, cats, or other shedding animals", checked: pets, set: setPets },
-                    { id: "reno", label: "Recent renovation / construction dust", desc: "Remodel or construction within last 6 months", checked: recentRenovation, set: setRecentRenovation },
-                    { id: "smoker", label: "Smoker household", desc: "Tobacco or cannabis smoke exposure", checked: smokerHousehold, set: setSmokerHousehold },
-                    { id: "never", label: "Never been cleaned before", desc: "No prior professional duct cleaning", checked: neverBeenCleaned, set: setNeverBeenCleaned },
-                  ].map(item => (
-                    <label key={item.id} className="flex items-start gap-3 cursor-pointer group">
-                      <Checkbox checked={item.checked} onCheckedChange={(v) => item.set(!!v)} className="mt-0.5" />
-                      <div>
-                        <span className="text-sm font-medium group-hover:text-[#2B5797] transition-colors">{item.label}</span>
-                        <p className="text-[10px] text-muted-foreground">{item.desc}</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {CONDITIONS.map(c => (
+                    <button
+                      key={c.value}
+                      className={`p-3 rounded-lg border-2 text-center transition-all ${
+                        condition === c.value ? c.color + " shadow-sm" : "border-gray-200 hover:border-gray-300"
+                      }`}
+                      onClick={() => setCondition(c.value)}
+                    >
+                      <span className="text-xs font-bold block">{c.label}</span>
+                      <span className="text-[10px] text-muted-foreground">{c.desc}</span>
+                    </button>
+                  ))}
+                </div>
+                {condition === "mold" && (
+                  <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
+                    <AlertTriangle className="h-4 w-4 text-red-500 flex-shrink-0 mt-0.5" />
+                    <p className="text-[11px] text-red-700">Mold protocol surcharge ($350) will be auto-added. Containment and specialized cleaning required.</p>
+                  </div>
+                )}
+                {condition === "heavy" && (
+                  <div className="mt-2 p-2 bg-orange-50 border border-orange-200 rounded-lg flex items-start gap-2">
+                    <AlertTriangle className="h-4 w-4 text-orange-500 flex-shrink-0 mt-0.5" />
+                    <p className="text-[11px] text-orange-700">Heavy contamination surcharge ($150) will be auto-added.</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Package Selection */}
+            <Card>
+              <CardContent className="p-4">
+                <h3 className="text-sm font-bold text-[#2B5797] mb-3 flex items-center gap-2">
+                  <Package className="h-4 w-4" /> Package Selection
+                </h3>
+
+                {/* À la carte option */}
+                <button
+                  className={`w-full p-3 rounded-lg border-2 text-left mb-3 transition-all ${
+                    selectedPackage === null ? "border-[#2B5797] bg-[#E8EFF7]" : "border-gray-200 hover:border-gray-300"
+                  }`}
+                  onClick={() => setSelectedPackage(null)}
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-sm font-bold">À La Carte</span>
+                      <p className="text-[10px] text-muted-foreground">Build a custom estimate from individual items</p>
+                    </div>
+                    {selectedPackage === null && <Check className="h-5 w-5 text-[#2B5797]" />}
+                  </div>
+                </button>
+
+                <div className="space-y-2">
+                  {PACKAGES.map(pkg => (
+                    <button
+                      key={pkg.id}
+                      className={`w-full p-4 rounded-lg border-2 text-left transition-all ${
+                        selectedPackage === pkg.id
+                          ? "border-[#2B5797] bg-[#E8EFF7] shadow-sm"
+                          : "border-gray-200 hover:border-gray-300"
+                      }`}
+                      onClick={() => setSelectedPackage(pkg.id)}
+                    >
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-bold">{pkg.name}</span>
+                          {"recommended" in pkg && pkg.recommended && (
+                            <span className="text-[10px] bg-[#2B5797] text-white px-1.5 py-0.5 rounded-full font-bold flex items-center gap-0.5">
+                              <Sparkles className="h-2.5 w-2.5" /> {pkg.badge}
+                            </span>
+                          )}
+                          {(!("recommended" in pkg) || !pkg.recommended) && pkg.badge && (
+                            <span className="text-[10px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded font-medium">{pkg.badge}</span>
+                          )}
+                        </div>
+                        <span className="text-lg font-black text-[#2B5797]">${pkg.price.toLocaleString()}</span>
                       </div>
-                    </label>
+                      <div className="space-y-1">
+                        {pkg.includes.map((item, i) => (
+                          <div key={i} className="flex items-start gap-1.5 text-[10px] text-gray-600">
+                            <Check className="h-3 w-3 text-green-500 flex-shrink-0 mt-0.5" />
+                            <span>{item}</span>
+                          </div>
+                        ))}
+                      </div>
+                      {selectedPackage === pkg.id && (
+                        <div className="mt-2 flex items-center justify-center gap-1 text-xs font-bold text-[#2B5797]">
+                          <Check className="h-4 w-4" /> Selected
+                        </div>
+                      )}
+                    </button>
                   ))}
                 </div>
               </CardContent>
             </Card>
 
-            {/* Inspection Toggle */}
+            {/* Add-Ons */}
             <Card>
               <CardContent className="p-4">
                 <h3 className="text-sm font-bold text-[#2B5797] mb-3 flex items-center gap-2">
-                  <FileText className="h-4 w-4" /> Inspection Status
+                  <Star className="h-4 w-4" /> Add-Ons
                 </h3>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    className={`p-3 rounded-lg border-2 text-center transition-all ${
-                      onsiteInspection
-                        ? "border-[#2B5797] bg-[#E8EFF7]"
-                        : "border-gray-200 hover:border-gray-300"
-                    }`}
-                    onClick={() => setOnsiteInspection(true)}
-                  >
-                    <Check className={`h-5 w-5 mx-auto mb-1 ${onsiteInspection ? "text-[#2B5797]" : "text-gray-400"}`} />
-                    <span className="text-xs font-medium block">On-site Inspection</span>
-                    <span className="text-[10px] text-muted-foreground">Completed</span>
-                  </button>
-                  <button
-                    className={`p-3 rounded-lg border-2 text-center transition-all ${
-                      !onsiteInspection
-                        ? "border-amber-400 bg-amber-50"
-                        : "border-gray-200 hover:border-gray-300"
-                    }`}
-                    onClick={() => setOnsiteInspection(false)}
-                  >
-                    <AlertTriangle className={`h-5 w-5 mx-auto mb-1 ${!onsiteInspection ? "text-amber-500" : "text-gray-400"}`} />
-                    <span className="text-xs font-medium block">Remote Estimate</span>
-                    <span className="text-[10px] text-muted-foreground">No site visit yet</span>
-                  </button>
+                <div className="space-y-2">
+                  {ADD_ONS.map(addOn => {
+                    const isSelected = selectedAddOns.includes(addOn.id);
+                    // Disable if already included in package
+                    const isInPackage = selectedPackage === "standard" && addOn.id === "antimicrobial"
+                      || selectedPackage === "premium" && ["antimicrobial", "blower_deep_clean", "evap_coil"].includes(addOn.id);
+                    return (
+                      <label
+                        key={addOn.id}
+                        className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
+                          isInPackage ? "border-green-200 bg-green-50 opacity-70" :
+                          isSelected ? "border-[#2B5797] bg-[#E8EFF7]" : "border-gray-200 hover:border-gray-300"
+                        }`}
+                      >
+                        <Checkbox
+                          checked={isSelected || isInPackage}
+                          onCheckedChange={() => !isInPackage && toggleAddOn(addOn.id)}
+                          disabled={isInPackage}
+                          className="mt-0.5"
+                        />
+                        <div className="flex-1">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold">{addOn.name}</span>
+                            <span className="text-xs font-bold text-[#2B5797]">
+                              {isInPackage ? "Included" : `$${addOn.price}`}
+                              {addOn.unit === "Per System" && !isInPackage && numSystems > 1 && (
+                                <span className="text-[10px] text-muted-foreground ml-1">× {numSystems}</span>
+                              )}
+                            </span>
+                          </div>
+                          <p className="text-[10px] text-muted-foreground mt-0.5">{addOn.description}</p>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Surcharges */}
+            <Card>
+              <CardContent className="p-4">
+                <h3 className="text-sm font-bold text-[#2B5797] mb-3 flex items-center gap-2">
+                  <Wrench className="h-4 w-4" /> Surcharges
+                </h3>
+                <div className="space-y-2">
+                  {SURCHARGES.map(surcharge => {
+                    const isSelected = selectedSurcharges.includes(surcharge.id);
+                    const isAutoAdded = (surcharge.id === "heavy_contamination" && condition === "heavy")
+                      || (surcharge.id === "mold_protocol" && condition === "mold");
+                    return (
+                      <label
+                        key={surcharge.id}
+                        className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
+                          isAutoAdded ? "border-amber-200 bg-amber-50" :
+                          isSelected ? "border-[#2B5797] bg-[#E8EFF7]" : "border-gray-200 hover:border-gray-300"
+                        }`}
+                      >
+                        <Checkbox
+                          checked={isSelected || isAutoAdded}
+                          onCheckedChange={() => !isAutoAdded && toggleSurcharge(surcharge.id)}
+                          disabled={isAutoAdded}
+                          className="mt-0.5"
+                        />
+                        <div className="flex-1">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold">{surcharge.name}</span>
+                            <span className="text-xs font-bold text-[#2B5797]">
+                              {isAutoAdded ? "Auto-added" : `$${surcharge.price}`}
+                            </span>
+                          </div>
+                          <p className="text-[10px] text-muted-foreground mt-0.5">{surcharge.description}</p>
+                        </div>
+                      </label>
+                    );
+                  })}
                 </div>
               </CardContent>
             </Card>
           </div>
         )}
 
-        {/* Step 3: Review & Pricing */}
-        {step === "review" && (
+        {/* ── Step 3: Details (Remote) ── */}
+        {step === "details" && mode === "remote" && (
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-[#2B5797] flex items-center gap-2">
-              <BarChart3 className="h-5 w-5" /> Pricing Options
+              <Phone className="h-5 w-5" /> Remote Estimate Details
+            </h2>
+            <p className="text-sm text-muted-foreground">Collect basic info from the phone call to give a ballpark range.</p>
+
+            <Card>
+              <CardContent className="p-4 space-y-4">
+                <div>
+                  <Label className="text-xs font-medium">Home Square Footage *</Label>
+                  <Input
+                    type="number"
+                    value={squareFootage}
+                    onChange={e => setSquareFootage(Number(e.target.value))}
+                    className="mt-1"
+                    min={500}
+                    max={10000}
+                    placeholder="2000"
+                  />
+                  <p className="text-[10px] text-muted-foreground mt-1">Used to estimate vent count (1 vent per 150-200 sq ft)</p>
+                </div>
+
+                <div>
+                  <Label className="text-xs font-medium">Number of HVAC Systems *</Label>
+                  <Select value={String(remoteSystems)} onValueChange={v => setRemoteSystems(Number(v))}>
+                    <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="1">1 System</SelectItem>
+                      <SelectItem value="2">2 Systems</SelectItem>
+                      <SelectItem value="3">3 Systems</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label className="text-xs font-medium">Duct Type (if known)</Label>
+                  <Select value={ductType} onValueChange={v => setDuctType(v as any)}>
+                    <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="unknown">Don't Know</SelectItem>
+                      <SelectItem value="flex">Flex Duct</SelectItem>
+                      <SelectItem value="hard_pipe">Hard Pipe / Metal</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-[10px] text-muted-foreground mt-1">Metal ductwork adds a $100 surcharge</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Quick Preview */}
+            <Card className="border-amber-200 bg-amber-50">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <Info className="h-4 w-4 text-amber-600" />
+                  <span className="text-sm font-bold text-amber-800">Quick Preview</span>
+                </div>
+                <p className="text-xs text-amber-700">
+                  Estimated {remoteResult.estimatedVents.low}-{remoteResult.estimatedVents.high} vents
+                  → <strong>${remoteResult.priceRange.low.toLocaleString()} - ${remoteResult.priceRange.high.toLocaleString()}</strong>
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* ── Step 4: Review (Onsite) ── */}
+        {step === "review" && mode === "onsite" && (
+          <div className="space-y-4">
+            <h2 className="text-lg font-bold text-[#2B5797] flex items-center gap-2">
+              <DollarSign className="h-5 w-5" /> Estimate Summary
             </h2>
 
             {/* Customer Summary */}
@@ -386,109 +674,149 @@ export default function DuctCleaningEstimate() {
                     <p className="text-[10px] text-muted-foreground">{customerAddress || "No address"}</p>
                   </div>
                   <div className="text-right text-[10px] text-muted-foreground">
-                    <p>{squareFootage.toLocaleString()} sq ft &middot; {numSystems} system{numSystems > 1 ? "s" : ""}</p>
-                    <p>{numStories} stor{numStories > 1 ? "ies" : "y"} &middot; {numBedrooms} bed{numBedrooms > 1 ? "s" : ""}</p>
+                    <p>{supplyVents} supply + {standardReturns + largeReturns} return vents</p>
+                    <p>{numSystems} system{numSystems > 1 ? "s" : ""} · {condition} condition</p>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            {/* Tier Cards */}
-            <div className="space-y-3">
-              {pricingResult.tiers.map((tier) => {
-                const colors = TIER_COLORS[tier.tier];
-                const isSelected = selectedTier === tier.tier;
-                return (
-                  <Card
-                    key={tier.tier}
-                    className={`cursor-pointer transition-all ${colors.bg} ${
-                      isSelected ? `ring-2 ring-[#2B5797] ${colors.border}` : `${colors.border} hover:shadow-md`
-                    } ${tier.recommended ? "relative overflow-visible" : ""}`}
-                    onClick={() => setSelectedTier(tier.tier)}
-                  >
-                    {tier.recommended && (
-                      <div className="absolute -top-2.5 left-4 px-2 py-0.5 bg-[#2B5797] text-white text-[10px] font-bold rounded-full flex items-center gap-1">
-                        <Sparkles className="h-3 w-3" /> RECOMMENDED
+            {/* Line Items */}
+            <Card>
+              <CardContent className="p-4">
+                <h3 className="text-sm font-bold text-[#2B5797] mb-3">Line Items</h3>
+                <div className="space-y-2">
+                  {onsiteResult.lineItems.map((item, i) => (
+                    <div key={i} className={`flex items-start justify-between py-2 ${i > 0 ? "border-t border-gray-100" : ""}`}>
+                      <div className="flex-1">
+                        <span className="text-xs font-medium">{item.name}</span>
+                        {item.quantity > 1 && (
+                          <span className="text-[10px] text-muted-foreground ml-1">× {item.quantity} @ ${item.unitPrice}</span>
+                        )}
+                        {item.description && <p className="text-[10px] text-muted-foreground">{item.description}</p>}
                       </div>
-                    )}
-                    <CardContent className="p-4">
-                      <div className="flex items-start justify-between mb-3">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold ${colors.badge}`}>
-                              {colors.icon}
-                              {tier.tier === "good" ? "Good" : tier.tier === "better" ? "Better" : "Best"}
-                            </span>
-                            <span className="text-sm font-semibold text-gray-700">{tier.label}</span>
-                          </div>
-                          {tier.recommendReason && (
-                            <p className="text-[10px] text-[#2B5797] font-medium mt-1">{tier.recommendReason}</p>
-                          )}
-                        </div>
-                        <div className="text-right">
-                          <span className="text-2xl font-black text-[#2B5797]">${tier.price.toLocaleString()}</span>
-                          {tier.modifiers.length > 0 && (
-                            <p className="text-[10px] text-muted-foreground">Base: ${tier.basePrice.toLocaleString()}</p>
-                          )}
-                        </div>
-                      </div>
+                      <span className="text-xs font-bold text-right ml-3">${item.total.toLocaleString()}</span>
+                    </div>
+                  ))}
+                </div>
 
-                      {/* Modifiers */}
-                      {tier.modifiers.length > 0 && (
-                        <div className="mb-3 p-2 bg-white/60 rounded-md">
-                          <p className="text-[10px] font-bold text-gray-600 mb-1">Price Adjustments:</p>
-                          {tier.modifiers.map((mod, i) => (
-                            <div key={i} className="flex justify-between text-[10px] text-gray-600">
-                              <span>{mod.label}</span>
-                              <span className="font-medium">+${mod.amount}</span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* Includes */}
-                      <div className="space-y-1">
-                        <p className="text-[10px] font-bold text-gray-600">Includes:</p>
-                        {tier.includes.map((item, i) => (
-                          <div key={i} className="flex items-start gap-1.5 text-[10px] text-gray-600">
-                            <Check className="h-3 w-3 text-green-500 flex-shrink-0 mt-0.5" />
-                            <span>{item}</span>
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Selection indicator */}
-                      {isSelected && (
-                        <div className="mt-3 flex items-center justify-center gap-1 text-xs font-bold text-[#2B5797]">
-                          <Check className="h-4 w-4" /> Selected
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-
-            {/* Disclaimer */}
-            {pricingResult.showDisclaimer && (
-              <Card className="border-amber-200 bg-amber-50">
-                <CardContent className="p-3 flex items-start gap-2">
-                  <AlertTriangle className="h-4 w-4 text-amber-500 flex-shrink-0 mt-0.5" />
-                  <p className="text-xs text-amber-800">{pricingResult.disclaimerText}</p>
-                </CardContent>
-              </Card>
-            )}
+                {/* Total */}
+                <div className="mt-4 pt-3 border-t-2 border-[#2B5797] flex items-center justify-between">
+                  <span className="text-sm font-bold">Total</span>
+                  <span className="text-2xl font-black text-[#2B5797]">${onsiteResult.total.toLocaleString()}</span>
+                </div>
+              </CardContent>
+            </Card>
 
             {/* Save Button */}
             <Button
               className="w-full bg-[#2B5797] hover:bg-[#1e3f6e] text-white h-12 text-base font-bold"
-              disabled={!selectedTier || saving}
+              disabled={saving}
               onClick={handleSave}
             >
               {saving ? (
                 <><Loader2 className="h-5 w-5 animate-spin mr-2" /> Saving...</>
               ) : (
                 <><Check className="h-5 w-5 mr-2" /> Save Duct Cleaning Estimate</>
+              )}
+            </Button>
+          </div>
+        )}
+
+        {/* ── Step 4: Review (Remote) ── */}
+        {step === "review" && mode === "remote" && (
+          <div className="space-y-4">
+            <h2 className="text-lg font-bold text-[#2B5797] flex items-center gap-2">
+              <DollarSign className="h-5 w-5" /> Price Range
+            </h2>
+
+            {/* Customer Summary */}
+            <Card className="bg-white/80">
+              <CardContent className="p-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-sm font-bold">{customerName}</h3>
+                    <p className="text-[10px] text-muted-foreground">{customerAddress || "No address"}</p>
+                  </div>
+                  <div className="text-right text-[10px] text-muted-foreground">
+                    <p>{squareFootage.toLocaleString()} sq ft</p>
+                    <p>{remoteSystems} system{remoteSystems > 1 ? "s" : ""} · {ductType === "unknown" ? "Unknown duct" : ductType === "flex" ? "Flex duct" : "Metal duct"}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Price Range Card */}
+            <Card className="border-[#2B5797] bg-gradient-to-br from-[#E8EFF7] to-white">
+              <CardContent className="p-6 text-center">
+                <p className="text-sm text-muted-foreground mb-2">Estimated Price Range</p>
+                <div className="flex items-center justify-center gap-3">
+                  <span className="text-3xl font-black text-[#2B5797]">${remoteResult.priceRange.low.toLocaleString()}</span>
+                  <span className="text-lg text-muted-foreground">—</span>
+                  <span className="text-3xl font-black text-[#2B5797]">${remoteResult.priceRange.high.toLocaleString()}</span>
+                </div>
+                <p className="text-xs text-muted-foreground mt-2">
+                  Based on {remoteResult.estimatedVents.low}-{remoteResult.estimatedVents.high} estimated vents
+                </p>
+              </CardContent>
+            </Card>
+
+            {/* Breakdown */}
+            <Card>
+              <CardContent className="p-4">
+                <h3 className="text-sm font-bold text-[#2B5797] mb-3">Breakdown</h3>
+                <div className="space-y-2 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Base cleaning (low)</span>
+                    <span className="font-medium">${remoteResult.breakdown.baseLow.toLocaleString()}{remoteSystems > 1 ? ` × ${remoteSystems}` : ""}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Base cleaning (high)</span>
+                    <span className="font-medium">${remoteResult.breakdown.baseHigh.toLocaleString()}{remoteSystems > 1 ? ` × ${remoteSystems}` : ""}</span>
+                  </div>
+                  {remoteResult.breakdown.typicalAddOns > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Antimicrobial fogging (typical)</span>
+                      <span className="font-medium">${remoteResult.breakdown.typicalAddOns.toLocaleString()}</span>
+                    </div>
+                  )}
+                  {remoteResult.breakdown.metalSurcharge > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Metal ductwork surcharge</span>
+                      <span className="font-medium">${remoteResult.breakdown.metalSurcharge.toLocaleString()}</span>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Assumptions */}
+            <Card className="border-amber-200 bg-amber-50">
+              <CardContent className="p-4">
+                <h3 className="text-sm font-bold text-amber-800 mb-2 flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4" /> Assumptions & Notes
+                </h3>
+                <ul className="space-y-1">
+                  {remoteResult.assumptions.map((a, i) => (
+                    <li key={i} className="text-[11px] text-amber-700 flex items-start gap-1.5">
+                      <span className="text-amber-400 mt-0.5">•</span>
+                      <span>{a}</span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+
+            {/* Save Button */}
+            <Button
+              className="w-full bg-[#2B5797] hover:bg-[#1e3f6e] text-white h-12 text-base font-bold"
+              disabled={saving}
+              onClick={handleSave}
+            >
+              {saving ? (
+                <><Loader2 className="h-5 w-5 animate-spin mr-2" /> Saving...</>
+              ) : (
+                <><Check className="h-5 w-5 mr-2" /> Save Remote Estimate</>
               )}
             </Button>
           </div>
