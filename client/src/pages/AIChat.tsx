@@ -27,7 +27,7 @@ import { toast } from "sonner";
 import { LOGO_WHITE } from "../../../shared/logos";
 import { nanoid } from "nanoid";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
-import { LARRY_AVATAR, LARRY_FULL, LARRY_THINKING, LARRY_THUMBSUP } from "../../../shared/larry";
+import { LARRY_AVATAR, LARRY_ESTIMATE, LARRY_THINKING, LARRY_THUMBSUP } from "../../../shared/larry";
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -327,7 +327,7 @@ export default function AIChat() {
         {messages.length === 0 ? (
           <div className="flex flex-col h-full overflow-auto">
             <div className="flex-1 flex flex-col items-center justify-center px-4 py-6">
-              <img src={LARRY_FULL} alt="Larry" className="h-[200px] w-auto object-contain mb-4 drop-shadow-lg" />
+              <img src={LARRY_ESTIMATE} alt="Larry" className="h-[200px] w-auto object-contain mb-4 drop-shadow-lg" />
               <h2 className="text-lg font-semibold text-slate-800 mb-1">
                 Hey, I'm Larry!
               </h2>

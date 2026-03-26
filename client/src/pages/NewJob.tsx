@@ -29,7 +29,7 @@ import { nanoid } from "nanoid";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { useConversations } from "@/hooks/useConversations";
 import ConversationSidebar from "@/components/ConversationSidebar";
-import { LARRY_AVATAR, LARRY_FULL, LARRY_THINKING, LARRY_THUMBSUP } from "../../../shared/larry";
+import { LARRY_AVATAR, LARRY_ESTIMATE, LARRY_THINKING, LARRY_THUMBSUP } from "../../../shared/larry";
 import type { StoredMessage, FileAttachment } from "@/lib/conversationDB";
 
 /* ─── Types ─── */
@@ -465,7 +465,7 @@ export default function NewJob() {
           {messages.length === 0 ? (
             /* Empty state */
             <div className="flex flex-col items-center justify-center h-full px-4 py-8">
-              <img src={LARRY_FULL} alt="Larry" className="h-[220px] w-auto object-contain mb-4 drop-shadow-lg" />
+              <img src={LARRY_ESTIMATE} alt="Larry" className="h-[220px] w-auto object-contain mb-4 drop-shadow-lg" />
               <h2 className="text-[17px] font-bold text-slate-800 mb-1 tracking-tight">What are we working on?</h2>
               <p className="text-[13px] text-slate-400 mb-5 text-center max-w-[260px] leading-relaxed">
                 Pick a job type or just start talking. Drop photos anytime.
