@@ -15,5 +15,5 @@ export const LARRY_THINKING = "https://d2xsxph8kpxj0f.cloudfront.net/31051966328
 /** Thumbs-up pose — use for success/confirmation screens */
 export const LARRY_THUMBSUP = "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/larry_thumbsup_30f8c8ab.png";
 
-/** Clipboard pose — use on estimate review/summary screens */
-export const LARRY_ESTIMATE = "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/larry_estimate_724abb3c.png";
+/** Clipboard + glasses pose (v2) — use on estimate review/summary screens */
+export const LARRY_ESTIMATE = "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/larry_estimate_v2_d7ef3e2e.png";

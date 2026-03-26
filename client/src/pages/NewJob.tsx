@@ -29,7 +29,7 @@ import { nanoid } from "nanoid";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { useConversations } from "@/hooks/useConversations";
 import ConversationSidebar from "@/components/ConversationSidebar";
-import { LARRY_AVATAR, LARRY_FULL, LARRY_THINKING } from "../../../shared/larry";
+import { LARRY_AVATAR, LARRY_FULL, LARRY_THINKING, LARRY_THUMBSUP } from "../../../shared/larry";
 import type { StoredMessage, FileAttachment } from "@/lib/conversationDB";
 
 /* ─── Types ─── */
@@ -619,12 +619,10 @@ export default function NewJob() {
               {/* PDF link card */}
               {pdfUrl && (
                 <div className="mx-1 p-3 bg-emerald-50 border border-emerald-200/80 rounded-xl flex items-center gap-3">
-                  <div className="shrink-0 w-9 h-9 rounded-lg bg-emerald-100 flex items-center justify-center">
-                    <FileText className="h-4.5 w-4.5 text-emerald-700" />
-                  </div>
+                  <img src={LARRY_THUMBSUP} alt="Larry approves" className="w-9 h-9 rounded-lg object-cover shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <p className="text-[13px] font-semibold text-emerald-800">PDF Ready</p>
-                    <p className="text-[11px] text-emerald-600">Tap to view or download</p>
+                    <p className="text-[13px] font-semibold text-emerald-800">Larry says: All set!</p>
+                    <p className="text-[11px] text-emerald-600">Your PDF is ready to view</p>
                   </div>
                   <a href={pdfUrl} target="_blank" rel="noopener noreferrer">
                     <Button size="sm" variant="outline" className="h-8 text-[12px] border-emerald-300 text-emerald-700 hover:bg-emerald-100 rounded-lg gap-1.5">

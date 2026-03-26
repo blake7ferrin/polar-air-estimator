@@ -27,7 +27,7 @@ import { toast } from "sonner";
 import { LOGO_WHITE } from "../../../shared/logos";
 import { nanoid } from "nanoid";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
-import { LARRY_AVATAR, LARRY_FULL, LARRY_THINKING } from "../../../shared/larry";
+import { LARRY_AVATAR, LARRY_FULL, LARRY_THINKING, LARRY_THUMBSUP } from "../../../shared/larry";
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -433,15 +433,13 @@ export default function AIChat() {
               {/* PDF link banner */}
               {pdfUrl && (
                 <div className="mx-2 p-3 bg-green-50 border border-green-200 rounded-xl flex items-center gap-3">
-                  <div className="shrink-0 w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
-                    <FileText className="h-5 w-5 text-green-700" />
-                  </div>
+                  <img src={LARRY_THUMBSUP} alt="Larry approves" className="w-10 h-10 rounded-lg object-cover shrink-0" />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-green-800">
-                      PDF Generated
+                      Larry says: All set!
                     </p>
                     <p className="text-xs text-green-600 truncate">
-                      Document ready to view
+                      Your PDF is ready to view
                     </p>
                   </div>
                   <a

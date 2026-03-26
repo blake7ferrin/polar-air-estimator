@@ -12,7 +12,7 @@ import {
   CheckCircle2, Plus, Minus, X, Trash2, FileText,
   AlertCircle, ChevronDown, ChevronUp, Edit3, ImagePlus
 } from "lucide-react";
-import { LARRY_AVATAR, LARRY_THINKING, LARRY_ESTIMATE } from "../../../shared/larry";
+import { LARRY_AVATAR, LARRY_THINKING, LARRY_ESTIMATE, LARRY_THUMBSUP } from "../../../shared/larry";
 import CustomerInfoScanner, { type ScannedCustomerInfo } from "@/components/CustomerInfoScanner";
 import HCPCustomerLookup from "@/components/HCPCustomerLookup";
 import { LOGO_WHITE } from "../../../shared/logos";
@@ -525,8 +525,8 @@ export default function AIRepairEstimate() {
             <Card className="border-[#2B5797]/20 bg-[#2B5797]/5">
               <CardContent className="p-4 space-y-2">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#2B5797]" />
-                  <h2 className="font-bold text-sm text-[#2B5797]">AI Diagnosis</h2>
+                  <img src={LARRY_ESTIMATE} alt="Larry" className="w-5 h-5 rounded-full object-cover" />
+                  <h2 className="font-bold text-sm text-[#2B5797]">Larry's Diagnosis</h2>
                 </div>
                 <p className="text-xs text-gray-700 leading-relaxed">{aiResult.diagnosis}</p>
                 {(aiResult.equipmentInfo.brand || aiResult.equipmentInfo.model) && (

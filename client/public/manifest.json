@@ -9,33 +9,28 @@
   "theme_color": "#2B5797",
   "icons": [
     {
-      "src": "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/icon-16_81ea6812.png",
+      "src": "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/larry_icon_16_438071bf.png",
       "sizes": "16x16",
       "type": "image/png"
     },
     {
-      "src": "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/icon-32_e744b7f4.png",
+      "src": "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/larry_icon_32_31a234af.png",
       "sizes": "32x32",
       "type": "image/png"
     },
     {
-      "src": "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/icon-96_53baa7e3.png",
-      "sizes": "96x96",
-      "type": "image/png"
-    },
-    {
-      "src": "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/icon-180_50388626.png",
+      "src": "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/larry_icon_180_37764269.png",
       "sizes": "180x180",
       "type": "image/png"
     },
     {
-      "src": "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/icon-192_feb18a2a.png",
+      "src": "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/larry_icon_192_3dda1b32.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/icon-512_447ee391.png",
+      "src": "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/larry_icon_512_33e9acb9.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

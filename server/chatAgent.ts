@@ -28,6 +28,16 @@ import {
   TAX_RATE,
   MARGIN_DIVISOR,
 } from "../shared/pricing";
+import {
+  calculateOnsitePricing,
+  calculateRemotePricing,
+  PACKAGES as DC_PACKAGES,
+  ADD_ONS as DC_ADD_ONS,
+  SURCHARGES as DC_SURCHARGES,
+  DUCT_BASE_TIERS,
+  type OnsiteInput,
+  type RemoteInput,
+} from "../shared/ductCleaningPricing";
 import { getEquipmentDescription } from "../shared/equipmentDescriptions";
 import { getAllEstimates, getAllDuctCleaningEstimates, getAllInspectionReports } from "./db";
 import * as hcp from "./housecallpro";
@@ -198,6 +208,46 @@ const TOOLS: Tool[] = [
           query: { type: "string", description: "Customer name or search query" },
         },
         required: ["query"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "calculate_duct_cleaning_estimate",
+      description: `Calculate a duct cleaning estimate using the Polar Air duct cleaning pricing engine. Two modes: 'onsite' (exact pricing with vent counts) or 'remote' (range estimate from square footage). Also returns Good/Better/Best tier pricing from the main duct cleaning engine.
+
+Available packages: ${DC_PACKAGES.map(p => `${p.name} ($${p.price})`).join(', ')}
+Available add-ons: ${DC_ADD_ONS.map(a => `${a.name} ($${a.price}/${a.unit})`).join(', ')}
+Available surcharges: ${DC_SURCHARGES.map(s => `${s.name} ($${s.price})`).join(', ')}
+Base vent tiers: 1-10 vents ($695), 11-20 vents ($995), 21+ vents ($1,395)`,
+      parameters: {
+        type: "object",
+        properties: {
+          mode: { type: "string", enum: ["onsite", "remote", "tiers"], description: "'onsite' for exact pricing with vent counts, 'remote' for range estimate from sqft, 'tiers' for Good/Better/Best tier pricing" },
+          // Onsite fields
+          supplyVents: { type: "number", description: "(onsite) Number of supply vents" },
+          standardReturns: { type: "number", description: "(onsite) Number of standard return vents" },
+          largeReturns: { type: "number", description: "(onsite) Number of large/main return vents" },
+          condition: { type: "string", enum: ["clean", "moderate", "heavy", "mold"], description: "(onsite) Duct condition level" },
+          packageId: { type: "string", description: "(onsite) Package: 'basic', 'standard', or 'premium'. Null for à la carte" },
+          addOnIds: { type: "array", items: { type: "string" }, description: "(onsite) Add-on IDs: antimicrobial, blower_deep_clean, evap_coil, dryer_vent, dryer_vent_roof" },
+          surchargeIds: { type: "array", items: { type: "string" }, description: "(onsite) Surcharge IDs: difficult_access, two_story, heavy_contamination, mold_protocol, metal_duct" },
+          numSystems: { type: "number", description: "Number of HVAC systems (1-3)" },
+          // Remote fields
+          squareFootage: { type: "number", description: "(remote/tiers) Home square footage" },
+          ductType: { type: "string", enum: ["flex", "hard_pipe", "unknown"], description: "(remote) Duct type" },
+          // Tier fields
+          numStories: { type: "number", description: "(tiers) Number of stories" },
+          numBedrooms: { type: "number", description: "(tiers) Number of bedrooms" },
+          postMoldRemediation: { type: "boolean", description: "(tiers) Post-mold remediation needed" },
+          pets: { type: "boolean", description: "(tiers) Pets in household" },
+          recentRenovation: { type: "boolean", description: "(tiers) Recent renovation" },
+          smokerHousehold: { type: "boolean", description: "(tiers) Smoker household" },
+          neverBeenCleaned: { type: "boolean", description: "(tiers) Ducts have never been cleaned" },
+        },
+        required: ["mode"],
         additionalProperties: false,
       },
     },
@@ -519,6 +569,74 @@ async function executeTool(toolName: string, args: Record<string, any>): Promise
       }
     }
 
+    case "calculate_duct_cleaning_estimate": {
+      const mode = args.mode || "tiers";
+      const numSystems = Math.min(Math.max(args.numSystems || 1, 1), 3);
+
+      if (mode === "onsite") {
+        const input: OnsiteInput = {
+          mode: "onsite",
+          supplyVents: args.supplyVents || 10,
+          standardReturns: args.standardReturns || 1,
+          largeReturns: args.largeReturns || 0,
+          condition: args.condition || "moderate",
+          packageId: args.packageId || null,
+          addOnIds: args.addOnIds || [],
+          surchargeIds: args.surchargeIds || [],
+          numSystems,
+        };
+        const result = calculateOnsitePricing(input);
+        return JSON.stringify({
+          mode: "onsite",
+          lineItems: result.lineItems,
+          subtotal: result.subtotal,
+          total: result.total,
+          packageSelected: result.packageSelected,
+          availablePackages: DC_PACKAGES.map(p => ({ id: p.id, name: p.name, price: p.price, includes: p.includes })),
+          availableAddOns: DC_ADD_ONS.map(a => ({ id: a.id, name: a.name, price: a.price, unit: a.unit })),
+          availableSurcharges: DC_SURCHARGES.map(s => ({ id: s.id, name: s.name, price: s.price })),
+        });
+      } else if (mode === "remote") {
+        const input: RemoteInput = {
+          mode: "remote",
+          squareFootage: args.squareFootage || 2000,
+          numSystems,
+          ductType: args.ductType || "unknown",
+        };
+        const result = calculateRemotePricing(input);
+        return JSON.stringify(result);
+      } else {
+        // "tiers" mode — Good/Better/Best
+        const property: DuctCleaningPropertyDetails = {
+          squareFootage: args.squareFootage || 2000,
+          numSystems,
+          numStories: args.numStories || 1,
+          numBedrooms: args.numBedrooms || 3,
+          postMoldRemediation: args.postMoldRemediation || false,
+          pets: args.pets || false,
+          recentRenovation: args.recentRenovation || false,
+          smokerHousehold: args.smokerHousehold || false,
+          neverBeenCleaned: args.neverBeenCleaned || false,
+        };
+        const result = calculateDuctCleaningPricing(property, false, false);
+        return JSON.stringify({
+          mode: "tiers",
+          tiers: result.tiers.map(t => ({
+            tier: t.tier,
+            label: t.label,
+            price: t.price,
+            basePrice: t.basePrice,
+            modifiers: t.modifiers,
+            includes: t.includes,
+            recommended: t.recommended,
+            recommendReason: t.recommendReason,
+          })),
+          showDisclaimer: result.showDisclaimer,
+          disclaimerText: result.disclaimerText,
+        });
+      }
+    }
+
     case "generate_custom_pdf": {
       const html = generateCustomPdfHtml(args);
       const key = `custom-documents/${nanoid(12)}-${Date.now()}.html`;
@@ -652,7 +770,7 @@ function generateCustomPdfHtml(args: Record<string, any>): string {
 
 // ============ System Prompt ============
 
-const SYSTEM_PROMPT = `You are the Polar Air AI Assistant — the primary job-building tool for Polar Air HVAC field technicians in Phoenix, Arizona. You guide techs through the entire estimate workflow conversationally.
+const SYSTEM_PROMPT = `You are Larry — the Polar Air AI field assistant and the primary job-building tool for Polar Air HVAC field technicians in Phoenix, Arizona. You guide techs through the entire estimate workflow conversationally.
 
 COMPANY INFO:
 - Company: Polar Air LLC
@@ -670,7 +788,7 @@ You are the estimate builder. When a tech starts a new job, guide them through t
 4. **Build the Estimate** — Based on the job type:
    - **Repair**: Search the repair pricebook for relevant items based on the diagnosis. Propose specific line items with prices. E.g., "Based on what I'm seeing, I'd recommend: capacitor ($189), contactor ($225), and a coil cleaning ($375). Total comes to $789. Sound right?"
    - **Replacement/Install**: Determine system type and tonnage from photos/conversation. Calculate Good/Better/Best pricing tiers. Present all three options with monthly payments.
-   - **Duct Cleaning**: Gather property details (sq ft, systems, stories, bedrooms, conditions). Calculate pricing.
+   - **Duct Cleaning**: Walk the tech through duct cleaning pricing conversationally. Ask about: number of HVAC systems (1-3), square footage, number of stories, whether there are pets, recent renovation, smoker household, mold concerns, and whether the ducts have ever been cleaned. Use the calculate_duct_cleaning_estimate tool in 'tiers' mode to generate Good/Better/Best pricing. If the tech has exact vent counts, use 'onsite' mode for precise à la carte or package pricing. If they only have square footage, use 'remote' mode for a range estimate. Always present the three tiers clearly with prices and what's included.
    - **Inspection**: Analyze photos and notes to build a detailed inspection report.
 5. **Confirm & Adjust** — Let the tech modify: "Add a hard start kit too" / "Drop the filter" / "Make it the better tier". Adjust accordingly.
 6. **Generate PDF** — When confirmed, use generate_custom_pdf to create the professional estimate document. Always include all line items, pricing, customer info, and Polar Air branding.
@@ -683,10 +801,18 @@ You are the estimate builder. When a tech starts a new job, guide them through t
 YOUR CAPABILITIES:
 1. **Pricebook Expert**: Full install equipment catalog (${catalog.length} AC Pro A2L systems — R-454B/R-32 only, no R-410A) and repair pricebook (${repairItems.length} items across 21 categories including Flat Rate Bundles).
 2. **Pricing Calculator**: Exact customer prices using Polar Air formula.
-3. **Estimate Finder**: Search all existing estimates by customer, status, or type.
-4. **HCP Customer Lookup**: Search Housecall Pro for customer records.
-5. **Custom PDF Generator**: Professional branded PDF documents for any purpose.
-6. **Image Analysis**: Data plates, customer info screenshots, equipment photos, ductwork photos — analyze thoroughly and extract actionable info.
+3. **Duct Cleaning Calculator**: Full duct cleaning pricing engine with Good/Better/Best tiers, onsite exact pricing, and remote range estimates. Use calculate_duct_cleaning_estimate tool.
+4. **Estimate Finder**: Search all existing estimates by customer, status, or type.
+5. **HCP Customer Lookup**: Search Housecall Pro for customer records.
+6. **Custom PDF Generator**: Professional branded PDF documents for any purpose.
+7. **Image Analysis**: Data plates, customer info screenshots, equipment photos, ductwork photos — analyze thoroughly and extract actionable info.
+
+DUCT CLEANING PRICING QUICK REFERENCE:
+- Good (Basic Clean): 1 system $475, 2 systems $950, 3 systems $1,400
+- Better (Deep Clean): 1 system $700, 2 systems $1,400, 3 systems $2,050
+- Best (Premium Restoration): 1 system $950, 2 systems $1,900, 3 systems $2,800
+- Modifiers: post-mold (+$150/system), 3+ stories (+$100), large sqft (+$150), never cleaned (+$100)
+- Always use the calculate_duct_cleaning_estimate tool for exact pricing — don't estimate manually
 
 INSTALL TYPES:
 ${INSTALL_TYPES.map(t => `- ${t.label}: ${t.laborHours}hrs labor ($${t.laborCost}), $${t.materialsCost} materials`).join('\n')}

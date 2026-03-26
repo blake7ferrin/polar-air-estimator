@@ -476,3 +476,12 @@
 - [x] Update loading text to "Larry is thinking..." style
 - [x] Update placeholder text to "Ask Larry..." style
 - [x] Remove GlacierIcon component (no longer needed — kept as unused file)
+
+## Session 26 Updates
+- [x] Upload larry_estimate_v2.png to CDN and update shared/larry.ts
+- [x] Replace old estimate Larry image with v2 in AIRepairEstimate.tsx and NewJob.tsx
+- [x] Wire larry_thumbsup into success/confirmation screens (estimate generated, PDF ready)
+- [x] Create PWA favicon (cropped Larry head) and home screen icons (192px, 512px)
+- [x] Update manifest.json and index.html with new favicon/icons
+- [x] Wire conversational duct cleaning estimates into AI chat (Larry walks user through estimate)
+- [x] Add duct cleaning pricing data as LLM tool/context in chat backend
