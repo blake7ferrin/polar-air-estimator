@@ -242,7 +242,7 @@ export default function DuctCleaningEstimate() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#E8EFF7] to-white">
+    <div className="h-[100dvh] flex flex-col bg-gradient-to-b from-[#E8EFF7] to-white overflow-hidden">
       {/* Header */}
       <header className="bg-[#2B5797] text-white sticky top-0 z-50 shadow-md">
         <div className="container flex items-center justify-between py-3">
@@ -280,7 +280,7 @@ export default function DuctCleaningEstimate() {
         </div>
       </div>
 
-      <main className="container py-4 flex-1 max-w-lg mx-auto">
+      <main className="container py-4 flex-1 max-w-lg mx-auto overflow-y-auto">
         {/* ── Step 1: Mode Selection ── */}
         {step === "mode" && (
           <div className="space-y-4">
@@ -759,18 +759,8 @@ export default function DuctCleaningEstimate() {
               </CardContent>
             </Card>
 
-            {/* Save Button */}
-            <Button
-              className="w-full bg-[#2B5797] hover:bg-[#1e3f6e] text-white h-12 text-base font-bold"
-              disabled={saving}
-              onClick={handleSave}
-            >
-              {saving ? (
-                <><Loader2 className="h-5 w-5 animate-spin mr-2" /> Saving...</>
-              ) : (
-                <><Check className="h-5 w-5 mr-2" /> Save Duct Cleaning Estimate</>
-              )}
-            </Button>
+            {/* Spacer for sticky save button */}
+            <div className="h-20" />
           </div>
         )}
 
@@ -858,18 +848,8 @@ export default function DuctCleaningEstimate() {
               </CardContent>
             </Card>
 
-            {/* Save Button */}
-            <Button
-              className="w-full bg-[#2B5797] hover:bg-[#1e3f6e] text-white h-12 text-base font-bold"
-              disabled={saving}
-              onClick={handleSave}
-            >
-              {saving ? (
-                <><Loader2 className="h-5 w-5 animate-spin mr-2" /> Saving...</>
-              ) : (
-                <><Check className="h-5 w-5 mr-2" /> Save Remote Estimate</>
-              )}
-            </Button>
+            {/* Spacer for sticky save button */}
+            <div className="h-20" />
           </div>
         )}
 
@@ -879,7 +859,7 @@ export default function DuctCleaningEstimate() {
 
       {/* Sticky bottom navigation — visible on customer and details steps */}
       {step !== "review" && step !== "mode" && (
-        <div className="sticky bottom-0 z-40 bg-white border-t shadow-lg px-4 py-3 flex gap-3">
+        <div className="flex-shrink-0 z-40 bg-white border-t shadow-lg px-4 py-3 flex gap-3">
           <Button variant="outline" onClick={handleBack} className="flex-1">
             <ArrowLeft className="h-4 w-4 mr-1" /> Back
           </Button>
@@ -893,7 +873,24 @@ export default function DuctCleaningEstimate() {
         </div>
       )}
 
-      <footer className="py-3 text-center text-xs text-muted-foreground border-t bg-white">
+      {/* Sticky save button — visible on review steps */}
+      {step === "review" && (
+        <div className="flex-shrink-0 z-40 bg-white border-t shadow-lg px-4 py-3">
+          <Button
+            className="w-full bg-[#2B5797] hover:bg-[#1e3f6e] text-white h-12 text-base font-bold"
+            disabled={saving}
+            onClick={handleSave}
+          >
+            {saving ? (
+              <><Loader2 className="h-5 w-5 animate-spin mr-2" /> Saving...</>
+            ) : (
+              <><Check className="h-5 w-5 mr-2" /> {mode === "onsite" ? "Save Duct Cleaning Estimate" : "Save Remote Estimate"}</>
+            )}
+          </Button>
+        </div>
+      )}
+
+      <footer className="flex-shrink-0 py-3 text-center text-xs text-muted-foreground border-t bg-white">
         Polar Air &middot; ROC# 359982 &middot; (480) 788-1624
       </footer>
     </div>

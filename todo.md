@@ -491,3 +491,9 @@
 - [x] Fix input data getting mangled between steps (sqft, vent count, etc.)
 - [x] Fix Good/Better/Best tiers all showing the same price
 - [x] Test entire flow end-to-end (both Onsite and Remote modes)
+
+## Duct Cleaning Review Page Overflow Bugs (Session 28)
+- [x] Fix Remote review page content cut off — save button not visible
+- [x] Fix Onsite review page content cut off — tiers and save button not visible
+- [x] Add sticky Save/Generate PDF button on both review pages
+- [x] Ensure all three pricing tiers are fully visible and scrollable on onsite review
