@@ -504,3 +504,9 @@
 - [x] Update system prompt to instruct LLM to use options array for multi-tier PDFs
 - [x] Each tier has its own line items, subtotal, discount, and total
 - [x] Match the chat view presentation of pricing tiers
+
+## Chat Bulk File Upload Bug (Session 30)
+- [x] Fix handleFileSelect stale closure — use functional updater to avoid stale pendingFiles.length
+- [x] Read all files in parallel with Promise.all instead of sequential await
+- [x] Ensure file inputs have multiple attribute for iOS Safari multi-select (already present)
+- [x] Add per-file error handling so one bad file doesn't block the rest

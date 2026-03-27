@@ -210,31 +210,58 @@ export default function NewJob() {
   const handleFileSelect = useCallback(async (files: FileList | null) => {
     if (!files || files.length === 0) return;
 
-    const newFiles: PendingFile[] = [];
-    for (let i = 0; i < files.length; i++) {
-      if (newFiles.length + pendingFiles.length >= MAX_FILES_PER_MESSAGE) {
-        toast.error(`Max ${MAX_FILES_PER_MESSAGE} files per message`);
-        break;
-      }
-      const file = files[i];
+    // Convert FileList to array immediately — FileList is live and may change
+    const fileArray = Array.from(files);
+
+    // Filter oversized files first, show errors
+    const validFiles = fileArray.filter((file) => {
       if (file.size > MAX_FILE_SIZE) {
         toast.error(`${file.name} is too large (max 20MB)`);
-        continue;
+        return false;
       }
-      const dataUri = await readFileAsDataUri(file);
-      newFiles.push({
-        id: nanoid(8),
-        file,
-        dataUri,
-        isImage: isImageFile(file),
-      });
+      return true;
+    });
+
+    if (validFiles.length === 0) return;
+
+    // Read ALL files in parallel — avoids slow sequential await on mobile
+    const readResults = await Promise.allSettled(
+      validFiles.map(async (file) => {
+        const dataUri = await readFileAsDataUri(file);
+        return {
+          id: nanoid(8),
+          file,
+          dataUri,
+          isImage: isImageFile(file),
+        } as PendingFile;
+      })
+    );
+
+    const newFiles: PendingFile[] = [];
+    for (const result of readResults) {
+      if (result.status === "fulfilled") {
+        newFiles.push(result.value);
+      } else {
+        toast.error(`Failed to read a file — try again`);
+      }
     }
 
+    if (newFiles.length === 0) return;
+
+    // Use functional updater to avoid stale closure — critical for iOS Safari
+    // where onChange may fire multiple times for multi-select
     setPendingFiles((prev) => {
-      const combined = [...prev, ...newFiles];
-      return combined.slice(0, MAX_FILES_PER_MESSAGE);
+      if (prev.length >= MAX_FILES_PER_MESSAGE) {
+        toast.error(`Max ${MAX_FILES_PER_MESSAGE} files per message`);
+        return prev;
+      }
+      const slots = MAX_FILES_PER_MESSAGE - prev.length;
+      if (newFiles.length > slots) {
+        toast.error(`Max ${MAX_FILES_PER_MESSAGE} files per message — only ${slots} added`);
+      }
+      return [...prev, ...newFiles.slice(0, slots)];
     });
-  }, [pendingFiles.length]);
+  }, []); // No deps — uses functional updater, no stale closure risk
 
   const removePendingFile = useCallback((id: string) => {
     setPendingFiles((prev) => prev.filter((f) => f.id !== id));

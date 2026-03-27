@@ -212,9 +212,12 @@ export default function ConversationSidebar({
                             </button>
                           </div>
                         ) : (
-                          <button
+                          <div
+                            role="button"
+                            tabIndex={0}
                             onClick={() => onSelect(convo.id)}
-                            className="w-full text-left px-2.5 py-2 flex items-start gap-2"
+                            onKeyDown={(e) => e.key === 'Enter' && onSelect(convo.id)}
+                            className="w-full text-left px-2.5 py-2 flex items-start gap-2 cursor-pointer"
                           >
                             <MessageSquare
                               className={`h-3.5 w-3.5 shrink-0 mt-0.5 ${
@@ -264,7 +267,7 @@ export default function ConversationSidebar({
                                 <Trash2 className="h-3 w-3" />
                               </button>
                             </div>
-                          </button>
+                          </div>
                         )}
                       </div>
                     );
