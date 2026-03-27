@@ -178,13 +178,36 @@ export default function DuctCleaningEstimate() {
     else navigate("/");
   };
 
+  // Compute tier pricing for Good/Better/Best
+  const tierPricing = useMemo(() => {
+    // Good = Basic package + returns + condition surcharges
+    const goodInput: OnsiteInput = {
+      mode: "onsite", supplyVents, standardReturns, largeReturns,
+      condition, packageId: "basic", addOnIds: [], surchargeIds: selectedSurcharges, numSystems,
+    };
+    // Better = Standard package + returns + condition surcharges
+    const betterInput: OnsiteInput = {
+      mode: "onsite", supplyVents, standardReturns, largeReturns,
+      condition, packageId: "standard", addOnIds: selectedAddOns, surchargeIds: selectedSurcharges, numSystems,
+    };
+    // Best = Premium package + returns + all add-ons + condition surcharges
+    const bestInput: OnsiteInput = {
+      mode: "onsite", supplyVents, standardReturns, largeReturns,
+      condition, packageId: "premium", addOnIds: selectedAddOns, surchargeIds: selectedSurcharges, numSystems,
+    };
+    return {
+      good: calculateOnsitePricing(goodInput),
+      better: calculateOnsitePricing(betterInput),
+      best: calculateOnsitePricing(bestInput),
+    };
+  }, [supplyVents, standardReturns, largeReturns, condition, selectedAddOns, selectedSurcharges, numSystems]);
+
   const handleSave = async () => {
     setSaving(true);
     try {
-      // Build the tier data from the pricing result for backward compat
-      const goodTier = { tier: "good" as const, label: "Basic", basePrice: 695, price: onsiteResult.total, modifiers: [], includes: ["See line items"], recommended: false };
-      const betterTier = { tier: "better" as const, label: "Standard", basePrice: 1195, price: onsiteResult.total, modifiers: [], includes: ["See line items"], recommended: true };
-      const bestTier = { tier: "best" as const, label: "Premium", basePrice: 1795, price: onsiteResult.total, modifiers: [], includes: ["See line items"], recommended: false };
+      const goodTier = { tier: "good" as const, label: "Basic", basePrice: 695, price: tierPricing.good.total, modifiers: [], includes: PACKAGES.find(p => p.id === "basic")!.includes.slice(), recommended: false };
+      const betterTier = { tier: "better" as const, label: "Standard", basePrice: 1195, price: tierPricing.better.total, modifiers: [], includes: PACKAGES.find(p => p.id === "standard")!.includes.slice(), recommended: true };
+      const bestTier = { tier: "best" as const, label: "Premium", basePrice: 1795, price: tierPricing.best.total, modifiers: [], includes: PACKAGES.find(p => p.id === "premium")!.includes.slice(), recommended: false };
 
       const result = await saveMutation.mutateAsync({
         customerName: customerName || undefined,
@@ -206,7 +229,7 @@ export default function DuctCleaningEstimate() {
         betterTier,
         bestTier,
         selectedTier: "better",
-        customerPrice: mode === "onsite" ? onsiteResult.total : remoteResult.priceRange.high,
+        customerPrice: mode === "onsite" ? tierPricing.better.total : remoteResult.priceRange.high,
         referralSource: referralSource || undefined,
       });
       toast.success("Duct cleaning estimate saved!");
@@ -607,7 +630,7 @@ export default function DuctCleaningEstimate() {
                   <Input
                     type="number"
                     value={squareFootage}
-                    onChange={e => setSquareFootage(Number(e.target.value))}
+                    onChange={e => { const v = parseInt(e.target.value, 10); setSquareFootage(isNaN(v) ? 0 : v); }}
                     className="mt-1"
                     min={500}
                     max={10000}
@@ -705,6 +728,33 @@ export default function DuctCleaningEstimate() {
                 <div className="mt-4 pt-3 border-t-2 border-[#2B5797] flex items-center justify-between">
                   <span className="text-sm font-bold">Total</span>
                   <span className="text-2xl font-black text-[#2B5797]">${onsiteResult.total.toLocaleString()}</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Good / Better / Best Tier Comparison */}
+            <Card>
+              <CardContent className="p-4">
+                <h3 className="text-sm font-bold text-[#2B5797] mb-3">Pricing Tiers</h3>
+                <div className="space-y-3">
+                  {[
+                    { key: "good", label: "Good", sub: "Basic Clean", price: tierPricing.good.total, color: "border-emerald-300 bg-emerald-50", badge: "bg-emerald-100 text-emerald-800" },
+                    { key: "better", label: "Better", sub: "Standard Package", price: tierPricing.better.total, color: "border-blue-300 bg-blue-50", badge: "bg-blue-100 text-blue-800", rec: true },
+                    { key: "best", label: "Best", sub: "Premium IAQ", price: tierPricing.best.total, color: "border-amber-300 bg-amber-50", badge: "bg-amber-100 text-amber-800" },
+                  ].map(t => (
+                    <div key={t.key} className={`p-3 rounded-lg border-2 ${t.color} flex items-center justify-between`}>
+                      <div className="flex items-center gap-2">
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${t.badge}`}>{t.label}</span>
+                        <span className="text-xs font-medium text-gray-700">{t.sub}</span>
+                        {t.rec && (
+                          <span className="text-[9px] bg-[#2B5797] text-white px-1.5 py-0.5 rounded-full font-bold flex items-center gap-0.5">
+                            <img src={LARRY_AVATAR} alt="Larry" className="w-2.5 h-2.5 rounded-full object-cover" /> REC
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-lg font-black text-[#2B5797]">${t.price.toLocaleString()}</span>
+                    </div>
+                  ))}
                 </div>
               </CardContent>
             </Card>

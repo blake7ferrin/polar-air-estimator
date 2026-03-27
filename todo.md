@@ -485,3 +485,9 @@
 - [x] Update manifest.json and index.html with new favicon/icons
 - [x] Wire conversational duct cleaning estimates into AI chat (Larry walks user through estimate)
 - [x] Add duct cleaning pricing data as LLM tool/context in chat backend
+
+## Duct Cleaning Estimate Bugs (Session 27)
+- [x] Fix step 3/4 navigation — Next button missing/disabled/not working
+- [x] Fix input data getting mangled between steps (sqft, vent count, etc.)
+- [x] Fix Good/Better/Best tiers all showing the same price
+- [x] Test entire flow end-to-end (both Onsite and Remote modes)
