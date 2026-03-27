@@ -510,3 +510,12 @@
 - [x] Read all files in parallel with Promise.all instead of sequential await
 - [x] Ensure file inputs have multiple attribute for iOS Safari multi-select (already present)
 - [x] Add per-file error handling so one bad file doesn't block the rest
+
+## iOS HEIC Photo Upload Fix (Session 31)
+- [x] Add compressImageToJpeg() helper using Canvas API (HEIC→JPEG conversion + resize to 1920px max)
+- [x] Apply compression during read phase so thumbnails also show JPEG previews
+- [x] Switch upload loop from Promise.all to sequential for-loop to prevent httpBatchLink batching all photos into one giant POST request
+- [x] Always send mimeType: "image/jpeg" for compressed images (avoids HEIC MIME type rejection)
+- [x] Add per-file error handling: failed files are skipped with a named toast, not aborting all uploads
+- [x] Add uploadProgress state for "Uploading X of Y..." display during sequential uploads
+- [x] Add 8 new vitest tests covering all fix components

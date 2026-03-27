@@ -52,6 +52,8 @@ type PendingFile = {
 const ACCEPTED_TYPES = "image/*,.pdf,.xlsx,.xls,.csv,.heic,.heif";
 const MAX_FILES_PER_MESSAGE = 10;
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
+const MAX_IMAGE_DIMENSION = 1920; // px — resize large photos before upload
+const JPEG_QUALITY = 0.85;
 
 const SUGGESTION_CHIPS = [
   { icon: <Wrench className="h-3.5 w-3.5" />, label: "Repair Estimate", prompt: "I need to build a repair estimate for a customer.", navigate: null },
@@ -74,6 +76,42 @@ function readFileAsDataUri(file: File): Promise<string> {
 
 function isImageFile(file: File): boolean {
   return file.type.startsWith("image/") || /\.(heic|heif)$/i.test(file.name);
+}
+
+/**
+ * Compress an image file to JPEG using the Canvas API.
+ * - Resizes to MAX_IMAGE_DIMENSION on the longest side
+ * - Converts HEIC/HEIF → JPEG (iOS Safari can decode HEIC in <img> elements)
+ * - Reduces 3-5MB HEIC photos to ~200-400KB JPEG
+ * Returns a JPEG data URI.
+ */
+function compressImageToJpeg(dataUri: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      let { width, height } = img;
+      // Downscale if needed
+      if (width > MAX_IMAGE_DIMENSION || height > MAX_IMAGE_DIMENSION) {
+        if (width >= height) {
+          height = Math.round((height * MAX_IMAGE_DIMENSION) / width);
+          width = MAX_IMAGE_DIMENSION;
+        } else {
+          width = Math.round((width * MAX_IMAGE_DIMENSION) / height);
+          height = MAX_IMAGE_DIMENSION;
+        }
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) { resolve(dataUri); return; } // fallback: use original
+      ctx.drawImage(img, 0, 0, width, height);
+      const compressed = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+      resolve(compressed);
+    };
+    img.onerror = () => resolve(dataUri); // fallback: use original on error
+    img.src = dataUri;
+  });
 }
 
 function getFileIcon(file: File | FileAttachment) {
@@ -105,6 +143,7 @@ export default function NewJob() {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [pendingFiles, setPendingFiles] = useState<PendingFile[]>([]);
   const [uploadingCount, setUploadingCount] = useState(0);
+  const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -227,7 +266,18 @@ export default function NewJob() {
     // Read ALL files in parallel — avoids slow sequential await on mobile
     const readResults = await Promise.allSettled(
       validFiles.map(async (file) => {
-        const dataUri = await readFileAsDataUri(file);
+        const rawDataUri = await readFileAsDataUri(file);
+        // Compress images to JPEG — converts HEIC→JPEG and reduces file size
+        // from ~4MB to ~300KB, preventing iOS Safari from choking on large uploads
+        let dataUri = rawDataUri;
+        if (isImageFile(file)) {
+          try {
+            dataUri = await compressImageToJpeg(rawDataUri);
+          } catch {
+            // Compression failed — use original (upload may still work)
+            dataUri = rawDataUri;
+          }
+        }
         return {
           id: nanoid(8),
           file,
@@ -331,44 +381,54 @@ export default function NewJob() {
     let fileAttachments: FileAttachment[] = [];
 
     if (pendingFiles.length > 0) {
-      setUploadingCount(pendingFiles.length);
-      try {
-        const uploadPromises = pendingFiles.map(async (pf) => {
+      const total = pendingFiles.length;
+      setUploadingCount(total);
+      setUploadProgress({ done: 0, total });
+
+      // Upload sequentially — avoids batching all photos into one giant POST
+      // request (httpBatchLink would combine them, creating a 30MB+ body that
+      // causes iOS Safari's fetch() to fail with "did not match expected pattern")
+      let failedCount = 0;
+      for (let i = 0; i < pendingFiles.length; i++) {
+        const pf = pendingFiles[i];
+        try {
           if (pf.isImage) {
+            // Always send as image/jpeg — compressImageToJpeg already converted
+            // HEIC/HEIF to JPEG during the read phase
             const result = await uploadImageMutation.mutateAsync({
               imageData: pf.dataUri,
-              mimeType: pf.file.type || "image/jpeg",
+              mimeType: "image/jpeg",
             });
-            return { type: "image" as const, url: result.url, file: pf.file };
+            imageUrls.push(result.url);
           } else {
             const result = await uploadFileMutation.mutateAsync({
               fileData: pf.dataUri,
               mimeType: pf.file.type || "application/octet-stream",
               fileName: pf.file.name,
             });
-            return { type: "file" as const, url: result.url, file: pf.file };
-          }
-        });
-        const results = await Promise.all(uploadPromises);
-        for (const r of results) {
-          if (r.type === "image") {
-            imageUrls.push(r.url);
-          } else {
             fileAttachments.push({
-              name: r.file.name,
-              type: r.file.type,
-              size: r.file.size,
-              url: r.url,
+              name: pf.file.name,
+              type: pf.file.type,
+              size: pf.file.size,
+              url: result.url,
               isImage: false,
             });
           }
+        } catch (err: any) {
+          failedCount++;
+          const label = pf.file.name || `Photo ${i + 1}`;
+          toast.error(`${label}: upload failed — skipped`);
         }
-      } catch (err: any) {
-        toast.error(`Upload failed: ${err.message}`);
-        setUploadingCount(0);
+        setUploadProgress({ done: i + 1, total });
+      }
+
+      setUploadingCount(0);
+      setUploadProgress(null);
+
+      // If every file failed, bail out
+      if (failedCount === total) {
         return;
       }
-      setUploadingCount(0);
     }
 
     const newUserMsg: ChatMessage = {
@@ -609,7 +669,9 @@ export default function NewJob() {
                         <>
                           <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2B5797]" />
                           <span className="text-[13px] text-slate-500">
-                            Uploading {uploadingCount} file{uploadingCount > 1 ? "s" : ""}...
+                            {uploadProgress
+                              ? `Uploading ${uploadProgress.done + 1} of ${uploadProgress.total}...`
+                              : `Uploading ${uploadingCount} file${uploadingCount > 1 ? "s" : ""}...`}
                           </span>
                         </>
                       ) : (

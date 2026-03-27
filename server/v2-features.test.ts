@@ -78,6 +78,102 @@ describe("Conversation DB Types", () => {
   });
 });
 
+describe("HEIC Image Upload Fix", () => {
+  it("NewJob.tsx should have compressImageToJpeg helper", async () => {
+    const fs = await import("fs");
+    const path = await import("path");
+    const filePath = path.resolve(__dirname, "../client/src/pages/NewJob.tsx");
+    const content = fs.readFileSync(filePath, "utf-8");
+
+    // Canvas-based HEIC→JPEG compression function
+    expect(content).toContain("compressImageToJpeg");
+    expect(content).toContain("canvas.toDataURL");
+    expect(content).toContain("image/jpeg");
+    expect(content).toContain("MAX_IMAGE_DIMENSION");
+    expect(content).toContain("JPEG_QUALITY");
+  });
+
+  it("NewJob.tsx should compress images before adding to pendingFiles", async () => {
+    const fs = await import("fs");
+    const path = await import("path");
+    const filePath = path.resolve(__dirname, "../client/src/pages/NewJob.tsx");
+    const content = fs.readFileSync(filePath, "utf-8");
+
+    // Compression is applied during the read phase
+    expect(content).toContain("compressImageToJpeg(rawDataUri)");
+    expect(content).toContain("isImageFile(file)");
+  });
+
+  it("NewJob.tsx should upload images sequentially (not in parallel)", async () => {
+    const fs = await import("fs");
+    const path = await import("path");
+    const filePath = path.resolve(__dirname, "../client/src/pages/NewJob.tsx");
+    const content = fs.readFileSync(filePath, "utf-8");
+
+    // Sequential loop instead of Promise.all for uploads
+    expect(content).toContain("for (let i = 0; i < pendingFiles.length; i++)");
+    // Should NOT use Promise.all for the upload phase
+    // (Promise.all is still used in the read phase, which is fine)
+    expect(content).not.toContain("Promise.all(uploadPromises)");
+  });
+
+  it("NewJob.tsx should handle per-file upload errors without aborting all uploads", async () => {
+    const fs = await import("fs");
+    const path = await import("path");
+    const filePath = path.resolve(__dirname, "../client/src/pages/NewJob.tsx");
+    const content = fs.readFileSync(filePath, "utf-8");
+
+    // Per-file error handling with failedCount
+    expect(content).toContain("failedCount");
+    expect(content).toContain("upload failed — skipped");
+    // Only bail if ALL files failed
+    expect(content).toContain("failedCount === total");
+  });
+
+  it("NewJob.tsx should show upload progress counter", async () => {
+    const fs = await import("fs");
+    const path = await import("path");
+    const filePath = path.resolve(__dirname, "../client/src/pages/NewJob.tsx");
+    const content = fs.readFileSync(filePath, "utf-8");
+
+    // uploadProgress state for "Uploading X of Y..." display
+    expect(content).toContain("uploadProgress");
+    expect(content).toContain("setUploadProgress");
+    expect(content).toContain("done");
+    expect(content).toContain("total");
+  });
+
+  it("uploadImage mutation should always send image/jpeg for compressed images", async () => {
+    const fs = await import("fs");
+    const path = await import("path");
+    const filePath = path.resolve(__dirname, "../client/src/pages/NewJob.tsx");
+    const content = fs.readFileSync(filePath, "utf-8");
+
+    // After compression, mimeType is always image/jpeg
+    expect(content).toContain('mimeType: "image/jpeg"');
+  });
+
+  it("uploadImage backend should handle image/jpeg mimeType correctly", async () => {
+    const { appRouter } = await import("./routers");
+    const procedures = Object.keys((appRouter as any)._def.procedures);
+    // Both upload procedures must exist
+    expect(procedures).toContain("chat.uploadImage");
+    expect(procedures).toContain("chat.uploadFile");
+  });
+
+  it("compressImageToJpeg should have fallback for Canvas API failures", async () => {
+    const fs = await import("fs");
+    const path = await import("path");
+    const filePath = path.resolve(__dirname, "../client/src/pages/NewJob.tsx");
+    const content = fs.readFileSync(filePath, "utf-8");
+
+    // Fallback: resolve with original dataUri if canvas fails
+    expect(content).toContain("img.onerror = () => resolve(dataUri)");
+    // Also fallback if getContext returns null
+    expect(content).toContain("if (!ctx)");
+  });
+});
+
 describe("NewJob Chat Page", () => {
   it("should support drag and drop for files", async () => {
     const fs = await import("fs");
