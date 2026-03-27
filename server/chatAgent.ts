@@ -29,6 +29,21 @@ import {
   MARGIN_DIVISOR,
 } from "../shared/pricing";
 import {
+  PDF_CSS,
+  pdfHeader,
+  pdfPreparedFor,
+  pdfSectionHeader,
+  pdfNavyBanner,
+  pdfPricingTable,
+  pdfExclusionsBox,
+  pdfAuthBlock,
+  pdfFooter,
+  pdfWrap,
+  esc as pdfEsc,
+  formatCurrency,
+  formatDate,
+} from "./pdfStyles";
+import {
   calculateOnsitePricing,
   calculateRemotePricing,
   PACKAGES as DC_PACKAGES,
@@ -256,11 +271,11 @@ Base vent tiers: 1-10 vents ($695), 11-20 vents ($995), 21+ vents ($1,395)`,
     type: "function",
     function: {
       name: "generate_custom_pdf",
-      description: "Generate a professional custom PDF document with Polar Air branding. Use this for one-off estimates, proposals, or any custom document the tech needs. The PDF will be uploaded to S3 and a URL returned.",
+      description: "Generate a professional Polar Air branded PDF document. Supports two pricing modes: (1) a single lineItems table for simple estimates, or (2) an 'options' array for Good/Better/Best style estimates where each option is a separate section with its own line items and total. The customer picks ONE option — do NOT sum them together. The PDF will be uploaded to S3 and a URL returned.",
       parameters: {
         type: "object",
         properties: {
-          title: { type: "string", description: "Document title (e.g. 'Ductwork Remodel Estimate', 'Custom Repair Proposal')" },
+          title: { type: "string", description: "Document title (e.g. 'Duct Cleaning Estimate', 'Repair Proposal')" },
           customerName: { type: "string", description: "Customer name" },
           customerAddress: { type: "string", description: "Customer address" },
           customerPhone: { type: "string", description: "Customer phone" },
@@ -277,6 +292,32 @@ Base vent tiers: 1-10 vents ($695), 11-20 vents ($995), 21+ vents ($1,395)`,
             },
             description: "Array of content sections for the document body",
           },
+          options: {
+            type: "array",
+            description: "Good/Better/Best pricing options. Each option is rendered as a separate card with its own line items and total. The customer picks ONE option. Use this instead of lineItems when presenting multiple tiers.",
+            items: {
+              type: "object",
+              properties: {
+                name: { type: "string", description: "Option name, e.g. 'Good — Basic Clean', 'Better — Standard Clean', 'Best — Premium Clean'" },
+                recommended: { type: "boolean", description: "Whether this is the recommended option (shows a 'RECOMMENDED' badge)" },
+                lineItems: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      description: { type: "string" },
+                      quantity: { type: "number" },
+                      unitPrice: { type: "number" },
+                    },
+                    required: ["description", "unitPrice"],
+                  },
+                },
+                discount: { type: "object", properties: { label: { type: "string" }, amount: { type: "number" } }, description: "Optional discount to apply" },
+                totalPrice: { type: "number", description: "Final total for this option after any discount" },
+              },
+              required: ["name", "lineItems", "totalPrice"],
+            },
+          },
           lineItems: {
             type: "array",
             items: {
@@ -289,10 +330,11 @@ Base vent tiers: 1-10 vents ($695), 11-20 vents ($995), 21+ vents ($1,395)`,
               },
               required: ["description", "unitPrice"],
             },
-            description: "Optional line items table with pricing",
+            description: "Single pricing table line items. Use 'options' instead when presenting Good/Better/Best tiers.",
           },
-          totalPrice: { type: "number", description: "Total price to display" },
+          totalPrice: { type: "number", description: "Total price for single-table mode" },
           notes: { type: "string", description: "Additional notes or disclaimers at the bottom" },
+          exclusions: { type: "array", items: { type: "string" }, description: "List of exclusions (items NOT included in the estimate)" },
         },
         required: ["title", "sections"],
         additionalProperties: false,
@@ -651,121 +693,150 @@ async function executeTool(toolName: string, args: Record<string, any>): Promise
 
 // ============ Custom PDF HTML Generator ============
 
-function esc(s: string | null | undefined): string {
-  return (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
 function generateCustomPdfHtml(args: Record<string, any>): string {
-  const LOGO_URL = "https://d2xsxph8kpxj0f.cloudfront.net/310519663287938760/WSU5bBXxu8vE4M4CTxS7TM/polar-air-logo-dark_c4997d22.png";
-  const today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+  const today = formatDate(new Date());
 
-  const customerInfo = (args.customerName || args.customerAddress || args.customerPhone || args.customerEmail)
-    ? `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:16px;margin-bottom:24px;">
-        <h3 style="margin:0 0 8px;color:#2B5797;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;">Prepared For</h3>
-        ${args.customerName ? `<p style="margin:2px 0;font-size:15px;font-weight:600;">${esc(args.customerName)}</p>` : ''}
-        ${args.customerAddress ? `<p style="margin:2px 0;font-size:13px;color:#475569;">${esc(args.customerAddress)}</p>` : ''}
-        ${args.customerPhone ? `<p style="margin:2px 0;font-size:13px;color:#475569;">${esc(args.customerPhone)}</p>` : ''}
-        ${args.customerEmail ? `<p style="margin:2px 0;font-size:13px;color:#475569;">${esc(args.customerEmail)}</p>` : ''}
-       </div>`
+  // Customer info box
+  const customerHtml = (args.customerName || args.customerAddress || args.customerPhone || args.customerEmail)
+    ? pdfPreparedFor({
+        name: args.customerName || null,
+        address: args.customerAddress || null,
+        phone: args.customerPhone || null,
+        email: args.customerEmail || null,
+      })
     : '';
 
-  const sections = (args.sections || []).map((s: any) => `
-    <div style="margin-bottom:20px;">
-      <h2 style="color:#2B5797;font-size:16px;margin:0 0 8px;padding-bottom:6px;border-bottom:2px solid #E8EFF7;">${s.heading}</h2>
-      <div style="font-size:14px;line-height:1.6;color:#334155;">${s.content}</div>
-    </div>
+  // Content sections
+  const sectionsHtml = (args.sections || []).map((s: any) => `
+    ${pdfNavyBanner(s.heading)}
+    <div style="font-size:11px;line-height:1.65;color:#444444;margin-bottom:16px;">${s.content}</div>
   `).join('');
 
-  let lineItemsHtml = '';
-  if (args.lineItems && args.lineItems.length > 0) {
-    const rows = args.lineItems.map((item: any) => {
-      const qty = item.quantity || 1;
-      const total = qty * item.unitPrice;
-      return `<tr>
-        <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-size:13px;">${esc(item.description)}</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-size:13px;text-align:center;">${qty}</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-size:13px;text-align:right;">$${item.unitPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-size:13px;text-align:right;font-weight:600;">$${total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-      </tr>`;
-    }).join('');
+  // Pricing: either options (Good/Better/Best) or single lineItems table
+  let pricingHtml = '';
 
-    const computedTotal = args.totalPrice ?? args.lineItems.reduce((s: number, i: any) => s + (i.quantity || 1) * i.unitPrice, 0);
+  if (args.options && args.options.length > 0) {
+    // Multi-option mode: each option is a separate card
+    const BADGE_CLASSES: Record<string, string> = {
+      good: 'badge-good',
+      better: 'badge-better',
+      best: 'badge-best',
+    };
 
-    lineItemsHtml = `
-      <div style="margin-bottom:20px;">
-        <h2 style="color:#2B5797;font-size:16px;margin:0 0 12px;padding-bottom:6px;border-bottom:2px solid #E8EFF7;">Pricing</h2>
-        <table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;border-radius:8px;">
-          <thead>
-            <tr style="background:#f1f5f9;">
-              <th style="padding:10px 12px;text-align:left;font-size:12px;text-transform:uppercase;color:#64748b;font-weight:600;">Description</th>
-              <th style="padding:10px 12px;text-align:center;font-size:12px;text-transform:uppercase;color:#64748b;font-weight:600;">Qty</th>
-              <th style="padding:10px 12px;text-align:right;font-size:12px;text-transform:uppercase;color:#64748b;font-weight:600;">Unit Price</th>
-              <th style="padding:10px 12px;text-align:right;font-size:12px;text-transform:uppercase;color:#64748b;font-weight:600;">Total</th>
-            </tr>
-          </thead>
-          <tbody>${rows}</tbody>
-          <tfoot>
-            <tr style="background:#2B5797;">
-              <td colspan="3" style="padding:12px;color:white;font-weight:700;font-size:15px;">Total</td>
-              <td style="padding:12px;color:white;font-weight:700;font-size:15px;text-align:right;">$${computedTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-    `;
+    pricingHtml = `${pdfNavyBanner('Pricing Options')}
+    <p style="font-size:11px;color:#444444;margin-bottom:16px;line-height:1.6;">Please select <strong>one</strong> of the following options:</p>`;
+
+    for (const opt of args.options) {
+      const optNameLower = (opt.name || '').toLowerCase();
+      let badgeClass = 'badge-good';
+      if (optNameLower.includes('best') || optNameLower.includes('premium')) badgeClass = 'badge-best';
+      else if (optNameLower.includes('better') || optNameLower.includes('standard')) badgeClass = 'badge-better';
+
+      const isRec = opt.recommended === true;
+      const recBadge = isRec ? '<span class="badge-rec">RECOMMENDED</span>' : '';
+
+      // Build line items rows for this option
+      const rows = (opt.lineItems || []).map((item: any) => {
+        const qty = item.quantity || 1;
+        const total = qty * item.unitPrice;
+        return `<tr>
+          <td>${pdfEsc(item.description)}</td>
+          <td>${qty}</td>
+          <td>${formatCurrency(item.unitPrice)}</td>
+          <td>${formatCurrency(total)}</td>
+        </tr>`;
+      }).join('');
+
+      const subtotal = (opt.lineItems || []).reduce((s: number, i: any) => s + (i.quantity || 1) * i.unitPrice, 0);
+
+      let discountRow = '';
+      if (opt.discount && opt.discount.amount) {
+        discountRow = `<tr>
+          <td colspan="3" style="text-align:right;font-style:italic;color:#059669;padding:8px 14px;border-bottom:1px solid #eee;">${pdfEsc(opt.discount.label || 'Discount')}</td>
+          <td style="text-align:right;color:#059669;font-weight:600;padding:8px 14px;border-bottom:1px solid #eee;">-${formatCurrency(opt.discount.amount)}</td>
+        </tr>`;
+      }
+
+      pricingHtml += `
+      <div class="option-card ${isRec ? 'option-card-rec' : ''}">
+        <div class="option-card-header">
+          <div>
+            <span class="option-badge ${badgeClass}">${pdfEsc(opt.name)}</span>
+            ${recBadge}
+          </div>
+          <span class="option-price">${formatCurrency(opt.totalPrice)}</span>
+        </div>
+        <div class="option-card-body">
+          <table class="pricing-table">
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th>Qty</th>
+                <th>Unit Price</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows}
+              ${discountRow}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="3">Option Total</td>
+                <td>${formatCurrency(opt.totalPrice)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>`;
+    }
+  } else if (args.lineItems && args.lineItems.length > 0) {
+    // Single table mode
+    const items = args.lineItems.map((item: any) => ({
+      description: item.description,
+      qty: item.quantity || 1,
+      unitPrice: item.unitPrice,
+      total: (item.quantity || 1) * item.unitPrice,
+    }));
+    const computedTotal = args.totalPrice ?? items.reduce((s: number, i: any) => s + i.total, 0);
+    pricingHtml = pdfNavyBanner('Pricing') + pdfPricingTable(items, computedTotal);
   } else if (args.totalPrice) {
-    lineItemsHtml = `
-      <div style="background:#2B5797;color:white;border-radius:8px;padding:16px 20px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:16px;font-weight:600;">Total Price</span>
-        <span style="font-size:22px;font-weight:800;">$${args.totalPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-      </div>
-    `;
+    pricingHtml = `
+    <div style="background:#2d3748;color:white;border-radius:6px;padding:16px 20px;margin:16px 0;display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-size:14px;font-weight:700;">Total Price</span>
+      <span style="font-size:22px;font-weight:800;">${formatCurrency(args.totalPrice)}</span>
+    </div>`;
   }
 
+  // Exclusions
+  const exclusionsHtml = args.exclusions && args.exclusions.length > 0
+    ? pdfExclusionsBox(args.exclusions)
+    : '';
+
+  // Notes
   const notesHtml = args.notes
-    ? `<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:14px;margin-bottom:20px;">
-        <p style="margin:0;font-size:13px;color:#92400e;line-height:1.5;">${args.notes}</p>
+    ? `<div style="background:#fef9e7;border:2px solid #d4a843;border-radius:6px;padding:14px 18px;margin:20px 0;">
+        <div style="font-size:11px;font-weight:700;color:#92400e;margin-bottom:6px;">Notes</div>
+        <p style="margin:0;font-size:10.5px;color:#444444;line-height:1.65;">${args.notes}</p>
        </div>`
     : '';
 
-  return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <style>
-    @page { margin: 40px; }
-    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; margin: 0; padding: 40px; color: #1e293b; }
-    * { box-sizing: border-box; }
-  </style>
-</head>
-<body>
-  <!-- Header -->
-  <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;border-bottom:3px solid #2B5797;margin-bottom:24px;">
-    <div>
-      <img src="${LOGO_URL}" alt="Polar Air" style="height:60px;" />
-    </div>
-    <div style="text-align:right;">
-      <p style="margin:0;font-size:11px;color:#64748b;">ROC# ${COMPANY_INFO.roc}</p>
-      <p style="margin:0;font-size:11px;color:#64748b;">${COMPANY_INFO.phone}</p>
-      <p style="margin:2px 0 0;font-size:11px;color:#64748b;">${today}</p>
-    </div>
-  </div>
+  // Signature block
+  const sigHtml = pdfAuthBlock(args.customerName || null);
 
-  <!-- Title -->
-  <h1 style="color:#2B5797;font-size:22px;margin:0 0 20px;text-align:center;">${esc(args.title)}</h1>
+  const body = `
+    ${pdfHeader(today, args.title)}
+    <div class="page-wrap">
+      ${customerHtml}
+      ${sectionsHtml}
+      ${pricingHtml}
+      ${exclusionsHtml}
+      ${notesHtml}
+      ${sigHtml}
+      ${pdfFooter()}
+    </div>`;
 
-  ${customerInfo}
-  ${sections}
-  ${lineItemsHtml}
-  ${notesHtml}
-
-  <!-- Footer -->
-  <div style="margin-top:40px;padding-top:16px;border-top:2px solid #e2e8f0;text-align:center;">
-    <p style="margin:0;font-size:11px;color:#94a3b8;">Polar Air &bull; ROC# ${COMPANY_INFO.roc} &bull; ${COMPANY_INFO.phone}</p>
-    <p style="margin:4px 0 0;font-size:10px;color:#cbd5e1;">This document was generated by Polar Air Estimate Builder</p>
-  </div>
-</body>
-</html>`;
+  return pdfWrap(PDF_CSS, body);
 }
 
 // ============ System Prompt ============
@@ -792,6 +863,9 @@ You are the estimate builder. When a tech starts a new job, guide them through t
    - **Inspection**: Analyze photos and notes to build a detailed inspection report.
 5. **Confirm & Adjust** — Let the tech modify: "Add a hard start kit too" / "Drop the filter" / "Make it the better tier". Adjust accordingly.
 6. **Generate PDF** — When confirmed, use generate_custom_pdf to create the professional estimate document. Always include all line items, pricing, customer info, and Polar Air branding.
+   - **CRITICAL**: When generating Good/Better/Best estimates (repair, duct cleaning, replacement), use the "options" array parameter instead of a single "lineItems" table. Each option must be a separate entry with its own name, lineItems, optional discount, and totalPrice. The customer picks ONE option. NEVER combine all tiers into one table or sum their totals together.
+   - For single-price estimates (simple repair, one-off service), use the "lineItems" parameter with a single pricing table.
+   - Always include "exclusions" array for items not covered in the estimate.
 
 ## CROSS-SELL NATURALLY
 - If a repair looks expensive (over $2,000) or the system is old (15+ years), suggest: "This repair is getting up there in cost. Want me to also price out a replacement so the customer can compare?"

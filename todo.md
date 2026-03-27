@@ -497,3 +497,10 @@
 - [x] Fix Onsite review page content cut off — tiers and save button not visible
 - [x] Add sticky Save/Generate PDF button on both review pages
 - [x] Ensure all three pricing tiers are fully visible and scrollable on onsite review
+
+## Inspection Report PDF Bugs (Session 29)
+- [x] Fix generate_custom_pdf to use branded Polar Air PDF template (pdfStyles.ts shared functions)
+- [x] Add multi-option support (Good/Better/Best as separate option cards, not one summed table)
+- [x] Update system prompt to instruct LLM to use options array for multi-tier PDFs
+- [x] Each tier has its own line items, subtotal, discount, and total
+- [x] Match the chat view presentation of pricing tiers
