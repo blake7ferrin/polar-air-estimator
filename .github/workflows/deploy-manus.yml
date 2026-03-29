@@ -1,0 +1,82 @@
+name: Deploy to Manus
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Git ref to deploy (branch, tag, or SHA)"
+        required: true
+        default: "main"
+      manus_environment:
+        description: "Target Manus environment label"
+        required: true
+        default: "production"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout selected ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.4.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build app
+        run: pnpm build
+
+      - name: Trigger Manus publish
+        env:
+          MANUS_PUBLISH_WEBHOOK_URL: ${{ secrets.MANUS_PUBLISH_WEBHOOK_URL }}
+          MANUS_API_TOKEN: ${{ secrets.MANUS_API_TOKEN }}
+          MANUS_APP_ID: ${{ secrets.MANUS_APP_ID }}
+          MANUS_ENVIRONMENT: ${{ github.event.inputs.manus_environment }}
+          DEPLOY_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${MANUS_PUBLISH_WEBHOOK_URL}" ]; then
+            echo "::error::Missing required secret MANUS_PUBLISH_WEBHOOK_URL"
+            exit 1
+          fi
+
+          JSON_PAYLOAD=$(cat <<EOF
+          {
+            "appId": "${MANUS_APP_ID}",
+            "environment": "${MANUS_ENVIRONMENT}",
+            "sha": "${DEPLOY_SHA}",
+            "source": "github-actions"
+          }
+          EOF
+          )
+
+          if [ -n "${MANUS_API_TOKEN}" ]; then
+            curl --fail --show-error --silent \
+              -X POST "${MANUS_PUBLISH_WEBHOOK_URL}" \
+              -H "Content-Type: application/json" \
+              -H "Authorization: Bearer ${MANUS_API_TOKEN}" \
+              -d "${JSON_PAYLOAD}"
+          else
+            curl --fail --show-error --silent \
+              -X POST "${MANUS_PUBLISH_WEBHOOK_URL}" \
+              -H "Content-Type: application/json" \
+              -d "${JSON_PAYLOAD}"
+          fi
+
+          echo "Manus publish request sent."
