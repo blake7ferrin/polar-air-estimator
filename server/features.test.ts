@@ -60,9 +60,19 @@ import { appRouter } from "./routers";
 import { deleteEstimate, deleteInspectionReport, updateEstimate } from "./db";
 import type { TrpcContext } from "./_core/context";
 
-function createPublicContext(): TrpcContext {
+function createProtectedContext(): TrpcContext {
   return {
-    user: null,
+    user: {
+      id: 1,
+      openId: "test-user",
+      name: "Test User",
+      email: "test@example.com",
+      loginMethod: "manus",
+      role: "user",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      lastSignedIn: new Date(),
+    },
     req: {
       protocol: "https",
       headers: {},
@@ -79,7 +89,7 @@ describe("Feature: Delete Functionality", () => {
   });
 
   it("deletes an estimate by id", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createProtectedContext());
     const result = await caller.estimates.delete({ id: 1 });
 
     expect(result).toEqual({ success: true });
@@ -87,7 +97,7 @@ describe("Feature: Delete Functionality", () => {
   });
 
   it("deletes an inspection report by id", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createProtectedContext());
     const result = await caller.inspection.delete({ id: 1 });
 
     expect(result).toEqual({ success: true });
@@ -101,7 +111,7 @@ describe("Feature: Status Tracking", () => {
   });
 
   it("updates estimate status to sent", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createProtectedContext());
     const result = await caller.estimates.updateStatus({ id: 1, status: "sent" });
 
     expect(updateEstimate).toHaveBeenCalledWith(1, { status: "sent" });
@@ -109,7 +119,7 @@ describe("Feature: Status Tracking", () => {
   });
 
   it("updates estimate status to accepted", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createProtectedContext());
     const result = await caller.estimates.updateStatus({ id: 1, status: "accepted" });
 
     expect(updateEstimate).toHaveBeenCalledWith(1, { status: "accepted" });
@@ -117,7 +127,7 @@ describe("Feature: Status Tracking", () => {
   });
 
   it("updates estimate status to declined", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createProtectedContext());
     const result = await caller.estimates.updateStatus({ id: 1, status: "declined" });
 
     expect(updateEstimate).toHaveBeenCalledWith(1, { status: "declined" });
@@ -125,7 +135,7 @@ describe("Feature: Status Tracking", () => {
   });
 
   it("updates estimate status to draft", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createProtectedContext());
     const result = await caller.estimates.updateStatus({ id: 1, status: "draft" });
 
     expect(updateEstimate).toHaveBeenCalledWith(1, { status: "draft" });
@@ -133,7 +143,7 @@ describe("Feature: Status Tracking", () => {
   });
 
   it("rejects invalid status values", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createProtectedContext());
 
     await expect(
       caller.estimates.updateStatus({ id: 1, status: "invalid" as any })
@@ -147,7 +157,7 @@ describe("Feature: AI Chat Editor", () => {
   });
 
   it("processes a natural language edit request", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createProtectedContext());
     const result = await caller.estimates.aiEdit({
       estimateData: {
         customerName: "Old Name",
@@ -164,7 +174,7 @@ describe("Feature: AI Chat Editor", () => {
   });
 
   it("handles chat history in AI edit", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createProtectedContext());
     const result = await caller.estimates.aiEdit({
       estimateData: {
         customerName: "Test",
@@ -183,7 +193,7 @@ describe("Feature: AI Chat Editor", () => {
   });
 
   it("returns changes object from AI edit", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createProtectedContext());
     const result = await caller.estimates.aiEdit({
       estimateData: { customerName: "Old" },
       message: "Change name to New Name",

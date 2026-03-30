@@ -137,10 +137,20 @@ vi.mock("./_core/notification", () => ({
 
 import { appRouter } from "./routers";
 
-// Create a caller with no auth context
+// Create a caller with authenticated context
 function createCaller() {
   return appRouter.createCaller({
-    user: null,
+    user: {
+      id: 1,
+      openId: "test-open-id",
+      email: "test@example.com",
+      name: "Test User",
+      loginMethod: "email",
+      role: "admin",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      lastSignedIn: new Date(),
+    },
     req: {} as any,
     res: { clearCookie: vi.fn() } as any,
   });
