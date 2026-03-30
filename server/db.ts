@@ -113,6 +113,13 @@ export async function getEstimateByShareId(shareId: string) {
   return result[0] || null;
 }
 
+export async function getEstimateById(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.select().from(estimates).where(eq(estimates.id, id)).limit(1);
+  return result[0] || null;
+}
+
 export async function getEstimatesByUserId(userId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
@@ -293,6 +300,19 @@ export async function getAllBlueprintAnalyses() {
   return db.select().from(blueprintAnalyses).orderBy(desc(blueprintAnalyses.createdAt));
 }
 
+export async function getBlueprintAnalysesByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(blueprintAnalyses).where(eq(blueprintAnalyses.userId, userId)).orderBy(desc(blueprintAnalyses.createdAt));
+}
+
+export async function getBlueprintAnalysisById(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.select().from(blueprintAnalyses).where(eq(blueprintAnalyses.id, id)).limit(1);
+  return result[0] || null;
+}
+
 export async function updateBlueprintAnalysis(id: number, data: Partial<InsertBlueprintAnalysis>) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
@@ -351,6 +371,11 @@ export async function getAllDocDrafts() {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   return db.select().from(docDrafts).orderBy(desc(docDrafts.updatedAt));
+}
+export async function getDocDraftsByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(docDrafts).where(eq(docDrafts.userId, userId)).orderBy(desc(docDrafts.updatedAt));
 }
 export async function updateDocDraft(id: number, data: Partial<InsertDocDraft>) {
   const db = await getDb();

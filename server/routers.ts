@@ -1,4 +1,5 @@
 import { COOKIE_NAME } from "@shared/const";
+import { TRPCError } from "@trpc/server";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -7,7 +8,7 @@ import { nanoid } from "nanoid";
 import { invokeLLM } from "./_core/llm";
 import { invokeVisionLLM, type VisionMessage } from "./visionLLM";
 import { storagePut } from "./storage";
-import { createEstimate, getEstimateByShareId, getAllEstimates, updateEstimate, deleteEstimate, createInspectionReport, getInspectionReportByShareId, getAllInspectionReports, updateInspectionReport, deleteInspectionReport, createDuctCleaningEstimate, getDuctCleaningEstimateByShareId, getAllDuctCleaningEstimates, updateDuctCleaningEstimate, deleteDuctCleaningEstimate, createDocument, getDocumentsByEstimateId, getAllDocuments, deleteDocument } from "./db";
+import { createEstimate, getEstimateByShareId, getEstimateById, getAllEstimates, getEstimatesByUserId, updateEstimate, deleteEstimate, createInspectionReport, getInspectionReportByShareId, getAllInspectionReports, updateInspectionReport, deleteInspectionReport, createDuctCleaningEstimate, getDuctCleaningEstimateByShareId, getAllDuctCleaningEstimates, updateDuctCleaningEstimate, deleteDuctCleaningEstimate, createDocument, getDocumentsByEstimateId, getAllDocuments, deleteDocument } from "./db";
 import { generateEstimatePdfHtml } from "./pdfTemplate";
 import { generateInspectionPdfHtml } from "./inspectionPdfTemplate";
 import pricebookData from "../shared/pricebook.json";
@@ -30,9 +31,19 @@ import { createChatMessage, getChatMessagesBySession, deleteChatSession } from "
 import { createDocDraft, getDocDraftByShareId, getAllDocDrafts, updateDocDraft, deleteDocDraft } from "./db";
 import { generateReplacementPdfHtml, generateDuctCleaningEstimatePdfHtml, generateHailDamagePdfHtml, generateNewConstructionPdfHtml } from "./docPdfTemplates";
 import { runBlueprintAnalysis } from "./blueprintAnalyzer";
-import { createBlueprintAnalysis, getBlueprintAnalysisByShareId, getAllBlueprintAnalyses, deleteBlueprintAnalysis, getBlueprintTilesByAnalysisId, updateBlueprintAnalysis } from "./db";
+import { createBlueprintAnalysis, getBlueprintAnalysisByShareId, getAllBlueprintAnalyses, getBlueprintAnalysisById, getBlueprintAnalysesByUserId, deleteBlueprintAnalysis, getBlueprintTilesByAnalysisId, updateBlueprintAnalysis, getDocDraftsByUserId } from "./db";
 
 const catalog = pricebookData as PricebookItem[];
+
+function assertOwnedRecord(recordUserId: number | null | undefined, ctxUser: { id: number; role: "user" | "admin" }) {
+  if (ctxUser.role === "admin") return;
+  if (recordUserId !== ctxUser.id) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "You do not have access to this record",
+    });
+  }
+}
 
 export const appRouter = router({
   system: systemRouter,
@@ -368,10 +379,11 @@ Be observant and specific about what you see in the photos. If you see a tight a
         totalCost: z.number().optional(),
         customerPrice: z.number().optional(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const shareId = nanoid(12);
         const estimate = await createEstimate({
           shareId,
+          userId: ctx.user.id,
           ...input,
           status: "draft",
         });
@@ -383,7 +395,10 @@ Be observant and specific about what you see in the photos. If you see a tight a
         id: z.number(),
         data: z.any(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
+        const estimate = await getEstimateById(input.id);
+        if (!estimate) throw new Error("Estimate not found");
+        assertOwnedRecord(estimate.userId, ctx.user);
         return updateEstimate(input.id, input.data);
       }),
 
@@ -393,20 +408,29 @@ Be observant and specific about what you see in the photos. If you see a tight a
         return getEstimateByShareId(input.shareId);
       }),
 
-    list: protectedProcedure.query(async () => {
-      return getAllEstimates();
+    list: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role === "admin") {
+        return getAllEstimates();
+      }
+      return getEstimatesByUserId(ctx.user.id);
     }),
 
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
+        const estimate = await getEstimateById(input.id);
+        if (!estimate) throw new Error("Estimate not found");
+        assertOwnedRecord(estimate.userId, ctx.user);
         await deleteEstimate(input.id);
         return { success: true };
       }),
 
     updateStatus: protectedProcedure
       .input(z.object({ id: z.number(), status: z.enum(["draft", "sent", "accepted", "declined"]) }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
+        const estimate = await getEstimateById(input.id);
+        if (!estimate) throw new Error("Estimate not found");
+        assertOwnedRecord(estimate.userId, ctx.user);
         return updateEstimate(input.id, { status: input.status });
       }),
 
@@ -428,9 +452,10 @@ Be observant and specific about what you see in the photos. If you see a tight a
 
     generatePdf: protectedProcedure
       .input(z.object({ shareId: z.string() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const estimate = await getEstimateByShareId(input.shareId);
         if (!estimate) throw new Error("Estimate not found");
+        assertOwnedRecord(estimate.userId, ctx.user);
 
         const html = generateEstimatePdfHtml(estimate as any);
         const fileKey = `estimates/${estimate.shareId}-${Date.now()}.html`;
@@ -450,12 +475,14 @@ Be observant and specific about what you see in the photos. If you see a tight a
 
     clone: protectedProcedure
       .input(z.object({ shareId: z.string() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const original = await getEstimateByShareId(input.shareId);
         if (!original) throw new Error("Estimate not found");
+        assertOwnedRecord(original.userId, ctx.user);
         const newShareId = nanoid(12);
         const cloned = await createEstimate({
           shareId: newShareId,
+          userId: ctx.user.id,
           customerName: original.customerName,
           customerAddress: original.customerAddress,
           customerPhone: original.customerPhone,
@@ -1082,13 +1109,14 @@ ${catalogText}`;
         })),
         totalPrice: z.number(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const shareId = nanoid(12);
         const goodTotal = (input.goodItems || []).reduce((s, i) => s + i.total, 0);
         const betterTotal = (input.betterItems || []).reduce((s, i) => s + i.total, 0);
         const bestTotal = (input.bestItems || []).reduce((s, i) => s + i.total, 0);
         const estimate = await createEstimate({
           shareId,
+          userId: ctx.user.id,
           customerName: input.customerName || null,
           customerAddress: input.customerAddress || null,
           customerPhone: input.customerPhone || null,
@@ -1123,9 +1151,10 @@ ${catalogText}`;
 
     generatePdf: protectedProcedure
       .input(z.object({ shareId: z.string() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const estimate = await getEstimateByShareId(input.shareId);
         if (!estimate) throw new Error("Repair estimate not found");
+        assertOwnedRecord(estimate.userId, ctx.user);
         const { generateRepairPdfHtml } = await import("./repairPdfTemplate");
         const html = generateRepairPdfHtml(estimate);
         const key = `repair-estimates/${estimate.shareId}-${Date.now()}.html`;
@@ -1615,7 +1644,7 @@ ${catalogText}`;
         pdfData: z.string(), // base64 encoded PDF
         filename: z.string(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const shareId = nanoid(12);
         const buffer = Buffer.from(input.pdfData, "base64");
         const pdfKey = `blueprints/${shareId}/${input.filename.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
@@ -1623,6 +1652,7 @@ ${catalogText}`;
 
         const analysis = await createBlueprintAnalysis({
           shareId,
+          userId: ctx.user.id,
           filename: input.filename,
           pdfUrl,
           status: "uploading",
@@ -1638,9 +1668,10 @@ ${catalogText}`;
 
     status: protectedProcedure
       .input(z.object({ shareId: z.string() }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const analysis = await getBlueprintAnalysisByShareId(input.shareId);
         if (!analysis) throw new Error("Analysis not found");
+        assertOwnedRecord(analysis.userId, ctx.user);
         return {
           id: analysis.id,
           shareId: analysis.shareId,
@@ -1658,9 +1689,10 @@ ${catalogText}`;
 
     tiles: protectedProcedure
       .input(z.object({ shareId: z.string() }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const analysis = await getBlueprintAnalysisByShareId(input.shareId);
         if (!analysis) throw new Error("Analysis not found");
+        assertOwnedRecord(analysis.userId, ctx.user);
         const tiles = await getBlueprintTilesByAnalysisId(analysis.id);
         return tiles.map(t => ({
           id: t.id,
@@ -1673,8 +1705,10 @@ ${catalogText}`;
         }));
       }),
 
-    list: protectedProcedure.query(async () => {
-      const analyses = await getAllBlueprintAnalyses();
+    list: protectedProcedure.query(async ({ ctx }) => {
+      const analyses = ctx.user.role === "admin"
+        ? await getAllBlueprintAnalyses()
+        : await getBlueprintAnalysesByUserId(ctx.user.id);
       return analyses.map(a => ({
         id: a.id,
         shareId: a.shareId,
@@ -1689,7 +1723,10 @@ ${catalogText}`;
 
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
+        const analysis = await getBlueprintAnalysisById(input.id);
+        if (!analysis) throw new Error("Blueprint analysis not found");
+        assertOwnedRecord(analysis.userId, ctx.user);
         await deleteBlueprintAnalysis(input.id);
         return { success: true };
       }),
@@ -1699,9 +1736,10 @@ ${catalogText}`;
         shareId: z.string(),
         report: z.any(), // Updated HVAC report JSON
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const analysis = await getBlueprintAnalysisByShareId(input.shareId);
         if (!analysis) throw new Error("Blueprint analysis not found");
+        assertOwnedRecord(analysis.userId, ctx.user);
         return updateBlueprintAnalysis(analysis.id, { report: input.report });
       }),
   }),
@@ -1809,15 +1847,19 @@ ${catalogText}`;
 
   // ============ Document Generator ============
   docDrafts: router({
-    list: protectedProcedure.query(async () => {
-      return getAllDocDrafts();
+    list: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role === "admin") {
+        return getAllDocDrafts();
+      }
+      return getDocDraftsByUserId(ctx.user.id);
     }),
 
     get: protectedProcedure
       .input(z.object({ shareId: z.string() }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const draft = await getDocDraftByShareId(input.shareId);
         if (!draft) throw new Error("Document draft not found");
+        assertOwnedRecord(draft.userId, ctx.user);
         return draft;
       }),
 
@@ -1831,10 +1873,11 @@ ${catalogText}`;
         formData: z.any(),
         label: z.string().optional(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const shareId = nanoid(12);
         await createDocDraft({
           shareId,
+          userId: ctx.user.id,
           docType: input.docType,
           customerName: input.customerName || null,
           customerAddress: input.customerAddress || null,
@@ -1858,9 +1901,10 @@ ${catalogText}`;
         label: z.string().optional(),
         status: z.string().optional(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const draft = await getDocDraftByShareId(input.shareId);
         if (!draft) throw new Error("Document draft not found");
+        assertOwnedRecord(draft.userId, ctx.user);
         const { shareId, ...updates } = input;
         const cleanUpdates: Record<string, any> = {};
         for (const [k, v] of Object.entries(updates)) {
@@ -1872,18 +1916,20 @@ ${catalogText}`;
 
     delete: protectedProcedure
       .input(z.object({ shareId: z.string() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const draft = await getDocDraftByShareId(input.shareId);
         if (!draft) throw new Error("Document draft not found");
+        assertOwnedRecord(draft.userId, ctx.user);
         await deleteDocDraft(draft.id);
         return { success: true };
       }),
 
     generatePdf: protectedProcedure
       .input(z.object({ shareId: z.string() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const draft = await getDocDraftByShareId(input.shareId);
         if (!draft) throw new Error("Document draft not found");
+        assertOwnedRecord(draft.userId, ctx.user);
         const fd = draft.formData as any;
         const common = {
           customerName: draft.customerName,

@@ -10,10 +10,15 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 // Mock the database module
 vi.mock("./db", () => ({
   createEstimate: vi.fn().mockResolvedValue({ id: 1, shareId: "test123", status: "draft", customerName: "Test" }),
-  getEstimateByShareId: vi.fn().mockResolvedValue({ id: 1, shareId: "test123", status: "draft", customerName: "Test" }),
+  getEstimateByShareId: vi.fn().mockResolvedValue({ id: 1, shareId: "test123", userId: 1, status: "draft", customerName: "Test" }),
+  getEstimateById: vi.fn().mockResolvedValue({ id: 1, shareId: "test123", userId: 1, status: "draft", customerName: "Test" }),
   getAllEstimates: vi.fn().mockResolvedValue([
-    { id: 1, shareId: "test123", status: "draft", customerName: "Test" },
-    { id: 2, shareId: "test456", status: "sent", customerName: "Test 2" },
+    { id: 1, shareId: "test123", userId: 1, status: "draft", customerName: "Test" },
+    { id: 2, shareId: "test456", userId: 1, status: "sent", customerName: "Test 2" },
+  ]),
+  getEstimatesByUserId: vi.fn().mockResolvedValue([
+    { id: 1, shareId: "test123", userId: 1, status: "draft", customerName: "Test" },
+    { id: 2, shareId: "test456", userId: 1, status: "sent", customerName: "Test 2" },
   ]),
   updateEstimate: vi.fn().mockImplementation((id, data) =>
     Promise.resolve({ id, shareId: "test123", ...data })
@@ -24,6 +29,9 @@ vi.mock("./db", () => ({
   getAllInspectionReports: vi.fn().mockResolvedValue([{ id: 1, shareId: "insp123" }]),
   updateInspectionReport: vi.fn().mockResolvedValue({ id: 1 }),
   deleteInspectionReport: vi.fn().mockResolvedValue(undefined),
+  getBlueprintAnalysisById: vi.fn().mockResolvedValue({ id: 1, userId: 1 }),
+  getBlueprintAnalysesByUserId: vi.fn().mockResolvedValue([]),
+  getDocDraftsByUserId: vi.fn().mockResolvedValue([]),
   upsertUser: vi.fn(),
   getUserByOpenId: vi.fn(),
 }));

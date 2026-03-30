@@ -13,6 +13,7 @@ let capturedDuctInput: any = null;
 const _mockEstimate = {
   id: 1, shareId: "orig123", customerName: "John Doe", customerAddress: "123 Main St",
   customerPhone: "480-555-1234", customerEmail: "john@test.com",
+  userId: 1,
   existingBrand: "Trane", existingModel: "XR15", existingSerial: "SN123",
   existingTonnage: "3", existingRefrigerant: "R410A", existingAge: "12 years",
   dataPlateImageUrl: null, systemType: "Heat Pump", tonnage: "3",
@@ -90,7 +91,13 @@ vi.mock("./db", () => {
       if (shareId === "repair123") return Promise.resolve(mockRepairEstimate);
       return Promise.resolve(null);
     }),
+    getEstimateById: vi.fn().mockImplementation((id: number) => {
+      if (id === 1) return Promise.resolve(mockEstimate);
+      if (id === 2) return Promise.resolve(mockRepairEstimate);
+      return Promise.resolve(null);
+    }),
     getAllEstimates: vi.fn().mockResolvedValue([mockEstimate, mockRepairEstimate]),
+    getEstimatesByUserId: vi.fn().mockResolvedValue([mockEstimate, mockRepairEstimate]),
     updateEstimate: vi.fn().mockImplementation((id: number, data: any) => Promise.resolve({ id, ...data })),
     deleteEstimate: vi.fn().mockResolvedValue(undefined),
     createInspectionReport: vi.fn().mockResolvedValue({ id: 1 }),
@@ -156,6 +163,24 @@ function createCaller() {
   });
 }
 
+function createCallerAsUser(userId: number) {
+  return appRouter.createCaller({
+    user: {
+      id: userId,
+      openId: `test-open-id-${userId}`,
+      email: `test${userId}@example.com`,
+      name: `Test User ${userId}`,
+      loginMethod: "email",
+      role: "user",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      lastSignedIn: new Date(),
+    },
+    req: {} as any,
+    res: { clearCookie: vi.fn() } as any,
+  });
+}
+
 describe("Clone / Duplicate Estimates", () => {
   beforeEach(() => {
     capturedEstimateInput = null;
@@ -174,6 +199,7 @@ describe("Clone / Duplicate Estimates", () => {
     expect(capturedEstimateInput.shareId).toHaveLength(12);
     // Should be draft
     expect(capturedEstimateInput.status).toBe("draft");
+    expect(capturedEstimateInput.userId).toBe(1);
     // Customer info should be carried over
     expect(capturedEstimateInput.customerName).toBe("John Doe");
     expect(capturedEstimateInput.customerAddress).toBe("123 Main St");
@@ -193,6 +219,7 @@ describe("Clone / Duplicate Estimates", () => {
     expect(result).toBeDefined();
     expect(capturedEstimateInput.shareId).not.toBe("repair123");
     expect(capturedEstimateInput.status).toBe("draft");
+    expect(capturedEstimateInput.userId).toBe(1);
     expect(capturedEstimateInput.installType).toBe("repair");
     expect(capturedEstimateInput.systemType).toBe("Repair");
     // Repair tiers carried over
@@ -267,5 +294,10 @@ describe("Status Update (for Send to Customer auto-update)", () => {
     const caller = createCaller();
     const result = await caller.ductCleaning.updateStatus({ id: 10, status: "sent" });
     expect(result).toBeDefined();
+  });
+
+  it("blocks non-owner users from updating estimate status", async () => {
+    const caller = createCallerAsUser(2);
+    await expect(caller.estimates.updateStatus({ id: 1, status: "sent" })).rejects.toThrow("You do not have access to this record");
   });
 });
