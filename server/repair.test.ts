@@ -51,6 +51,22 @@ vi.mock("./db", () => ({
   getEstimateByShareId: vi.fn().mockResolvedValue({
     id: 42,
     shareId: "repair123",
+    userId: 1,
+    installType: "repair",
+    systemType: "Repair",
+    status: "draft",
+    customerName: "Tony Stark",
+    goodOption: { items: [{ name: "Capacitor Replacement – Dual Run (Any Size)", qty: 1, unitPrice: 272.84, total: 272.84, category: "Capacitors" }], notes: "Diagnosis", total: 272.84 },
+    betterOption: { items: [{ name: "Capacitor Replacement – Dual Run (Any Size)", qty: 1, unitPrice: 272.84, total: 272.84, category: "Capacitors" }, { name: "Residential Diagnostic", qty: 1, unitPrice: 125, total: 125, category: "Diagnostics" }], notes: "Diagnosis", total: 397.84 },
+    bestOption: { items: [{ name: "Capacitor Replacement – Dual Run (Any Size)", qty: 1, unitPrice: 272.84, total: 272.84, category: "Capacitors" }, { name: "Residential Diagnostic", qty: 1, unitPrice: 125, total: 125, category: "Diagnostics" }, { name: "Condenser Coil Cleaning – Standard (Ground-Level)", qty: 1, unitPrice: 460.94, total: 460.94, category: "Maintenance" }], notes: "Diagnosis", total: 858.78 },
+    selectedOption: "better",
+    customerPrice: 397.84,
+    createdAt: new Date(),
+  }),
+  getEstimateById: vi.fn().mockResolvedValue({
+    id: 42,
+    shareId: "repair123",
+    userId: 1,
     installType: "repair",
     systemType: "Repair",
     status: "draft",
@@ -134,8 +150,19 @@ import { createEstimate, deleteEstimate, updateEstimate, createDocument } from "
 import type { TrpcContext } from "./_core/context";
 
 function createPublicContext(): TrpcContext {
+  const user = {
+    id: 1,
+    openId: "test-openid",
+    email: "test@example.com",
+    name: "Test User",
+    loginMethod: "manus",
+    role: "user" as const,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    lastSignedIn: new Date(),
+  };
   return {
-    user: null,
+    user,
     req: { protocol: "https", headers: {} } as TrpcContext["req"],
     res: { clearCookie: vi.fn() } as unknown as TrpcContext["res"],
   };

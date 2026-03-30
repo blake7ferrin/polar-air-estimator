@@ -354,7 +354,8 @@ export default function Home() {
       </main>
 
       <footer className="py-3 text-center text-xs text-muted-foreground border-t bg-white">
-        Polar Air &middot; ROC# 359982 &middot; (480) 788-1624
+        <div>Polar Air &middot; ROC# 359982 &middot; (480) 788-1624</div>
+        <div className="text-[10px] mt-1">Updated deployment via Manus</div>
       </footer>
     </div>
   );

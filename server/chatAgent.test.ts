@@ -47,6 +47,29 @@ vi.mock("./db", () => ({
       createdAt: new Date("2026-03-10"),
     },
   ]),
+  getEstimatesByUserId: vi.fn().mockResolvedValue([
+    {
+      id: 1,
+      shareId: "abc123",
+      customerName: "Jane Doe",
+      status: "sent",
+      customerPrice: 12500,
+      systemType: "Gas Split",
+      tonnage: "3",
+      installType: "install_split_gas",
+      createdAt: new Date("2026-03-01"),
+    },
+    {
+      id: 2,
+      shareId: "def456",
+      customerName: "Bob Wilson",
+      status: "draft",
+      customerPrice: 8500,
+      systemType: "Repair",
+      installType: "repair",
+      createdAt: new Date("2026-03-10"),
+    },
+  ]),
   getAllDuctCleaningEstimates: vi.fn().mockResolvedValue([
     {
       id: 10,

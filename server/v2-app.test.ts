@@ -13,8 +13,14 @@ vi.mock("./housecallpro", () => ({
 // Mock db
 vi.mock("./db", () => ({
   getAllEstimates: vi.fn().mockResolvedValue([]),
+  getEstimatesByUserId: vi.fn().mockResolvedValue([]),
   getAllDuctCleaningEstimates: vi.fn().mockResolvedValue([]),
   getAllInspectionReports: vi.fn().mockResolvedValue([]),
+  getAllBlueprintAnalyses: vi.fn().mockResolvedValue([]),
+  getBlueprintAnalysesByUserId: vi.fn().mockResolvedValue([]),
+  getBlueprintAnalysisById: vi.fn().mockResolvedValue(null),
+  getDocDraftsByUserId: vi.fn().mockResolvedValue([]),
+  getEstimateById: vi.fn().mockResolvedValue(null),
   createChatMessage: vi.fn().mockResolvedValue(undefined),
   getChatMessagesBySession: vi.fn().mockResolvedValue([]),
   deleteChatSession: vi.fn().mockResolvedValue(undefined),

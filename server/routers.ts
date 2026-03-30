@@ -1,13 +1,14 @@
 import { COOKIE_NAME } from "@shared/const";
+import { TRPCError } from "@trpc/server";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { nanoid } from "nanoid";
 import { invokeLLM } from "./_core/llm";
 import { invokeVisionLLM, type VisionMessage } from "./visionLLM";
 import { storagePut } from "./storage";
-import { createEstimate, getEstimateByShareId, getAllEstimates, updateEstimate, deleteEstimate, createInspectionReport, getInspectionReportByShareId, getAllInspectionReports, updateInspectionReport, deleteInspectionReport, createDuctCleaningEstimate, getDuctCleaningEstimateByShareId, getAllDuctCleaningEstimates, updateDuctCleaningEstimate, deleteDuctCleaningEstimate, createDocument, getDocumentsByEstimateId, getAllDocuments, deleteDocument } from "./db";
+import { createEstimate, getEstimateByShareId, getEstimateById, getAllEstimates, getEstimatesByUserId, updateEstimate, deleteEstimate, createInspectionReport, getInspectionReportByShareId, getAllInspectionReports, updateInspectionReport, deleteInspectionReport, createDuctCleaningEstimate, getDuctCleaningEstimateByShareId, getAllDuctCleaningEstimates, updateDuctCleaningEstimate, deleteDuctCleaningEstimate, createDocument, getDocumentsByEstimateId, getAllDocuments, deleteDocument } from "./db";
 import { generateEstimatePdfHtml } from "./pdfTemplate";
 import { generateInspectionPdfHtml } from "./inspectionPdfTemplate";
 import pricebookData from "../shared/pricebook.json";
@@ -30,9 +31,19 @@ import { createChatMessage, getChatMessagesBySession, deleteChatSession } from "
 import { createDocDraft, getDocDraftByShareId, getAllDocDrafts, updateDocDraft, deleteDocDraft } from "./db";
 import { generateReplacementPdfHtml, generateDuctCleaningEstimatePdfHtml, generateHailDamagePdfHtml, generateNewConstructionPdfHtml } from "./docPdfTemplates";
 import { runBlueprintAnalysis } from "./blueprintAnalyzer";
-import { createBlueprintAnalysis, getBlueprintAnalysisByShareId, getAllBlueprintAnalyses, deleteBlueprintAnalysis, getBlueprintTilesByAnalysisId, updateBlueprintAnalysis } from "./db";
+import { createBlueprintAnalysis, getBlueprintAnalysisByShareId, getAllBlueprintAnalyses, getBlueprintAnalysisById, getBlueprintAnalysesByUserId, deleteBlueprintAnalysis, getBlueprintTilesByAnalysisId, updateBlueprintAnalysis, getDocDraftsByUserId } from "./db";
 
 const catalog = pricebookData as PricebookItem[];
+
+function assertOwnedRecord(recordUserId: number | null | undefined, ctxUser: { id: number; role: "user" | "admin" }) {
+  if (ctxUser.role === "admin") return;
+  if (recordUserId !== ctxUser.id) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "You do not have access to this record",
+    });
+  }
+}
 
 export const appRouter = router({
   system: systemRouter,
@@ -47,7 +58,7 @@ export const appRouter = router({
 
   // ============ Pricebook / Equipment ============
   pricebook: router({
-    getEquipment: publicProcedure
+    getEquipment: protectedProcedure
       .input(z.object({
         systemType: z.string(),
         tonnage: z.number(),
@@ -73,18 +84,18 @@ export const appRouter = router({
         };
       }),
 
-    getAvailableTonnages: publicProcedure
+    getAvailableTonnages: protectedProcedure
       .input(z.object({ systemType: z.string() }))
       .query(({ input }) => {
         const tonnages = Array.from(new Set(catalog.filter(i => i.systemType === input.systemType).map(i => i.tonnage)));
         return tonnages.sort((a, b) => a - b);
       }),
 
-    getSystemTypes: publicProcedure.query(() => {
+    getSystemTypes: protectedProcedure.query(() => {
       return SYSTEM_TYPES;
     }),
 
-    calculatePrice: publicProcedure
+    calculatePrice: protectedProcedure
       .input(z.object({
         equipment: z.any(),
         installType: z.string(),
@@ -101,7 +112,7 @@ export const appRouter = router({
 
   // ============ Customer Info Photo Analysis ============
   customerPhoto: router({
-    analyze: publicProcedure
+    analyze: protectedProcedure
       .input(z.object({
         imageBase64: z.string(),
       }))
@@ -159,7 +170,7 @@ export const appRouter = router({
 
   // ============ Multi-Photo Site Analysis ============
   siteAnalysis: router({
-    analyze: publicProcedure
+    analyze: protectedProcedure
       .input(z.object({
         images: z.array(z.string()),
       }))
@@ -337,7 +348,7 @@ Be observant and specific about what you see in the photos. If you see a tight a
 
   // ============ Estimates CRUD ============
   estimates: router({
-    create: publicProcedure
+    create: protectedProcedure
       .input(z.object({
         customerName: z.string().optional(),
         customerAddress: z.string().optional(),
@@ -368,22 +379,26 @@ Be observant and specific about what you see in the photos. If you see a tight a
         totalCost: z.number().optional(),
         customerPrice: z.number().optional(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const shareId = nanoid(12);
         const estimate = await createEstimate({
           shareId,
+          userId: ctx.user.id,
           ...input,
           status: "draft",
         });
         return estimate;
       }),
 
-    update: publicProcedure
+    update: protectedProcedure
       .input(z.object({
         id: z.number(),
         data: z.any(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
+        const estimate = await getEstimateById(input.id);
+        if (!estimate) throw new Error("Estimate not found");
+        assertOwnedRecord(estimate.userId, ctx.user);
         return updateEstimate(input.id, input.data);
       }),
 
@@ -393,20 +408,29 @@ Be observant and specific about what you see in the photos. If you see a tight a
         return getEstimateByShareId(input.shareId);
       }),
 
-    list: publicProcedure.query(async () => {
-      return getAllEstimates();
+    list: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role === "admin") {
+        return getAllEstimates();
+      }
+      return getEstimatesByUserId(ctx.user.id);
     }),
 
-    delete: publicProcedure
+    delete: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
+        const estimate = await getEstimateById(input.id);
+        if (!estimate) throw new Error("Estimate not found");
+        assertOwnedRecord(estimate.userId, ctx.user);
         await deleteEstimate(input.id);
         return { success: true };
       }),
 
-    updateStatus: publicProcedure
+    updateStatus: protectedProcedure
       .input(z.object({ id: z.number(), status: z.enum(["draft", "sent", "accepted", "declined"]) }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
+        const estimate = await getEstimateById(input.id);
+        if (!estimate) throw new Error("Estimate not found");
+        assertOwnedRecord(estimate.userId, ctx.user);
         return updateEstimate(input.id, { status: input.status });
       }),
 
@@ -426,11 +450,12 @@ Be observant and specific about what you see in the photos. If you see a tight a
         return { success: true, status: input.status };
       }),
 
-    generatePdf: publicProcedure
+    generatePdf: protectedProcedure
       .input(z.object({ shareId: z.string() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const estimate = await getEstimateByShareId(input.shareId);
         if (!estimate) throw new Error("Estimate not found");
+        assertOwnedRecord(estimate.userId, ctx.user);
 
         const html = generateEstimatePdfHtml(estimate as any);
         const fileKey = `estimates/${estimate.shareId}-${Date.now()}.html`;
@@ -448,14 +473,16 @@ Be observant and specific about what you see in the photos. If you see a tight a
         return { url };
       }),
 
-    clone: publicProcedure
+    clone: protectedProcedure
       .input(z.object({ shareId: z.string() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const original = await getEstimateByShareId(input.shareId);
         if (!original) throw new Error("Estimate not found");
+        assertOwnedRecord(original.userId, ctx.user);
         const newShareId = nanoid(12);
         const cloned = await createEstimate({
           shareId: newShareId,
+          userId: ctx.user.id,
           customerName: original.customerName,
           customerAddress: original.customerAddress,
           customerPhone: original.customerPhone,
@@ -490,7 +517,7 @@ Be observant and specific about what you see in the photos. If you see a tight a
       }),
 
     // AI Chat Editor — processes natural language requests to modify estimate data
-    aiEdit: publicProcedure
+    aiEdit: protectedProcedure
       .input(z.object({
         estimateData: z.any(),
         message: z.string(),
@@ -574,7 +601,7 @@ IMPORTANT RULES:
 
   // ============ Inspection Reports ============
   inspection: router({
-    analyzePhotos: publicProcedure
+    analyzePhotos: protectedProcedure
       .input(z.object({ photos: z.array(z.string()), systemInfo: z.any().optional() }))
       .mutation(async ({ input }) => {
         try {
@@ -668,7 +695,7 @@ Rate 5=Excellent, 4=Good, 3=Fair, 2=Poor, 1=Critical. Only rate components you c
         }
       }),
 
-    generateAnalysis: publicProcedure
+    generateAnalysis: protectedProcedure
       .input(z.object({
         systemInfo: z.any(),
         conditionRatings: z.any(),
@@ -714,7 +741,7 @@ Be extremely thorough and professional. This report represents Polar Air's exper
         }
       }),
 
-    create: publicProcedure
+    create: protectedProcedure
       .input(z.object({
         customerName: z.string().optional(),
         customerAddress: z.string().optional(),
@@ -770,18 +797,18 @@ Be extremely thorough and professional. This report represents Polar Air's exper
         return getInspectionReportByShareId(input.shareId);
       }),
 
-    list: publicProcedure.query(async () => {
+    list: protectedProcedure.query(async () => {
       return getAllInspectionReports();
     }),
 
-    delete: publicProcedure
+    delete: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await deleteInspectionReport(input.id);
         return { success: true };
       }),
 
-    update: publicProcedure
+    update: protectedProcedure
       .input(z.object({
         shareId: z.string(),
         data: z.object({
@@ -808,7 +835,7 @@ Be extremely thorough and professional. This report represents Polar Air's exper
         return updateInspectionReport(report.id, input.data);
       }),
 
-    generatePdf: publicProcedure
+    generatePdf: protectedProcedure
       .input(z.object({ shareId: z.string() }))
       .mutation(async ({ input }) => {
         const report = await getInspectionReportByShareId(input.shareId);
@@ -833,7 +860,7 @@ Be extremely thorough and professional. This report represents Polar Air's exper
 
   // ============ Repair Estimates ============
   repair: router({
-    getItems: publicProcedure.query(() => {
+    getItems: protectedProcedure.query(() => {
       const repairPricebook = repairPricebookData as { categories: Array<{ category: string; subcategories: Array<{ subcategory: string; items: Array<{ name: string; description?: string; customer_price: number; unit?: string }> }> }> };
       const items: Array<{ name: string; description: string; customer_price: number; unit: string; category: string; subcategory: string }> = [];
       for (const cat of repairPricebook.categories) {
@@ -854,7 +881,7 @@ Be extremely thorough and professional. This report represents Polar Air's exper
     }),
 
     // AI-powered repair analysis: photos + tech notes → Good/Better/Best tiers
-    analyzeRepair: publicProcedure
+    analyzeRepair: protectedProcedure
       .input(z.object({
         images: z.array(z.string()).optional(),
         techNotes: z.string().optional(),
@@ -1043,7 +1070,7 @@ ${catalogText}`;
         throw new Error("AI analysis failed");
       }),
 
-    createEstimate: publicProcedure
+    createEstimate: protectedProcedure
       .input(z.object({
         customerName: z.string().optional(),
         customerAddress: z.string().optional(),
@@ -1082,13 +1109,14 @@ ${catalogText}`;
         })),
         totalPrice: z.number(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const shareId = nanoid(12);
         const goodTotal = (input.goodItems || []).reduce((s, i) => s + i.total, 0);
         const betterTotal = (input.betterItems || []).reduce((s, i) => s + i.total, 0);
         const bestTotal = (input.bestItems || []).reduce((s, i) => s + i.total, 0);
         const estimate = await createEstimate({
           shareId,
+          userId: ctx.user.id,
           customerName: input.customerName || null,
           customerAddress: input.customerAddress || null,
           customerPhone: input.customerPhone || null,
@@ -1121,11 +1149,12 @@ ${catalogText}`;
         return estimate;
       }),
 
-    generatePdf: publicProcedure
+    generatePdf: protectedProcedure
       .input(z.object({ shareId: z.string() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const estimate = await getEstimateByShareId(input.shareId);
         if (!estimate) throw new Error("Repair estimate not found");
+        assertOwnedRecord(estimate.userId, ctx.user);
         const { generateRepairPdfHtml } = await import("./repairPdfTemplate");
         const html = generateRepairPdfHtml(estimate);
         const key = `repair-estimates/${estimate.shareId}-${Date.now()}.html`;
@@ -1143,7 +1172,7 @@ ${catalogText}`;
 
   // ============ Duct Cleaning Estimates ============
   ductCleaning: router({
-    calculate: publicProcedure
+    calculate: protectedProcedure
       .input(z.object({
         squareFootage: z.number(),
         numSystems: z.number().min(1).max(3),
@@ -1172,7 +1201,7 @@ ${catalogText}`;
         return calculateDuctCleaningPricing(property, input.onsiteInspection, input.hasPhotos);
       }),
 
-    save: publicProcedure
+    save: protectedProcedure
       .input(z.object({
         customerName: z.string().optional(),
         customerAddress: z.string().optional(),
@@ -1226,24 +1255,24 @@ ${catalogText}`;
         return estimate;
       }),
 
-    get: publicProcedure
+    get: protectedProcedure
       .input(z.object({ shareId: z.string() }))
       .query(async ({ input }) => {
         return getDuctCleaningEstimateByShareId(input.shareId);
       }),
 
-    list: publicProcedure.query(async () => {
+    list: protectedProcedure.query(async () => {
       return getAllDuctCleaningEstimates();
     }),
 
-    delete: publicProcedure
+    delete: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await deleteDuctCleaningEstimate(input.id);
         return { success: true };
       }),
 
-    update: publicProcedure
+    update: protectedProcedure
       .input(z.object({
         shareId: z.string(),
         data: z.object({
@@ -1273,7 +1302,7 @@ ${catalogText}`;
         return updateDuctCleaningEstimate(estimate.id, input.data);
       }),
 
-    updateStatus: publicProcedure
+    updateStatus: protectedProcedure
       .input(z.object({ id: z.number(), status: z.string() }))
       .mutation(async ({ input }) => {
         return updateDuctCleaningEstimate(input.id, { status: input.status });
@@ -1295,7 +1324,7 @@ ${catalogText}`;
         return { success: true, status: input.status };
       }),
 
-    clone: publicProcedure
+    clone: protectedProcedure
       .input(z.object({ shareId: z.string() }))
       .mutation(async ({ input }) => {
         const original = await getDuctCleaningEstimateByShareId(input.shareId);
@@ -1329,7 +1358,7 @@ ${catalogText}`;
         return cloned;
       }),
 
-    generatePdf: publicProcedure
+    generatePdf: protectedProcedure
       .input(z.object({ shareId: z.string() }))
       .mutation(async ({ input }) => {
         const estimate = await getDuctCleaningEstimateByShareId(input.shareId);
@@ -1355,19 +1384,19 @@ ${catalogText}`;
   // ============ Documents ============
   documents: router({
     // List all documents (for the central Documents page)
-    list: publicProcedure.query(async () => {
+    list: protectedProcedure.query(async () => {
       return getAllDocuments();
     }),
 
     // List documents for a specific estimate
-    listByEstimate: publicProcedure
+    listByEstimate: protectedProcedure
       .input(z.object({ estimateId: z.string() }))
       .query(async ({ input }) => {
         return getDocumentsByEstimateId(input.estimateId);
       }),
 
     // Delete a document record
-    delete: publicProcedure
+    delete: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await deleteDocument(input.id);
@@ -1377,11 +1406,11 @@ ${catalogText}`;
 
   // ============ Housecall Pro Integration ============
   hcp: router({
-    testConnection: publicProcedure.query(async () => {
+    testConnection: protectedProcedure.query(async () => {
       return hcp.testConnection();
     }),
 
-    searchCustomers: publicProcedure
+    searchCustomers: protectedProcedure
       .input(z.object({ query: z.string().min(1) }))
       .query(async ({ input }) => {
         const customers = await hcp.searchCustomers(input.query);
@@ -1405,7 +1434,7 @@ ${catalogText}`;
         }));
       }),
 
-    createCustomer: publicProcedure
+    createCustomer: protectedProcedure
       .input(z.object({
         firstName: z.string(),
         lastName: z.string(),
@@ -1437,7 +1466,7 @@ ${catalogText}`;
         };
       }),
 
-    getCustomerJobs: publicProcedure
+    getCustomerJobs: protectedProcedure
       .input(z.object({ customerId: z.string() }))
       .query(async ({ input }) => {
         const jobs = await hcp.getCustomerJobs(input.customerId);
@@ -1452,7 +1481,7 @@ ${catalogText}`;
         }));
       }),
 
-    pushEstimate: publicProcedure
+    pushEstimate: protectedProcedure
       .input(z.object({
         hcpCustomerId: z.string(),
         hcpAddressId: z.string().optional(),
@@ -1494,7 +1523,7 @@ ${catalogText}`;
 
   // ============ Dashboard Analytics ============
   analytics: router({
-    dashboard: publicProcedure.query(async () => {
+    dashboard: protectedProcedure.query(async () => {
       const [allEstimates, allDuctCleaning, allInspections] = await Promise.all([
         getAllEstimates().catch(() => []),
         getAllDuctCleaningEstimates().catch(() => []),
@@ -1610,12 +1639,12 @@ ${catalogText}`;
 
   // ============ AI Chat Assistant ============
   blueprint: router({
-    upload: publicProcedure
+    upload: protectedProcedure
       .input(z.object({
         pdfData: z.string(), // base64 encoded PDF
         filename: z.string(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const shareId = nanoid(12);
         const buffer = Buffer.from(input.pdfData, "base64");
         const pdfKey = `blueprints/${shareId}/${input.filename.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
@@ -1623,6 +1652,7 @@ ${catalogText}`;
 
         const analysis = await createBlueprintAnalysis({
           shareId,
+          userId: ctx.user.id,
           filename: input.filename,
           pdfUrl,
           status: "uploading",
@@ -1636,11 +1666,12 @@ ${catalogText}`;
         return { shareId, id: analysis.id };
       }),
 
-    status: publicProcedure
+    status: protectedProcedure
       .input(z.object({ shareId: z.string() }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const analysis = await getBlueprintAnalysisByShareId(input.shareId);
         if (!analysis) throw new Error("Analysis not found");
+        assertOwnedRecord(analysis.userId, ctx.user);
         return {
           id: analysis.id,
           shareId: analysis.shareId,
@@ -1656,11 +1687,12 @@ ${catalogText}`;
         };
       }),
 
-    tiles: publicProcedure
+    tiles: protectedProcedure
       .input(z.object({ shareId: z.string() }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const analysis = await getBlueprintAnalysisByShareId(input.shareId);
         if (!analysis) throw new Error("Analysis not found");
+        assertOwnedRecord(analysis.userId, ctx.user);
         const tiles = await getBlueprintTilesByAnalysisId(analysis.id);
         return tiles.map(t => ({
           id: t.id,
@@ -1673,8 +1705,10 @@ ${catalogText}`;
         }));
       }),
 
-    list: publicProcedure.query(async () => {
-      const analyses = await getAllBlueprintAnalyses();
+    list: protectedProcedure.query(async ({ ctx }) => {
+      const analyses = ctx.user.role === "admin"
+        ? await getAllBlueprintAnalyses()
+        : await getBlueprintAnalysesByUserId(ctx.user.id);
       return analyses.map(a => ({
         id: a.id,
         shareId: a.shareId,
@@ -1687,27 +1721,31 @@ ${catalogText}`;
       }));
     }),
 
-    delete: publicProcedure
+    delete: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
+        const analysis = await getBlueprintAnalysisById(input.id);
+        if (!analysis) throw new Error("Blueprint analysis not found");
+        assertOwnedRecord(analysis.userId, ctx.user);
         await deleteBlueprintAnalysis(input.id);
         return { success: true };
       }),
 
-    updateReport: publicProcedure
+    updateReport: protectedProcedure
       .input(z.object({
         shareId: z.string(),
         report: z.any(), // Updated HVAC report JSON
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const analysis = await getBlueprintAnalysisByShareId(input.shareId);
         if (!analysis) throw new Error("Blueprint analysis not found");
+        assertOwnedRecord(analysis.userId, ctx.user);
         return updateBlueprintAnalysis(analysis.id, { report: input.report });
       }),
   }),
 
   chat: router({
-    send: publicProcedure
+    send: protectedProcedure
       .input(z.object({
         sessionId: z.string(),
         message: z.string().min(1),
@@ -1748,7 +1786,7 @@ ${catalogText}`;
         return result;
       }),
 
-    getHistory: publicProcedure
+    getHistory: protectedProcedure
       .input(z.object({ sessionId: z.string() }))
       .query(async ({ input }) => {
         try {
@@ -1763,7 +1801,7 @@ ${catalogText}`;
         }
       }),
 
-    uploadImage: publicProcedure
+    uploadImage: protectedProcedure
       .input(z.object({
         imageData: z.string(), // base64 data URI or raw base64
         mimeType: z.string().default("image/jpeg"),
@@ -1781,7 +1819,7 @@ ${catalogText}`;
         return { url };
       }),
 
-    uploadFile: publicProcedure
+    uploadFile: protectedProcedure
       .input(z.object({
         fileData: z.string(), // base64 data URI or raw base64
         mimeType: z.string(),
@@ -1799,7 +1837,7 @@ ${catalogText}`;
         return { url, fileName: input.fileName };
       }),
 
-    clearHistory: publicProcedure
+    clearHistory: protectedProcedure
       .input(z.object({ sessionId: z.string() }))
       .mutation(async ({ input }) => {
         await deleteChatSession(input.sessionId).catch(() => {});
@@ -1809,19 +1847,23 @@ ${catalogText}`;
 
   // ============ Document Generator ============
   docDrafts: router({
-    list: publicProcedure.query(async () => {
-      return getAllDocDrafts();
+    list: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role === "admin") {
+        return getAllDocDrafts();
+      }
+      return getDocDraftsByUserId(ctx.user.id);
     }),
 
-    get: publicProcedure
+    get: protectedProcedure
       .input(z.object({ shareId: z.string() }))
-      .query(async ({ input }) => {
+      .query(async ({ input, ctx }) => {
         const draft = await getDocDraftByShareId(input.shareId);
         if (!draft) throw new Error("Document draft not found");
+        assertOwnedRecord(draft.userId, ctx.user);
         return draft;
       }),
 
-    create: publicProcedure
+    create: protectedProcedure
       .input(z.object({
         docType: z.enum(["replacement", "duct_cleaning", "hail_damage", "new_construction"]),
         customerName: z.string().optional(),
@@ -1831,10 +1873,11 @@ ${catalogText}`;
         formData: z.any(),
         label: z.string().optional(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const shareId = nanoid(12);
         await createDocDraft({
           shareId,
+          userId: ctx.user.id,
           docType: input.docType,
           customerName: input.customerName || null,
           customerAddress: input.customerAddress || null,
@@ -1847,7 +1890,7 @@ ${catalogText}`;
         return { shareId };
       }),
 
-    update: publicProcedure
+    update: protectedProcedure
       .input(z.object({
         shareId: z.string(),
         customerName: z.string().optional(),
@@ -1858,9 +1901,10 @@ ${catalogText}`;
         label: z.string().optional(),
         status: z.string().optional(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const draft = await getDocDraftByShareId(input.shareId);
         if (!draft) throw new Error("Document draft not found");
+        assertOwnedRecord(draft.userId, ctx.user);
         const { shareId, ...updates } = input;
         const cleanUpdates: Record<string, any> = {};
         for (const [k, v] of Object.entries(updates)) {
@@ -1870,20 +1914,22 @@ ${catalogText}`;
         return { success: true };
       }),
 
-    delete: publicProcedure
+    delete: protectedProcedure
       .input(z.object({ shareId: z.string() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const draft = await getDocDraftByShareId(input.shareId);
         if (!draft) throw new Error("Document draft not found");
+        assertOwnedRecord(draft.userId, ctx.user);
         await deleteDocDraft(draft.id);
         return { success: true };
       }),
 
-    generatePdf: publicProcedure
+    generatePdf: protectedProcedure
       .input(z.object({ shareId: z.string() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const draft = await getDocDraftByShareId(input.shareId);
         if (!draft) throw new Error("Document draft not found");
+        assertOwnedRecord(draft.userId, ctx.user);
         const fd = draft.formData as any;
         const common = {
           customerName: draft.customerName,
