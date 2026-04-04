@@ -1,0 +1,6 @@
+# Doppler project: Ferrin Brothers Ai → cursor
+# Configs: dev_polar_air_estimator (dev), prd_polar_air_estimator (prd)
+# JWT_SECRET is set in Doppler. Add DATABASE_URL after provisioning Railway MySQL.
+setup:
+  project: cursor
+  config: dev_polar_air_estimator
