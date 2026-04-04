@@ -31,6 +31,9 @@ import { createDocDraft, getDocDraftByShareId, getAllDocDrafts, updateDocDraft, 
 import { generateReplacementPdfHtml, generateDuctCleaningEstimatePdfHtml, generateHailDamagePdfHtml, generateNewConstructionPdfHtml } from "./docPdfTemplates";
 import { runBlueprintAnalysis } from "./blueprintAnalyzer";
 import { createBlueprintAnalysis, getBlueprintAnalysisByShareId, getAllBlueprintAnalyses, deleteBlueprintAnalysis, getBlueprintTilesByAnalysisId, updateBlueprintAnalysis } from "./db";
+import { runOperatorAssistant } from "./operator/assistant";
+import { getOperatorHistory, saveOperatorMessage } from "./operator/memory";
+import { executePendingOperatorAction } from "./operator/actions";
 
 const catalog = pricebookData as PricebookItem[];
 
@@ -1703,6 +1706,36 @@ ${catalogText}`;
         const analysis = await getBlueprintAnalysisByShareId(input.shareId);
         if (!analysis) throw new Error("Blueprint analysis not found");
         return updateBlueprintAnalysis(analysis.id, { report: input.report });
+      }),
+  }),
+
+  operator: router({
+    send: publicProcedure
+      .input(z.object({
+        sessionId: z.string(),
+        message: z.string().min(1),
+      }))
+      .mutation(async ({ input }) => {
+        return runOperatorAssistant(input);
+      }),
+
+    getHistory: publicProcedure
+      .input(z.object({ sessionId: z.string() }))
+      .query(async ({ input }) => {
+        return getOperatorHistory(input.sessionId);
+      }),
+
+    executePending: publicProcedure
+      .input(z.object({ sessionId: z.string() }))
+      .mutation(async ({ input }) => {
+        const result = await executePendingOperatorAction(input.sessionId);
+        await saveOperatorMessage({
+          sessionId: input.sessionId,
+          role: "assistant",
+          content: result.reply,
+          toolResults: { execution: true },
+        }).catch(() => {});
+        return result;
       }),
   }),
 

@@ -14,6 +14,7 @@ import PricebookPage from "./pages/PricebookPage";
 import SettingsPage from "./pages/SettingsPage";
 import DocumentGenerator from "./pages/DocumentGenerator";
 import DuctCleaningEstimate from "./pages/DuctCleaningEstimate";
+import OperatorAssistant from "./pages/OperatorAssistant";
 
 // Existing view pages (still needed for direct links / share URLs)
 import EstimateView from "./pages/EstimateView";
@@ -28,6 +29,9 @@ function AppRoutes() {
       {/* Main app pages (inside layout) */}
       <Route path="/">
         <AppLayout><NewJob /></AppLayout>
+      </Route>
+      <Route path="/operator">
+        <AppLayout><OperatorAssistant /></AppLayout>
       </Route>
       <Route path="/documents">
         <AppLayout><DocumentsPage /></AppLayout>

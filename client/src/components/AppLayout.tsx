@@ -11,12 +11,14 @@ import {
   FilePlus2,
   Wind,
   Home,
+  Bot,
 } from "lucide-react";
 import { LARRY_AVATAR } from "../../../shared/larry";
 import { LOGO_WHITE } from "../../../shared/logos";
 
 const NAV_ITEMS = [
   { path: "/", icon: MessageSquarePlus, label: "New Job", description: "Start a conversation" },
+  { path: "/operator", icon: Bot, label: "Operator", description: "Internal business assistant" },
   { path: "/documents", icon: FileText, label: "Documents", description: "All PDFs & estimates" },
   { path: "/customers", icon: Users, label: "Customers", description: "HCP customer list" },
   { path: "/pricebook", icon: BookOpen, label: "Pricebook", description: "Search items & pricing" },

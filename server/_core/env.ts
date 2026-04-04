@@ -8,4 +8,7 @@ export const ENV = {
   forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
   hcpApiKey: process.env.HCP_API_KEY ?? "",
+  hcpBearerToken: process.env.HCP_BEARER_TOKEN ?? "",
+  hcpAuthScheme: process.env.HCP_AUTH_SCHEME ?? "auto",
+  hcpBaseUrl: process.env.HCP_BASE_URL ?? "https://api.housecallpro.com",
 };
