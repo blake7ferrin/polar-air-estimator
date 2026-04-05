@@ -6,7 +6,6 @@
   },
   "deploy": {
     "startCommand": "pnpm start",
-    "healthcheckPath": "/",
     "restartPolicyType": "ON_FAILURE",
     "restartPolicyMaxRetries": 10
   }
