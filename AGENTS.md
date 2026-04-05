@@ -52,11 +52,13 @@ See `package.json` scripts:
 
 ### Railway deployment
 
-A `railway.json` is included. To deploy:
-1. Create a Railway project and add a **MySQL** plugin (provides `DATABASE_URL` automatically).
-2. Link this repo — Railway auto-detects the config.
-3. Set these environment variables in the Railway service:
-   - `OPENAI_API_KEY` (required for AI chat)
-   - `JWT_SECRET` (any random string for cookie signing)
-   - `DATABASE_URL` (auto-set by MySQL plugin)
-4. Railway runs `pnpm build` then `pnpm start` on port 3000.
+The app is deployed at: `https://polar-air-app-production.up.railway.app/`
+
+Railway auto-detects this as a Node.js project via `package.json`. No `railway.json` is needed — Nixpacks handles build (`pnpm build`) and start (`pnpm start`) automatically.
+
+Required env vars on Railway:
+- `OPENAI_API_KEY` — powers Larry AI chat (GPT-4o)
+- `JWT_SECRET` — cookie signing
+- `DATABASE_URL` — MySQL connection string (auto-set if using Railway MySQL service)
+
+Do NOT add a `railway.json` with a custom `buildCommand` or `startCommand` — it causes deployment crashes due to conflicts with Nixpacks' native detection.
