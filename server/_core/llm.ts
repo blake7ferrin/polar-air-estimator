@@ -306,7 +306,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     payload.tool_choice = normalizedToolChoice;
   }
 
-  payload.max_tokens = 32768;
+  payload.max_tokens = isOpenAI ? 16384 : 32768;
   if (!isOpenAI) {
     payload.thinking = {
       "budget_tokens": 128
