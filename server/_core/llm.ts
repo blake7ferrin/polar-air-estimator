@@ -138,6 +138,7 @@ const normalizeContentPart = (
 
 const normalizeMessage = (message: Message) => {
   const { role, name, tool_call_id } = message;
+  const msg = message as Record<string, unknown>;
 
   if (role === "tool" || role === "function") {
     const content = ensureArray(message.content)
@@ -154,20 +155,26 @@ const normalizeMessage = (message: Message) => {
 
   const contentParts = ensureArray(message.content).map(normalizeContentPart);
 
-  // If there's only text content, collapse to a single string for compatibility
+  let normalized: Record<string, unknown>;
   if (contentParts.length === 1 && contentParts[0].type === "text") {
-    return {
+    normalized = {
       role,
       name,
       content: contentParts[0].text,
     };
+  } else {
+    normalized = {
+      role,
+      name,
+      content: contentParts,
+    };
   }
 
-  return {
-    role,
-    name,
-    content: contentParts,
-  };
+  if (msg.tool_calls) {
+    normalized.tool_calls = msg.tool_calls;
+  }
+
+  return normalized;
 };
 
 const normalizeToolChoice = (
