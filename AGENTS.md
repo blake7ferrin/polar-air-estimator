@@ -44,7 +44,8 @@ See `package.json` scripts:
 
 - The `openai-key.test.ts` test always fails without `OPENAI_API_KEY` set — this is expected and can be ignored.
 - The blueprint pipeline tests require the Python `fpdf` package (`pip3 install fpdf`).
-- The LLM chat feature requires `BUILT_IN_FORGE_API_URL` and `BUILT_IN_FORGE_API_KEY` env vars. Without them, the chat shows "OPENAI_API_KEY is not configured" (misleading error; it actually checks the Forge API key).
+- The LLM chat feature works with either `OPENAI_API_KEY` (uses GPT-4o) or `BUILT_IN_FORGE_API_KEY`+`BUILT_IN_FORGE_API_URL` (uses Gemini 2.5 Flash via Forge proxy). Forge is preferred when both are set. File uploads/storage still require Forge credentials.
+- Vision LLM calls (photo analysis) prefer `OPENAI_API_KEY` and fall back to Forge.
 - `pnpm install` shows a warning about ignored build scripts for `@tailwindcss/oxide` and `esbuild`. The `onlyBuiltDependencies` field in `package.json` handles this — only `sharp` needs native builds.
 - The app gracefully degrades without a database — `getDb()` returns null, and many operations just skip DB writes.
 - `poppler-utils` (system package) is needed for the Blueprint Analyzer PDF-to-image pipeline.
