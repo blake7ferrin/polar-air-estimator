@@ -49,3 +49,14 @@ See `package.json` scripts:
 - `pnpm install` shows a warning about ignored build scripts for `@tailwindcss/oxide` and `esbuild`. The `onlyBuiltDependencies` field in `package.json` handles this — only `sharp` needs native builds.
 - The app gracefully degrades without a database — `getDb()` returns null, and many operations just skip DB writes.
 - `poppler-utils` (system package) is needed for the Blueprint Analyzer PDF-to-image pipeline.
+
+### Railway deployment
+
+A `railway.json` is included. To deploy:
+1. Create a Railway project and add a **MySQL** plugin (provides `DATABASE_URL` automatically).
+2. Link this repo — Railway auto-detects the config.
+3. Set these environment variables in the Railway service:
+   - `OPENAI_API_KEY` (required for AI chat)
+   - `JWT_SECRET` (any random string for cookie signing)
+   - `DATABASE_URL` (auto-set by MySQL plugin)
+4. Railway runs `pnpm build` then `pnpm start` on port 3000.
