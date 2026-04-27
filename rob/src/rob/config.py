@@ -17,6 +17,9 @@ class Config:
     anthropic_model: str
     max_tokens: int
 
+    openai_api_key: str
+    whisper_model: str
+
     telegram_bot_token: str
     telegram_mode: Literal["polling", "webhook"]
     telegram_webhook_url: str | None
@@ -65,6 +68,8 @@ def load_config() -> Config:
         anthropic_api_key=_require("ANTHROPIC_API_KEY"),
         anthropic_model=os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-5"),
         max_tokens=int(os.environ.get("MAX_TOKENS", "1024")),
+        openai_api_key=_require("OPENAI_API_KEY"),
+        whisper_model=os.environ.get("WHISPER_MODEL", "whisper-1"),
         telegram_bot_token=_require("TELEGRAM_BOT_TOKEN"),
         telegram_mode=mode,  # type: ignore[arg-type]
         telegram_webhook_url=webhook_url,

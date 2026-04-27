@@ -11,6 +11,7 @@ authors = [
 
 dependencies = [
     "anthropic>=0.40.0",
+    "openai>=1.40.0",
     "python-telegram-bot>=21.0",
     "python-dotenv>=1.0.0",
     "pydantic>=2.0",

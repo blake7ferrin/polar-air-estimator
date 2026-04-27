@@ -12,6 +12,7 @@ import sys
 from .bot import Bot
 from .config import load_config
 from .engine import ChatEngine
+from .transcription import Transcriber
 
 
 def _setup_logging(level: str) -> None:
@@ -45,7 +46,11 @@ def main() -> None:
         )
 
     engine = ChatEngine(config)
-    bot = Bot(config, engine)
+    transcriber = Transcriber(
+        api_key=config.openai_api_key,
+        model=config.whisper_model,
+    )
+    bot = Bot(config, engine, transcriber)
     bot.run()
 
 
