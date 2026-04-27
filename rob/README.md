@@ -11,9 +11,14 @@ This is a ground-up rewrite of what used to be Larry, built to be:
 
 ## Status
 
-**v1 — Commit 1 (current):** Scaffolding. Text-only conversation. System prompt + minimal Telegram handler. No tools, no database, no PDF generation yet.
+**v1 — Commit 2 (current):** Voice transcription via OpenAI Whisper. Voice notes are transcribed and routed through the same conversation pipeline as text. Whisper is biased with HVAC vocabulary so model numbers and refrigerant names come back cleaner.
 
-Goal of this commit: confirm Rob's voice sounds right before layering capabilities on top.
+**Already landed:**
+- Commit 1 — scaffolding, text-only conversation, persona system prompt
+- Commit 1 (vision patch) — photo and image-document support via Claude vision
+- Commit 1 (discipline patch) — inspection/report fabrication guardrails
+
+Goal of this commit: voice-first input so techs can work one-handed in attics and crawl spaces.
 
 ## Project layout
 
@@ -32,12 +37,14 @@ rob/
 │       ├── main.py             # Entry point
 │       ├── config.py           # Environment and settings
 │       ├── engine.py           # Chat engine (Claude API wrapper)
+│       ├── transcription.py    # Voice transcription (Whisper API wrapper)
 │       ├── bot.py              # Telegram handler
 │       └── prompts/
 │           └── system.py       # Rob's system prompt (the persona)
 └── tests/
     ├── __init__.py
-    └── test_engine.py          # Minimal smoke tests
+    ├── test_engine.py          # Engine + conversation smoke tests
+    └── test_transcription.py   # Transcriber smoke tests (mocked API)
 ```
 
 ## Running locally
@@ -46,6 +53,7 @@ rob/
 
 - Python 3.11 or newer
 - An Anthropic API key (get one at console.anthropic.com)
+- An OpenAI API key (get one at platform.openai.com — used for Whisper voice transcription only)
 - A Telegram bot token (message @BotFather on Telegram, `/newbot`)
 
 ### Setup
@@ -104,12 +112,14 @@ Polling is simpler and works fine for Polar Air's volume. Webhooks are an optimi
 
 ## What's coming next
 
-v1 commit 2: Photo handling + vision analysis
-v1 commit 3: Voice transcription
-v1 commit 4: Pricebook tool
-v1 commit 5: First PDF template (tune-up report)
-v1 commit 6: Database persistence (Supabase)
-v1 commit 7: Additional templates (operational evaluation, duct inspection)
+- **v1 commit 3:** Pricebook tool
+- **v1 commit 4:** First PDF template (tune-up report)
+- **v1 commit 5:** Database persistence (Supabase)
+- **v1 commit 6:** Additional templates (operational evaluation, duct inspection)
+
+**Already shipped:**
+- ~~Photo handling + vision analysis~~ (folded into commit 1 vision patch)
+- ~~Voice transcription~~ (commit 2)
 
 See `../docs/build-sequence.md` (forthcoming) for full roadmap.
 
