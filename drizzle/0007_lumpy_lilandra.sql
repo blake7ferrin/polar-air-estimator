@@ -1,0 +1,1 @@
+ALTER TABLE `documents` MODIFY COLUMN `estimateType` enum('install','repair','duct_cleaning','inspection','replacement','hail_damage','new_construction') NOT NULL;

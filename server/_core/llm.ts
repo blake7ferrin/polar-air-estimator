@@ -138,6 +138,7 @@ const normalizeContentPart = (
 
 const normalizeMessage = (message: Message) => {
   const { role, name, tool_call_id } = message;
+  const msg = message as Record<string, unknown>;
 
   if (role === "tool" || role === "function") {
     const content = ensureArray(message.content)
@@ -154,20 +155,26 @@ const normalizeMessage = (message: Message) => {
 
   const contentParts = ensureArray(message.content).map(normalizeContentPart);
 
-  // If there's only text content, collapse to a single string for compatibility
+  let normalized: Record<string, unknown>;
   if (contentParts.length === 1 && contentParts[0].type === "text") {
-    return {
+    normalized = {
       role,
       name,
       content: contentParts[0].text,
     };
+  } else {
+    normalized = {
+      role,
+      name,
+      content: contentParts,
+    };
   }
 
-  return {
-    role,
-    name,
-    content: contentParts,
-  };
+  if (msg.tool_calls) {
+    normalized.tool_calls = msg.tool_calls;
+  }
+
+  return normalized;
 };
 
 const normalizeToolChoice = (
@@ -214,9 +221,12 @@ const resolveApiUrl = () =>
     ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`
     : "https://forge.manus.im/v1/chat/completions";
 
+const useOpenAIFallback = () =>
+  !ENV.forgeApiKey && !!process.env.OPENAI_API_KEY;
+
 const assertApiKey = () => {
-  if (!ENV.forgeApiKey) {
-    throw new Error("OPENAI_API_KEY is not configured");
+  if (!ENV.forgeApiKey && !process.env.OPENAI_API_KEY) {
+    throw new Error("No LLM API key configured. Set OPENAI_API_KEY or BUILT_IN_FORGE_API_KEY.");
   }
 };
 
@@ -279,8 +289,15 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     response_format,
   } = params;
 
+  const isOpenAI = useOpenAIFallback();
+  const model = isOpenAI ? "gpt-4o" : "gemini-2.5-flash";
+  const apiUrl = isOpenAI
+    ? "https://api.openai.com/v1/chat/completions"
+    : resolveApiUrl();
+  const apiKey = isOpenAI ? process.env.OPENAI_API_KEY! : ENV.forgeApiKey;
+
   const payload: Record<string, unknown> = {
-    model: "gemini-2.5-flash",
+    model,
     messages: messages.map(normalizeMessage),
   };
 
@@ -296,9 +313,11 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     payload.tool_choice = normalizedToolChoice;
   }
 
-  payload.max_tokens = 32768
-  payload.thinking = {
-    "budget_tokens": 128
+  payload.max_tokens = isOpenAI ? 16384 : 32768;
+  if (!isOpenAI) {
+    payload.thinking = {
+      "budget_tokens": 128
+    };
   }
 
   const normalizedResponseFormat = normalizeResponseFormat({
@@ -312,11 +331,11 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     payload.response_format = normalizedResponseFormat;
   }
 
-  const response = await fetch(resolveApiUrl(), {
+  const response = await fetch(apiUrl, {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      authorization: `Bearer ${ENV.forgeApiKey}`,
+      authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify(payload),
   });
