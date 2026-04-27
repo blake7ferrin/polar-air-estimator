@@ -51,7 +51,7 @@ def _parse_user_ids(raw: str | None) -> frozenset[int]:
 
 def load_config() -> Config:
     """Load config from environment. Call once at startup."""
-    load_dotenv()
+    load_dotenv(override=True)
 
     mode = os.environ.get("TELEGRAM_MODE", "polling").lower()
     if mode not in ("polling", "webhook"):

@@ -7,8 +7,6 @@ Integration tests that actually call Claude will come later.
 
 from __future__ import annotations
 
-import pytest
-
 from rob.engine import Conversation, Message
 
 
@@ -41,6 +39,25 @@ def test_conversation_api_format() -> None:
 def test_empty_conversation_api_format() -> None:
     conv = Conversation()
     assert conv.to_api_format() == []
+
+
+def test_conversation_api_format_with_image_content() -> None:
+    """Image content passes through for Claude vision messages."""
+    content = [
+        {
+            "type": "image",
+            "source": {
+                "type": "base64",
+                "media_type": "image/jpeg",
+                "data": "abc123",
+            },
+        },
+        {"type": "text", "text": "look at this"},
+    ]
+    conv = Conversation()
+    conv.append("user", content)
+
+    assert conv.to_api_format() == [{"role": "user", "content": content}]
 
 
 def test_system_prompt_loads() -> None:

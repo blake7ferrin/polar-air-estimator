@@ -1,9 +1,9 @@
 """
 The chat engine. This is the layer between Telegram and Claude.
 
-For v1 commit 1, this is minimal: take a conversation, call Claude, return
-the response. No tools, no photo handling, no voice — those come in later
-commits.
+For v1, this is intentionally small: take a conversation, call Claude, return
+the response. It supports text and image message content, but no tools or
+voice yet.
 
 The interface is intentionally decoupled from Telegram. Any frontend
 (Telegram, web, CLI) could drive this engine.
@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Any, Literal
 
 from anthropic import AsyncAnthropic
 from anthropic.types import MessageParam
@@ -23,13 +23,15 @@ from .prompts.system import get_system_prompt
 
 logger = logging.getLogger(__name__)
 
+MessageContent = str | list[dict[str, Any]]
+
 
 @dataclass
 class Message:
     """A single turn in a conversation."""
 
     role: Literal["user", "assistant"]
-    content: str
+    content: MessageContent
 
 
 @dataclass
@@ -38,7 +40,7 @@ class Conversation:
 
     messages: list[Message] = field(default_factory=list)
 
-    def append(self, role: Literal["user", "assistant"], content: str) -> None:
+    def append(self, role: Literal["user", "assistant"], content: MessageContent) -> None:
         self.messages.append(Message(role=role, content=content))
 
     def to_api_format(self) -> list[MessageParam]:
